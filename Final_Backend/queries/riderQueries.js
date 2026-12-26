@@ -45,6 +45,17 @@ const getAvailableRiders = async () => {
   return result.rows;
 };
 
+// Get all riders with their user details
+const getAllRiders = async () => {
+  const result = await query(`
+    SELECT r.*, u.name AS rider_name, u.phone_number AS rider_phone
+    FROM Riders r
+    JOIN Users u ON r.rider_id = u.user_id
+    ORDER BY r.rider_id
+  `);
+  return result.rows;
+};
+
 // Get one available rider
 const getAvailableRider = async () => {
   const result = await query("SELECT * FROM Riders WHERE status = 'available' LIMIT 1");
@@ -120,6 +131,7 @@ module.exports = {
   updateRiderStatus,
   deleteRider,
   getAvailableRiders,
+  getAllRiders,
   getAvailableRider,
   getRiderLocationQuery,
   updateRiderLocationQuery,

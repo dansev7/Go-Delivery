@@ -9,6 +9,7 @@ const router = express.Router();
 
 // router.post("/api/pay", verifyToken, initiatePayment);
 router.post("/api/pay", initiatePayment);
+router.post("/initiate-payment", initiatePayment); // path used by the customer app
 // router.get('/api/verify-payment/:id', verifyPayment);
 // router.post("/webhook", verifyToken, webhookclient);
 router.post("/webhook", webhookclient);

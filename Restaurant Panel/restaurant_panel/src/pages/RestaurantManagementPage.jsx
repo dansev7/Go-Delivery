@@ -51,16 +51,16 @@ const RestaurantManagementPage = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isAdding, setIsAdding] = useState(false); // Track if adding a new restaurant
 
-  const restaurantId = localStorage.getItem('restaurantId');
-  console.log("Restaurant Id on  Restaurant Management page : ",restaurantId );
+  const managerId = localStorage.getItem('managerId'); // /restaurants/:id is looked up by manager
+  console.log("Manager Id on  Restaurant Management page : ", managerId);
   
   // Fetch restaurant details on component load
   useEffect(() => {
     const fetchRestaurant = async () => {
       try {
-        if (restaurantId) {
+        if (managerId) {
           // Fetch existing restaurant
-          const response = await api.get(endpoints.restaurants.get(restaurantId));
+          const response = await api.get(endpoints.restaurants.get(managerId));
 
           setRestaurant(response.data);
           localStorage.setItem('restaurantId', response.data.restaurant_id); 
@@ -100,7 +100,7 @@ const RestaurantManagementPage = () => {
     };
 
     fetchRestaurant();
-  }, [restaurantId]);
+  }, [managerId]);
 
   // Handle opening the edit dialog
   const handleEditClick = () => {
@@ -146,7 +146,7 @@ const RestaurantManagementPage = () => {
   const handleSubmit = async () => {
     try {
       const method = isAdding ? 'POST' : 'PUT';
-      const endpoint = isAdding ? endpoints.restaurants.create : endpoints.restaurants.update(restaurantId);
+      const endpoint = isAdding ? endpoints.restaurants.create : endpoints.restaurants.update(managerId);
 
       // Prepare form data with proper opening hours handling
       const submitData = {
@@ -161,7 +161,7 @@ const RestaurantManagementPage = () => {
       });
 
       // Refresh restaurant data to reflect changes
-      const response = await api.get(endpoints.restaurants.get(restaurantId));
+      const response = await api.get(endpoints.restaurants.get(managerId));
 
       setRestaurant(response.data);
       setImagePreview(response.data.image ? `data:image/jpeg;base64,${response.data.image}` : '');

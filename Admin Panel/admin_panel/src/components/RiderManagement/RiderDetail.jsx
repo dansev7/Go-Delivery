@@ -23,7 +23,7 @@ function RiderDetail({ riderId, open, onClose }) {
           Authorization: `${token}`,
         },
       });
-      setRiderDetails(response.data);
+      setRiderDetails(response.data.data);
     } catch (error) {
       console.error('Error fetching rider details:', error);
     } finally {

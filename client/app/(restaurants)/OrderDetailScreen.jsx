@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Image, Pressable, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, Image, Pressable, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import axios from 'axios';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { styled } from 'nativewind';
@@ -11,6 +11,7 @@ const StyledView = styled(View);
 const StyledText = styled(Text);
 const StyledImage = styled(Image);
 const StyledPressable = styled(Pressable);
+const StyledTouchableOpacity = styled(TouchableOpacity);
 
 const OrderDetailScreen = () => {
   const { orderId, restaurant_name, restaurant_image, created_at, status } = useLocalSearchParams();

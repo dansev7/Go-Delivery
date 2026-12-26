@@ -35,7 +35,7 @@ const UserManagementPage = () => {
   });
   const [openSnackbar, setOpenSnackbar] = useState(false);
 
-  const userId = localStorage.getItem('restaurantId');
+  const userId = localStorage.getItem('managerId');
   const navigate = useNavigate(); // For routing
 
   useEffect(() => {
@@ -46,14 +46,15 @@ const UserManagementPage = () => {
             Authorization: `${localStorage.getItem('authToken')}`,
           },
         });
-        setUserData(response.data);
+        const { user } = response.data.data;
+        setUserData(user);
         setEditData({
-          name: response.data.name,
-          email: response.data.email,
+          name: user.name,
+          email: user.email,
           password: '',
-          phone_number: response.data.phone_number,
-          address: response.data.address,
-          profile_picture: response.data.profile_picture,
+          phone_number: user.phone_number,
+          address: user.address,
+          profile_picture: user.profile_picture,
         });
       } catch (error) {
         console.error('Error fetching user data:', error);
@@ -93,7 +94,7 @@ const UserManagementPage = () => {
           Authorization: `${localStorage.getItem('authToken')}`,
         },
       });
-      setUserData(response.data);
+      setUserData(response.data.data);
       setOpenEditDialog(false);
       setOpenSnackbar(true); // Open success snackbar
     } catch (error) {

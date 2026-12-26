@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, FlatList, Image, Pressable, ImageBackground } from 'react-native';
+import { View, Text, FlatList, Image, Pressable, TouchableOpacity, ImageBackground } from 'react-native';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { styled } from 'nativewind';
@@ -11,6 +11,7 @@ import { useLocalSearchParams } from 'expo-router';
 const StyledView = styled(View);
 const StyledText = styled(Text);
 const StyledPressable = styled(Pressable);
+const StyledTouchableOpacity = styled(TouchableOpacity);
 const StyledImageBackground = styled(ImageBackground);
 
 export default function MenuScreen() {

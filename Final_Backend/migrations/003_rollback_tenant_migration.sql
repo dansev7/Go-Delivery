@@ -39,6 +39,9 @@ $$;
 -- =============================================================================
 
 -- Remove tenant_id foreign keys
+-- Triggers from migration 004 (dropped with the function)
+DROP FUNCTION IF EXISTS set_default_tenant_id() CASCADE;
+
 ALTER TABLE Restaurants DROP CONSTRAINT IF EXISTS fk_restaurants_tenant_id;
 ALTER TABLE Branches DROP CONSTRAINT IF EXISTS fk_branches_tenant_id;
 ALTER TABLE MenuItems DROP CONSTRAINT IF EXISTS fk_menuitems_tenant_id;

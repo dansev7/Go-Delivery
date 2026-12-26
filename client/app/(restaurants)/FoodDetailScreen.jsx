@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, Pressable, ImageBackground } from 'react-native';
+import { View, Text, Image, Pressable, TouchableOpacity, ImageBackground } from 'react-native';
 import { styled } from 'nativewind';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 const StyledView = styled(View);
 const StyledText = styled(Text);
 const StyledPressable = styled(Pressable);
+const StyledTouchableOpacity = styled(TouchableOpacity);
 const StyledImageBackground = styled(ImageBackground);
 
 export default function FoodDetailScreen() {

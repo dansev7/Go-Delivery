@@ -205,6 +205,9 @@ const loginUser = async (req, res) => {
     res.json({
       success: true,
       message: 'Login successful',
+      // The web and mobile clients read token/user from the top level
+      token,
+      user: safeUser,
       data: {
         token,
         user: safeUser,

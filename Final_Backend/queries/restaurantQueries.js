@@ -1,11 +1,24 @@
 // queries/restaurantQueries.js
 const { query } = require('../config/db');
 
+// opening_hours is a JSONB column, but the panels submit free text such as
+// "9:00-22:00". Pass JSON through and store plain text as a JSON string.
+const toOpeningHoursJson = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') return JSON.stringify(value);
+  try {
+    JSON.parse(value);
+    return value;
+  } catch {
+    return JSON.stringify(value);
+  }
+};
+
 // Create a new restaurant
 const createRestaurant = async (name, location, phone_number, image, logo, opening_hours, average_delivery_time, managerId, category) => {
   const result = await query(
     'INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
-    [name, location, phone_number, image, logo, opening_hours, average_delivery_time, managerId, category]
+    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, managerId, category]
   );
   return result.rows[0];
 };
@@ -21,7 +34,7 @@ const updateRestaurantAdmin = async (id, updates) => {
   const { name, location, phone_number, image, logo, opening_hours, average_delivery_time, category } = updates;
   const result = await query(
     'UPDATE Restaurants SET name = $1, location = $2, phone_number = $3, image = $4, logo = $5, opening_hours = $6, average_delivery_time = $7, category=$8, updated_at = CURRENT_TIMESTAMP WHERE restaurant_id = $9 RETURNING *',
-    [name, location, phone_number, image, logo, opening_hours, average_delivery_time, category, id]
+    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, category, id]
   );
   return result.rows[0];
 };
@@ -30,7 +43,7 @@ const updateRestaurant = async (id, updates) => {
   const { name, location, phone_number, image, logo, opening_hours, average_delivery_time, category } = updates;
   const result = await query(
     'UPDATE Restaurants SET name = $1, location = $2, phone_number = $3, image = $4, logo = $5, opening_hours = $6, average_delivery_time = $7, category=$8, updated_at = CURRENT_TIMESTAMP WHERE manager_id = $9 RETURNING *',
-    [name, location, phone_number, image, logo, opening_hours, average_delivery_time, category, id]
+    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, category, id]
   );
   return result.rows[0];
 };

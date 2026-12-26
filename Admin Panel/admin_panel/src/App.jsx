@@ -12,7 +12,7 @@ import SignIn from './pages/SignIn';
 import SignUp from './pages/SignUp';
 
 const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('authToken')));
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');

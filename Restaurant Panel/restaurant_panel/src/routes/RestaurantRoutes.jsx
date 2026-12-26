@@ -10,7 +10,7 @@ import Sidebar from '../components/Sidebar';
 import SignIn from '../pages/SigninPage';
 
 const RestaurantRoutes = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('authToken')));
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');

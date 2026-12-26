@@ -8,6 +8,8 @@
     "dev": "nodemon server.js",
     "migrate": "node migrate.js",
     "setup-saas": "node migrate.js setup-saas",
+    "seed": "node seed-dev.js",
+    "setup-db": "node setup-db.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

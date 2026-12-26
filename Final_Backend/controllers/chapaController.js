@@ -3,7 +3,9 @@ const axios = require('axios');
 const router = express.Router();
 require('dotenv').config();
 
-const CHAPA_URL = process.env.CHAPA_URL || "https://api.chapa.co/v1/transaction/initialize";
+// CHAPA_URL may be the API base (as billingController expects) or the full endpoint
+const CHAPA_BASE_URL = (process.env.CHAPA_URL || "https://api.chapa.co/v1").replace(/\/(transaction\/initialize\/?)?$/, '');
+const CHAPA_URL = `${CHAPA_BASE_URL}/transaction/initialize`;
 const CHAPA_AUTH = process.env.CHAPA_AUTH || "CHASECK_TEST-rV16Y9xjZgRJsmt8GGTxLJOLpy2cBhak"; // Ensure this is set in .env
 
 const config = {

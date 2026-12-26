@@ -16,7 +16,7 @@ import {
   ListItemText,
 } from '@mui/material';
 
-const SigninPage = () => {
+const SigninPage = ({ setIsAuthenticated }) => {
   const { register, handleSubmit, formState: { errors }, watch } = useForm();
   const [notification, setNotification] = useState({ message: '', type: '', open: false });
   const [passwordFocused, setPasswordFocused] = useState(false); // State to track if password field is focused
@@ -58,6 +58,7 @@ const SigninPage = () => {
       localStorage.setItem('authToken', token);
       localStorage.setItem('adminId', user_id);
       localStorage.setItem('userRole', role);
+      setIsAuthenticated(true);
 
       showNotification('Sign In Successful! Redirecting to Dashboard...', 'success');
       setTimeout(() => {
@@ -173,6 +174,9 @@ const SigninPage = () => {
             variant="contained"
             color="primary"
             disabled={!allValid}
+            // Keep focus on the password field: blurring it hides the checklist, which
+            // moves this button mid-click so the click never registers
+            onMouseDown={(e) => e.preventDefault()}
             sx={{
               mt: 3,
               mb: 2,

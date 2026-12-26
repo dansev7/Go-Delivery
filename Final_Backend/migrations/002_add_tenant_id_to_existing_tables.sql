@@ -366,7 +366,11 @@ INSERT INTO TenantAuditLogs (
     'database_migration',
     'system',
     'migration_002',
-    '{"migration": "002_add_tenant_id_to_existing_tables", "status": "completed", "timestamp": "' || CURRENT_TIMESTAMP || '"}'
+    jsonb_build_object(
+        'migration', '002_add_tenant_id_to_existing_tables',
+        'status', 'completed',
+        'timestamp', CURRENT_TIMESTAMP
+    )
 );
 
 -- Print success message

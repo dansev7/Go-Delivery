@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, Image, Pressable, StyleSheet, Modal } from 'react-native';
+import { View, Text, Image, Pressable, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Feather from '@expo/vector-icons/Feather';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -11,6 +11,7 @@ import * as SecureStore from 'expo-secure-store'; // Import SecureStore
 const StyledView = styled(View);
 const StyledText = styled(Text);
 const StyledPressable = styled(Pressable);
+const StyledTouchableOpacity = styled(TouchableOpacity);
 
 export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(false);

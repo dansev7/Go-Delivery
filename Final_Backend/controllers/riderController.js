@@ -253,6 +253,21 @@ const getAvailableRiders = async (req, res) => {
   }
 };
 
+// Get every rider, with name and phone (plain array, used by the admin panel)
+const getAllRiders = async (req, res) => {
+  try {
+    const riders = await riderQueries.getAllRiders();
+    res.status(200).json(riders);
+  } catch (error) {
+    console.error('Error fetching riders:', error.message);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error while fetching riders',
+      code: 'SERVER_ERROR'
+    });
+  }
+};
+
 // Delete rider (Professional SaaS approach)
 const deleteRider = async (req, res) => {
   try {
@@ -538,7 +553,7 @@ const acceptOrder = async (req, res) => {
 // Mark an order as completed
 const completeOrder = async (req, res) => {
   try {
-    const order_id  = req.params.rider_id;
+    const order_id = req.params.order_id;
     const rider_id = req.user.userId; // Get rider ID from the authenticated user
     console.log("OrderId : ", order_id , "rider_id  : ", rider_id);
 
@@ -585,6 +600,7 @@ module.exports = {
   updateRiderStatus,
   deleteRider,
   getAvailableRiders,
+  getAllRiders,
   getRiderLocation,
   updateRiderLocation,
   getRiderProfile,

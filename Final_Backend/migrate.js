@@ -208,6 +208,7 @@ async function main() {
         await runner.runMigration('001_create_saas_multitenant_schema.sql');
         console.log('\n⏳ Adding tenant support to existing tables...\n');
         await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
+        await runner.runMigration('004_default_tenant_on_insert.sql');
         await runner.validateMigration();
         await runner.showStatus();
         console.log('\n🎉 Multi-Tenant SaaS setup complete!');
@@ -267,6 +268,7 @@ Migration Files:
   001_create_saas_multitenant_schema.sql    - Core SaaS tables
   002_add_tenant_id_to_existing_tables.sql  - Add multi-tenancy to existing data
   003_rollback_tenant_migration.sql         - Rollback all changes
+  004_default_tenant_on_insert.sql          - Fill in tenant_id when an INSERT omits it
         `);
     }
     

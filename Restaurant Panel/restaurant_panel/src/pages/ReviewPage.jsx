@@ -26,7 +26,9 @@ const ReviewPage = () => {
     const fetchReviews = async () => {
       try {
         setLoading(true);
-        const response = await axios.get('http://localhost:5000/api/reviews'); // Update with your actual endpoint
+        const response = await axios.get('http://localhost:5000/api/reviews', {
+          headers: { Authorization: `${localStorage.getItem('authToken')}` },
+        }); // Update with your actual endpoint
         const allReviews = response.data;
         console.log("All Reviews : ", allReviews);
 

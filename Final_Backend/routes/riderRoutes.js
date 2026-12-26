@@ -9,6 +9,16 @@ const router = express.Router();
 
 // Public routes (for admin/restaurant managers)
 router.get('/available', authMiddleware, roleMiddleware.adminOrRestaurantManager(), riderController.getAvailableRiders);
+
+// Paths used by the admin panel and the rider app. The GETs must stay above
+// '/:riderId', which would otherwise capture them as a rider ID.
+router.get('/all-riders', authMiddleware, roleMiddleware.adminOnly(), riderController.getAllRiders);
+router.get('/available-orders', authMiddleware, roleMiddleware.riderOnly(), riderController.getAvailableOrders);
+router.get('/accepted-orders', authMiddleware, roleMiddleware.riderOnly(), riderController.getAcceptedOrders);
+router.get('/delivered-orders', authMiddleware, roleMiddleware.riderOnly(), riderController.getDeliveredOrders);
+router.put('/accept-order/:order_id', authMiddleware, roleMiddleware.riderOnly(), riderController.acceptOrder);
+router.put('/mark-delivered/:order_id', authMiddleware, roleMiddleware.riderOnly(), riderController.completeOrder);
+
 router.get('/:riderId', authMiddleware, riderController.getRiderById);
 
 // Rider registration (authenticated users only)
