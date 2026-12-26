@@ -24,7 +24,7 @@ export default function HomeScreen() {
         return;
       }
 
-      let location = await Location.getCurrentPositionAsync({});
+      let location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setOrigin({
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,

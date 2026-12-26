@@ -47,6 +47,7 @@ No screens were redesigned, no features removed and no technology replaced. Each
 | File | Why |
 |---|---|
 | `package.json`, `package-lock.json` | `react-native-maps` was used but not listed as a dependency |
+| `app/(tabs)/HomeScreen.jsx` | Asked for a low-power location, which an emulator never answers, so the home screen stayed on "Loading current location..."; now asks for GPS accuracy |
 
 ## Repository root
 
