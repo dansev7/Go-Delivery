@@ -5,8 +5,8 @@ One backend and one PostgreSQL database serve all four apps.
 | App | Folder | Address |
 |---|---|---|
 | Backend API | `Final_Backend` | http://localhost:5000 (health check: `/health`) |
-| Admin dashboard | `Admin Panel/admin_panel` | http://localhost:5173 |
-| Restaurant dashboard | `Restaurant Panel/restaurant_panel` | http://localhost:5174 |
+| Admin dashboard | `Admin Panel/admin_panel` | http://localhost:5174 |
+| Restaurant dashboard | `Restaurant Panel/restaurant_panel` | http://localhost:5175 |
 | Customer app (Expo) | `client` | Expo dev server on port 8081 |
 | Rider app (Expo) | `rider` | Expo dev server on port 8082 |
 
@@ -17,7 +17,7 @@ Run every command below from the repository root. They work in PowerShell, macOS
 You need Node.js 18 or newer (tested with 22), PostgreSQL 12 or newer (tested with 16), and Android Studio if you want an emulator.
 
 1. Make sure PostgreSQL is running (see below).
-2. Set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. Don't commit that change.
+2. Set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. If it contains `#`, put it in double quotes. Don't commit that change: `git update-index --skip-worktree Final_Backend/.env` makes Git ignore it.
 3. Install everything, prepare the database and create the test accounts:
 
 ```bash
@@ -142,7 +142,7 @@ This guide covers Expo Go. A standalone APK needs changes that aren't made yet:
 |---|---|
 | `Wrong password` or `28P01` | `DB_PASSWORD` in `Final_Backend/.env` isn't your PostgreSQL password |
 | `ECONNREFUSED` on 5432 | PostgreSQL isn't running |
-| `EADDRINUSE` or "Port 5173 is already in use" | The app is already running in another terminal |
+| `EADDRINUSE` or "Port 5174 is already in use" | The app, or another project, is already using that port. The dashboard ports are set at the top of `scripts/dev.mjs` |
 | Mobile app shows `Network Error` | Backend stopped, wrong address, or firewall |
 | "Project is incompatible with this version of Expo Go" | Expo Go isn't the SDK 51 version |
 | Rider app stays on "Loading current location..." | No location: set one in the emulator, or turn on location on the phone, then reopen the app |

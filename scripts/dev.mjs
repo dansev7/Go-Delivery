@@ -2,8 +2,8 @@
 //
 //   node scripts/dev.mjs web           backend + admin + restaurant together
 //   node scripts/dev.mjs backend       http://localhost:5000
-//   node scripts/dev.mjs admin         http://localhost:5173
-//   node scripts/dev.mjs restaurant    http://localhost:5174
+//   node scripts/dev.mjs admin         http://localhost:5174
+//   node scripts/dev.mjs restaurant    http://localhost:5175
 //   node scripts/dev.mjs client        customer app for the Android emulator
 //   node scripts/dev.mjs rider         rider app for the Android emulator
 //
@@ -18,11 +18,15 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [target, ...options] = process.argv.slice(2);
 
+const ADMIN_PORT = 5174;
+const RESTAURANT_PORT = 5175;
+// The backend only accepts browser requests from these addresses (takes priority over its .env)
+const ALLOWED_ORIGINS = [ADMIN_PORT, RESTAURANT_PORT, 3000, 8081].map((port) => `http://localhost:${port}`).join(',');
+
 const SERVERS = {
-  backend: ['Final_Backend', 'npm run dev'],
-  // Fixed ports: the backend's CORS list only allows these origins
-  admin: ['Admin Panel/admin_panel', 'npm run dev -- --port 5173 --strictPort'],
-  restaurant: ['Restaurant Panel/restaurant_panel', 'npm run dev -- --port 5174 --strictPort'],
+  backend: ['Final_Backend', 'npm run dev', { ALLOWED_ORIGINS }],
+  admin: ['Admin Panel/admin_panel', `npm run dev -- --port ${ADMIN_PORT} --strictPort`],
+  restaurant: ['Restaurant Panel/restaurant_panel', `npm run dev -- --port ${RESTAURANT_PORT} --strictPort`],
 };
 const MOBILE = { client: 8081, rider: 8082 };
 
@@ -46,7 +50,7 @@ function start(dir, command, env = {}) {
 process.on('SIGINT', () => {}); // the children receive Ctrl+C too; exit once they have
 
 if (target === 'web') {
-  for (const [dir, command] of Object.values(SERVERS)) start(dir, command);
+  for (const server of Object.values(SERVERS)) start(...server);
 } else if (SERVERS[target]) {
   start(...SERVERS[target]);
 } else if (MOBILE[target]) {
