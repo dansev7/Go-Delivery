@@ -86,7 +86,7 @@ node scripts/smoke-test.mjs
 ## Android emulator
 
 1. In Android Studio open *Device Manager* and start a virtual device that includes Google Play services (the rider map needs them).
-2. Start `client` or `rider` as above and press `a` in that terminal. Expo installs the matching Expo Go app and opens the project.
+2. Start `client` or `rider` as above and press `a` in that terminal. Expo installs the matching Expo Go app and opens the project. If Expo Go shows its own introduction the first time, tap through it.
 
 Inside the emulator, `localhost` means the emulator itself. The computer is reachable at `10.0.2.2`, which the script uses automatically.
 
@@ -124,6 +124,8 @@ The customer app creates an order only after Chapa's payment page reports succes
 CHAPA_URL=https://api.chapa.co/v1
 CHAPA_AUTH=<your Chapa test secret key>
 ```
+
+Chapa rejects email addresses whose domain can't receive mail, so `customer@godelivery.test` can browse but not pay. To test a payment, sign up in the customer app with a real email address and enter a first and last name.
 
 ## Installable Android builds
 
