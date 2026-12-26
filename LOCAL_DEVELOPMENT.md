@@ -146,4 +146,5 @@ This guide covers Expo Go. A standalone APK needs changes that aren't made yet:
 | Mobile app shows `Network Error` | Backend stopped, wrong address, or firewall |
 | "Project is incompatible with this version of Expo Go" | Expo Go isn't the SDK 51 version |
 | Rider app stays on "Loading current location..." | No location: set one in the emulator, or turn on location on the phone, then reopen the app |
+| `Failed to connect to /127.0.0.1:8081` on a phone | The app was started without `--device` |
 | Mobile app still uses an old address | Restart the script; stop any older Expo terminal first |

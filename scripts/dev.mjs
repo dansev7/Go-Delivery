@@ -64,7 +64,11 @@ if (target === 'web') {
   const apiUrl = `http://${host}:5000/api`;
   console.log(`${target}: API ${apiUrl}`);
   // A real environment variable takes priority over the app's .env file
-  start(target, `npx expo start --go --port ${MOBILE[target]}`, { EXPO_PUBLIC_API_URL: apiUrl });
+  const env = { EXPO_PUBLIC_API_URL: apiUrl };
+  // Expo can fail to detect the LAN address and put 127.0.0.1 in the QR code
+  if (host !== '10.0.2.2') env.REACT_NATIVE_PACKAGER_HOSTNAME = host;
+  else console.log('This is for the Android emulator. For a phone, add --device');
+  start(target, `npx expo start --go --port ${MOBILE[target]}`, env);
 } else {
   console.error('Usage: node scripts/dev.mjs <web|backend|admin|restaurant|client|rider> [--device | --ip <address>]');
   process.exit(1);
