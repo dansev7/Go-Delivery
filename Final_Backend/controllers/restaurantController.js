@@ -166,8 +166,8 @@ const getRestaurantDashboard = async (req, res) => {
     const completedOrders = await restaurantQueries.getCompletedOrders(managerId);
     const cancelledOrders = await restaurantQueries.getCancelledOrders(managerId);
     const totalRevenue = parseFloat(await restaurantQueries.getTotalRevenue(managerId)) || 0;
-    const popularFood = await restaurantQueries.getPopularFoodByRating(managerId);
-    const ordersByMonth = await restaurantQueries.getOrdersByMonth(managerId);
+    const popularFood = await restaurantQueries.getPopularFood(managerId);
+    const ordersByMonth = await restaurantQueries.getOrdersByDay(managerId);
 
     return res.status(200).json({
       isNewManager: false,  // Manager has a restaurant, load the dashboard normally

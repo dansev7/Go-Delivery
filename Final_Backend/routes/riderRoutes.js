@@ -34,6 +34,7 @@ router.post('/register',
 );
 
 // Rider management (admin only)
+router.put('/:riderId', authMiddleware, roleMiddleware.adminOnly(), numericParams('riderId'), riderController.validateRiderData, riderController.updateRider);
 router.delete('/:riderId', authMiddleware, roleMiddleware.adminOnly(), riderController.deleteRider);
 
 // Rider-specific routes (authenticated rider only)

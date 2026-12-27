@@ -119,7 +119,7 @@ export default function AcceptedOrdersScreen() {
 
               <View className="mb-6">
                 <Text className="text-xl font-bold">Customer</Text>
-                <Text>Name: {selectedOrder.name}</Text>
+                <Text>Name: {selectedOrder.customer_name}</Text>
                 <Text>Phone: {selectedOrder.phone_number}</Text>
               </View>
 

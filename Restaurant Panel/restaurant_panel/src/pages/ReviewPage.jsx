@@ -24,13 +24,17 @@ const ReviewPage = () => {
 
   useEffect(() => {
     const fetchReviews = async () => {
+      if (!localStorage.getItem('restaurantId')) {
+        setLoading(false); // New manager without a restaurant yet
+        return;
+      }
       try {
         setLoading(true);
         const response = await axios.get('http://localhost:5000/api/reviews', {
+          params: { restaurant_id: localStorage.getItem('restaurantId') },
           headers: { Authorization: `${localStorage.getItem('authToken')}` },
         }); // Update with your actual endpoint
         const allReviews = response.data;
-        console.log("All Reviews : ", allReviews);
 
         // Categorize reviews
         const positives = allReviews.filter(review => review.rating >= 3);
@@ -122,29 +126,35 @@ const ReviewPage = () => {
         ) : (
           <div className="grid grid-cols-3 gap-2 p-4">
             {currentReviews.map((review) => (
-              <div key={review.id} className="w-80 p-4 border-2 bg-white rounded-lg shadow-xl">
+              <div key={review.review_id} className="w-80 p-4 border-2 bg-white rounded-lg shadow-xl">
                 <div className="flex items-center mb-4">
-                  <img
-                    src={review.profileImage}
-                    alt={review.customerName}
-                    className="w-12 h-12 rounded-full mr-4"
-                  />
+                  {review.customer_picture && (
+                    <img
+                      src={review.customer_picture}
+                      alt={review.customer_name}
+                      className="w-12 h-12 rounded-full mr-4"
+                    />
+                  )}
                   <div>
-                    <h3 className="text-lg font-semibold">{review.customerName}</h3>
+                    <h3 className="text-lg font-semibold">{review.customer_name}</h3>
+                    <p aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
                   </div>
                 </div>
+                {review.review_text && <p className="mb-4">{review.review_text}</p>}
                 <hr className="mb-4" />
                 <div className="flex items-center">
-                  <img
-                    src={review.foodImage}
-                    alt={review.foodName}
-                    className="w-16 h-16 rounded-lg mr-4"
-                  />
+                  {review.food_image && (
+                    <img
+                      src={`data:image/jpeg;base64,${review.food_image}`}
+                      alt={review.food_name}
+                      className="w-16 h-16 rounded-lg mr-4"
+                    />
+                  )}
                   <div>
-                    <h4 className="text-md font-semibold">{review.foodName}</h4>
-                    <p className="text-sm">{review.foodDescription}</p>
+                    <h4 className="text-md font-semibold">{review.food_name}</h4>
+                    <p className="text-sm">{review.food_description}</p>
                     <p className="text-sm font-light text-gray-600">
-                      Ordered on: {review.orderedDate}
+                      Reviewed on: {new Date(review.created_at).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
@@ -161,12 +171,12 @@ const ReviewPage = () => {
             Prev
           </button>
           <span className="px-4 py-2 bg-gray-100">
-            Page {currentPage} of {totalPages}
+            Page {currentPage} of {Math.max(totalPages, 1)}
           </span>
           <button
             className="px-4 py-2 bg-gray-200 rounded-r-lg hover:bg-gray-300"
             onClick={() => handlePageChange('next')}
-            disabled={currentPage === totalPages}
+            disabled={currentPage >= totalPages}
           >
             Next
           </button>

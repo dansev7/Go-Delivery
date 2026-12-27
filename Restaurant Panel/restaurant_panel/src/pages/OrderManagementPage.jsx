@@ -24,9 +24,26 @@ import {
 import axios from 'axios';
 import { Delete as DeleteIcon, Visibility as ViewIcon } from '@mui/icons-material';
 
+const ORDER_STATUSES = [
+  ['pending', 'Pending'],
+  ['confirmed', 'Confirmed'],
+  ['preparing', 'Preparing'],
+  ['on_the_way', 'On The Way'],
+  ['delivered', 'Delivered'],
+  ['cancelled', 'Cancelled'],
+];
+const PAYMENT_STATUSES = [
+  ['pending', 'Pending'],
+  ['paid', 'Paid'],
+  ['failed', 'Failed'],
+  ['refunded', 'Refunded'],
+];
+// The restaurant decides until a rider picks the order up
+const EDITABLE_STATUSES = ['pending', 'confirmed', 'cancelled'];
+const isEditable = (order) => ['pending', 'confirmed', 'preparing'].includes(order.order_status);
+
 const OrderManagementPage = () => {
   const [orders, setOrders] = useState([]);
-  const [filteredOrders, setFilteredOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -44,7 +61,6 @@ const OrderManagementPage = () => {
         headers: { Authorization: `${token}` }
       });
       setOrders(response.data);
-      setFilteredOrders(response.data);
     } catch (error) {
       console.error('Error fetching orders:', error);
     }
@@ -54,20 +70,9 @@ const OrderManagementPage = () => {
     fetchOrders();
   }, [token]);
 
-  useEffect(() => {
-    filterOrders();
-  }, [statusFilter, paymentFilter]);
-
-  const filterOrders = () => {
-    let filtered = [...orders];
-    if (statusFilter) {
-      filtered = filtered.filter(order => order.order_status === statusFilter);
-    }
-    if (paymentFilter) {
-      filtered = filtered.filter(order => order.payment_status === paymentFilter);
-    }
-    setFilteredOrders(filtered);
-  };
+  const filteredOrders = orders.filter((order) =>
+    (!statusFilter || order.order_status === statusFilter) &&
+    (!paymentFilter || order.payment_status === paymentFilter));
 
   const handleViewOrderClick = (order) => {
     setViewOrderDetails(order);
@@ -99,13 +104,13 @@ const OrderManagementPage = () => {
 
   const handleDeleteOrder = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/orders/${selectedOrder.id}`, {
+      await axios.delete(`http://localhost:5000/api/orders/${selectedOrder.order_id}`, {
         headers: { Authorization: `${token}` }
       });
       handleDialogClose();
       fetchOrders();
     } catch (error) {
-      console.error('Error deleting order:', error);
+      alert(error.response?.data?.message || 'Failed to delete the order.');
     }
   };
 
@@ -125,10 +130,7 @@ const OrderManagementPage = () => {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="Pending">Pending</MenuItem>
-              <MenuItem value="confirmed">Confirmed</MenuItem>
-              <MenuItem value="delivered">Delivered</MenuItem>
-              <MenuItem value="on_the_way">On The Way</MenuItem>
+              {ORDER_STATUSES.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
             </TextField>
           </Grid>
           <Grid item xs={6} md={3}>
@@ -140,9 +142,7 @@ const OrderManagementPage = () => {
               onChange={(e) => setPaymentFilter(e.target.value)}
             >
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="Pending">Pending</MenuItem>
-              <MenuItem value="Completed">Completed</MenuItem>
-              <MenuItem value="Failed">Failed</MenuItem>
+              {PAYMENT_STATUSES.map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
             </TextField>
           </Grid>
         </Grid>
@@ -169,11 +169,11 @@ const OrderManagementPage = () => {
                       <Select
                         value={order.order_status}
                         onChange={(e) => handleStatusChange(order.order_id, e.target.value)}
-                        // fullWidth
+                        disabled={!isEditable(order)}
                       >
-                        <MenuItem value="pending">Pending</MenuItem>
-                        <MenuItem value="confirmed">Confirmed</MenuItem>
-                        <MenuItem value="cancelled">Cancelled</MenuItem>
+                        {ORDER_STATUSES.map(([value, label]) => (
+                          <MenuItem key={value} value={value} disabled={!EDITABLE_STATUSES.includes(value)}>{label}</MenuItem>
+                        ))}
                       </Select>
                     </TableCell>
                     <TableCell>{order.payment_status}</TableCell>

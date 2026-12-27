@@ -32,7 +32,10 @@ const OrderDetailScreen = () => {
       });
 
       setOrderItems(response.data);
-      setOrderStatus(response.data.order_status); // Assuming status comes with response
+      const order = await axios.get(`${apiUrl}/orders/${orderId}`, {
+        headers: { Authorization: `${token}` },
+      });
+      setOrderStatus(order.data.order_status);
       setLoading(false);
       setRefreshing(false); // Stop refreshing when done
     } catch (error) {
@@ -101,7 +104,7 @@ const OrderDetailScreen = () => {
         <StyledText className="text-left text-sm font-bold mb-4">
           Order Status: 
           <StyledText>
-             { status || " Unknown"}
+             {` ${(orderStatus || status || 'Unknown').replace(/_/g, ' ')}`}
           </StyledText> 
         </StyledText>
         <StyledView className="mb-4">

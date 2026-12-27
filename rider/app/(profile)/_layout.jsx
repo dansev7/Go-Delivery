@@ -39,7 +39,7 @@ return (
           }}
         />
         <Stack.Screen
-          // name='PrivacyPolicy'
+          name='PrivacyPolicy'
           options={{
             title: 'Privacy Policy',
             headerShown:false

@@ -45,27 +45,22 @@ const createReview = async (menu_item_id, customer_id, rider_id, restaurant_id, 
 
 // Get reviews for a specific menu item, rider, or restaurant
 const getReviews = async (menu_item_id, rider_id, restaurant_id) => {
-  let queryText = 'SELECT * FROM RatingsAndReviews WHERE 1=1';
-  const queryParams = [];
-
-  if (menu_item_id) {
-    queryText += ' AND menu_item_id = $1';
-    queryParams.push(menu_item_id);
-  }
-  if (rider_id) {
-    queryText += ' AND rider_id = $2';
-    queryParams.push(rider_id);
-  }
-  if (restaurant_id) {
-    queryText += ' AND restaurant_id = $3';
-    queryParams.push(restaurant_id);
-  }
-
-  const result = await query(queryText, queryParams);
+  const result = await query(
+    `SELECT rr.*, u.name AS customer_name, u.profile_picture AS customer_picture,
+            mi.name AS food_name, mi.description AS food_description, mi.image AS food_image
+     FROM RatingsAndReviews rr
+     JOIN Users u ON u.user_id = rr.customer_id
+     LEFT JOIN MenuItems mi ON mi.menu_item_id = rr.menu_item_id
+     WHERE ($1::int IS NULL OR rr.menu_item_id = $1)
+       AND ($2::int IS NULL OR rr.rider_id = $2)
+       AND ($3::int IS NULL OR rr.restaurant_id = $3)
+     ORDER BY rr.created_at DESC`,
+    [menu_item_id || null, rider_id || null, restaurant_id || null]
+  );
   return result.rows;
 };
 
-// Update a review
+// Update a review. customer_id limits it to that customer's own reviews
 const updateReview = async (review_id, rating, review_text, customer_id) => {
   const result = await query(
     `UPDATE RatingsAndReviews SET rating = $1, review_text = $2, updated_at = CURRENT_TIMESTAMP 

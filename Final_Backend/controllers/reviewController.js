@@ -26,7 +26,12 @@ const validateForeignKeys = async (menu_item_id, rider_id, restaurant_id, custom
 // Add a review
 const addReview = async (req, res) => {
   try {
-    const { menu_item_id, rider_id, restaurant_id, rating, feedback } = req.body;
+    const { menu_item_id, rider_id, restaurant_id, rating } = req.body;
+    // The customer app calls the text review_text
+    const feedback = req.body.review_text ?? req.body.feedback;
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ message: 'Please choose a rating from 1 to 5' });
+    }
     const customer_id = req.user.userId;
 
     // Validate foreign keys

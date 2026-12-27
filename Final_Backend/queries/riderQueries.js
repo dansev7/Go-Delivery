@@ -34,9 +34,19 @@ const updateRiderStatus = async (riderId, status, current_orders = 0) => {
   return result.rows[0];
 };
 
-// Delete rider
+// Update a rider's details
+const updateRider = async (riderId, vehicle_type, status, location) => {
+  const result = await query(
+    `UPDATE Riders SET vehicle_type = $1, status = $2, location = $3, updated_at = CURRENT_TIMESTAMP
+     WHERE rider_id = $4 RETURNING *`,
+    [vehicle_type, status, location, riderId]
+  );
+  return result.rows[0];
+};
+
+// Delete a rider together with their account. Their past orders are kept.
 const deleteRider = async (riderId) => {
-  await query('DELETE FROM Riders WHERE rider_id = $1', [riderId]);
+  await query("DELETE FROM Users WHERE user_id = $1 AND role = 'rider'", [riderId]);
 };
 
 // Get all available riders
@@ -126,6 +136,7 @@ const updateRiderProfileQuery = async (riderId, vehicle_type, status) => {
 
 
 module.exports = {
+  updateRider,
   createRider,
   getRiderById,
   updateRiderStatus,

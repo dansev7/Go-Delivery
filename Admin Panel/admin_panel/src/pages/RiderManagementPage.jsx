@@ -47,12 +47,13 @@ function RiderManagementPage() {
     if (dialogType === 'create') {
       setRiders([...riders, updatedRider]);
     } else if (dialogType === 'update') {
-      setRiders(riders.map(r => r.rider_id === updatedRider.rider_id ? updatedRider : r));
+      setRiders(riders.map(r => r.rider_id === updatedRider.rider_id ? { ...r, ...updatedRider } : r));
     }
     handleCloseDialog();
   };
 
   const handleDeleteRider = async (id) => {
+    if (!window.confirm('Delete this rider and their account?')) return;
     try {
       await axios.delete(`http://localhost:5000/api/riders/${id}`, {
         headers: {

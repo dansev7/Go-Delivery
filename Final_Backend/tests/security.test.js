@@ -1,126 +1,14 @@
-// Runs the real server against its own temporary database and a stand-in for
-// Chapa, and checks that the attacks found in the security audit stay fixed.
-// Usage: npm test   (needs PostgreSQL running, uses the login in .env)
+// Checks that the attacks found in the security audit stay fixed. Usage: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn, execFileSync } = require('node:child_process');
-const http = require('node:http');
-const path = require('node:path');
-const { Client } = require('pg');
-const { ensureEnvFile } = require('../config/env');
+const { execFileSync } = require('node:child_process');
+const {
+  start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, ROOT, PASSWORD,
+} = require('./helpers');
 
-ensureEnvFile();
-const ROOT = path.join(__dirname, '..');
-const DB_NAME = `go_delivery_test_${process.pid}`;
-const PORT = 5099;
-const CHAPA_PORT = 5098;
-const API = `http://localhost:${PORT}/api`;
-const PASSWORD = 'Test1234';
-const env = {
-  ...process.env,
-  DB_NAME,
-  PORT,
-  NODE_ENV: 'test',
-  CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
-  CHAPA_AUTH: 'test-key',
-  CHAPA_WEBHOOK_SECRET: '',
-  NO_PROXY: 'localhost',
-  no_proxy: 'localhost',
-};
-
-const chapa = { transactions: new Map() }; // reference -> { amount, status, ... }
-let server, chapaServer, log = '';
-const users = {};
 let restaurant, otherRestaurant, items;
-
-const adminDb = async (sql) => {
-  const client = new Client({
-    host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: 'postgres',
-  });
-  await client.connect();
-  await client.query(sql).finally(() => client.end());
-};
-
-const call = async (method, url, { as, body, token = as && users[as].token } = {}) => {
-  const res = await fetch(API + url, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-    body: body && JSON.stringify(body),
-  });
-  return { status: res.status, data: await res.json().catch(() => null) };
-};
-
-const login = async (name, email = `${name}@godelivery.test`) => {
-  const { status, data } = await call('POST', '/users/login', { body: { email, password: PASSWORD } });
-  assert.equal(status, 200, `login ${name}`);
-  users[name] = { token: data.token, id: data.user.user_id };
-};
-
-const register = (body, as) => call('POST', '/users/register', { as, body: { name: 'Test Person', password: PASSWORD, ...body } });
-
-const placeOrder = async (as = 'customer') => {
-  const { status, data } = await call('POST', `/orders/${restaurant.restaurant_id}`, {
-    as, body: { items: [{ menu_item_id: items[0].menu_item_id, quantity: 2 }], deliveryAddress: 'Test Street 1' },
-  });
-  assert.equal(status, 201);
-  return data;
-};
-
-const confirmedOrder = async () => {
-  const order = await placeOrder();
-  await call('PUT', `/orders/${order.order_id}/payment-status`, { as: 'admin', body: { payment_status: 'paid' } });
-  const { status } = await call('PUT', `/orders/${order.order_id}/status`, { as: 'manager1', body: { order_status: 'confirmed' } });
-  assert.equal(status, 200);
-  return order;
-};
-
-before(async () => {
-  chapaServer = http.createServer((req, res) => {
-    let body = '';
-    req.on('data', (chunk) => { body += chunk; }).on('end', () => {
-      const reply = (status, data) => {
-        res.writeHead(status, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(data));
-      };
-      if (req.url === '/v1/transaction/initialize') {
-        const data = JSON.parse(body);
-        chapa.transactions.set(data.tx_ref, { ...data, status: 'pending' });
-        return reply(200, { status: 'success', data: { checkout_url: 'http://checkout.test/pay' } });
-      }
-      const transaction = chapa.transactions.get(req.url.split('/').pop());
-      return transaction ? reply(200, { status: 'success', data: transaction }) : reply(404, { status: 'failed' });
-    });
-  }).listen(CHAPA_PORT);
-
-  execFileSync(process.execPath, ['setup-db.js'], { cwd: ROOT, env, stdio: 'pipe' });
-  execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env, stdio: 'pipe' });
-  server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
-  server.stdout.on('data', (chunk) => { log += chunk; });
-  server.stderr.on('data', (chunk) => { log += chunk; });
-  for (let attempt = 0; ; attempt += 1) {
-    try { await fetch(`http://localhost:${PORT}/health`); break; } catch (error) {
-      if (attempt > 50) throw new Error(`Server did not start:\n${log}`);
-      await new Promise((resolve) => { setTimeout(resolve, 100); });
-    }
-  }
-
-  for (const name of ['admin', 'manager1', 'manager2', 'customer', 'rider']) await login(name);
-  assert.equal((await register({ email: 'other@godelivery.test' })).status, 201);
-  await login('other');
-  const { data: restaurants } = await call('GET', '/restaurants', { as: 'customer' });
-  restaurant = restaurants.find((r) => r.manager_id === users.manager1.id);
-  otherRestaurant = restaurants.find((r) => r.manager_id === users.manager2.id);
-  ({ data: items } = await call('GET', `/menu-items/restaurant/${restaurant.restaurant_id}`, { as: 'customer' }));
-});
-
-after(async () => {
-  chapaServer.close();
-  if (server) {
-    server.kill();
-    await new Promise((resolve) => { server.once('exit', resolve); });
-  }
-  await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
-});
+before(async () => { ({ restaurant, otherRestaurant, items } = await start()); });
+after(stop);
 
 test('the public cannot create staff or admin accounts', async () => {
   for (const role of ['admin', 'restaurant_manager', 'rider']) {
@@ -258,11 +146,6 @@ test('managers can only edit their own restaurant and menu', async () => {
 });
 
 test('only one of two riders gets an order', async () => {
-  const early = await confirmedOrder();
-  assert.equal((await call('PUT', `/riders/accept-order/${early.order_id}`, { as: 'rider2', body: {} })).status, 403, 'unregistered rider');
-  assert.equal((await call('POST', '/riders/register', {
-    as: 'rider2', body: { vehicle_type: 'bicycle', status: 'available', location: 'Bole, Addis Ababa' },
-  })).status, 201);
   for (let round = 0; round < 10; round += 1) {
     const { order_id } = await confirmedOrder();
     const results = await Promise.all(['rider', 'rider2'].map((as) => call('PUT', `/riders/accept-order/${order_id}`, { as, body: {} })));
@@ -310,17 +193,17 @@ test('forged tokens and unsigned billing events are rejected', async () => {
 test('the server refuses to start with the leaked JWT secret', () => {
   assert.throws(() => execFileSync(process.execPath, ['server.js'], {
     cwd: ROOT, stdio: 'pipe', timeout: 5000,
-    env: { ...env, PORT: 5097, JWT_SECRET: 'jwt_secret_key_for_food_delivery_app_2024' },
+    env: { ...env, PORT: 1, JWT_SECRET: 'jwt_secret_key_for_food_delivery_app_2024' },
   }), /JWT_SECRET is missing or unsafe/);
 });
 
 test('errors and logs do not leak internals, tokens or addresses', async () => {
-  const bad = await call('POST', '/reviews', { as: 'customer', body: { menu_item_id: items[0].menu_item_id, rating: 'abc' } });
+  const bad = await call('POST', '/reviews', { as: 'customer', body: { rating: 5, menu_item_id: 'abc' } });
   assert.equal(bad.status, 500);
   assert.equal(bad.data.error, undefined);
   assert.equal((await call('GET', '/orders/abc', { as: 'customer' })).status, 400);
-  assert.ok(!log.includes(users.customer.token));
-  assert.ok(!log.includes('Test Street 1'));
+  assert.ok(!serverLog().includes(users.customer.token));
+  assert.ok(!serverLog().includes('Test Street 1'));
 });
 
 // Last: this uses up the login attempts

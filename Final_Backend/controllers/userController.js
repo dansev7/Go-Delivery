@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
 const userQueries = require('../queries/userQueries');
+const riderQueries = require('../queries/riderQueries');
 const crypto = require('crypto');
 const { jwtSecret } = require('../config/env');
 const { isAdmin } = require('../utils/access');
@@ -88,6 +89,11 @@ const registerUser = async (req, res) => {
       address,
       profile_picture
     );
+    
+    // Riders also need a rider record before they can be given orders
+    if (role === 'rider') {
+      await riderQueries.createRider(newUser.user_id, null, 'available', null);
+    }
     
     // If tenant_id is provided, add user to tenant
     if (tenant_id && req.user?.is_platform_admin) {

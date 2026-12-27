@@ -26,7 +26,8 @@ const OrderScreen = () => {
       const response = await axios.get(`${apiUrl}/order-items/customers/${customerId}`, {
         headers: { Authorization: `${token}` },
       });
-      setOrders(response.data);
+      // The API returns one row per item: show each order once
+      setOrders([...new Map(response.data.map((item) => [item.order_id, item])).values()]);
       setLoading(false);
     } catch (error) {
       console.error('Error fetching orders: ', error);
@@ -88,7 +89,7 @@ const OrderScreen = () => {
       >
         {orders.map((order) => (
           <StyledPressable
-            key={order.order_item_id}
+            key={order.order_id}
             onPress={() => handlePressOrder(order)}
             className="mb-4 flex-row items-center border-b border-gray-300"
           >

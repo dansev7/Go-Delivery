@@ -26,6 +26,9 @@ export default function Layout() {
     if (fontsLoaded) SplashScreen.hideAsync();
   }, [fontsLoaded, error]);
 
+  // Keep the splash screen until the fonts are ready
+  if (!fontsLoaded && !error) return null;
+
   
   return (
     <Stack>

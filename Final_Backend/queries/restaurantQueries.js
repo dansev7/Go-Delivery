@@ -164,7 +164,7 @@ const getTotalRevenue = async (managerId) => {
   const restaurantId = await getRestaurantIdByManager(managerId);
 
   const result = await query(
-    'SELECT SUM(total_price) FROM Orders WHERE restaurant_id = $1',
+    "SELECT SUM(total_price) FROM Orders WHERE restaurant_id = $1 AND payment_status = 'paid' AND order_status <> 'cancelled'",
     [restaurantId]
   );
   return parseFloat(result.rows[0].sum || 0).toFixed(2); // Default to 0 if no orders found
@@ -174,52 +174,32 @@ const getTotalRevenue = async (managerId) => {
 // Get the most popular food items for a specific restaurant (based on order count)
 const getPopularFood = async (managerId) => {
   const restaurantId = await getRestaurantIdByManager(managerId);
-
   const result = await query(`
-    SELECT mi.name AS name, COUNT(oi.menu_item_id) AS value
+    SELECT mi.name AS name, SUM(oi.quantity)::int AS value
     FROM OrderItems oi
+    JOIN Orders o ON o.order_id = oi.order_id
     JOIN MenuItems mi ON oi.menu_item_id = mi.menu_item_id
-    WHERE mi.restaurant_id = $1
-    GROUP BY mi.name
+    WHERE o.restaurant_id = $1 AND o.order_status <> 'cancelled'
+    GROUP BY mi.menu_item_id, mi.name
     ORDER BY value DESC
+    LIMIT 5
   `, [restaurantId]);
   return result.rows;
 };
 
-
-// Get the most popular food items for a specific restaurant (based on food rating)
-const getPopularFoodByRating = async (managerId) => {
+// Orders per day for the last 30 days, days without orders included
+const getOrdersByDay = async (managerId) => {
   const restaurantId = await getRestaurantIdByManager(managerId);
-
   const result = await query(`
-    SELECT mi.name AS name, AVG(rr.rating) AS rating, COUNT(oi.menu_item_id) AS value
-    FROM OrderItems oi
-    JOIN MenuItems mi ON oi.menu_item_id = mi.menu_item_id
-    JOIN RatingsAndReviews rr ON mi.menu_item_id = rr.menu_item_id
-    WHERE mi.restaurant_id = $1
-    GROUP BY mi.name
-    HAVING AVG(rr.rating) >= 4
-    ORDER BY rating DESC
+    SELECT TO_CHAR(series.day, 'DD Mon') AS day, COUNT(o.order_id)::int AS total_orders
+    FROM GENERATE_SERIES(CURRENT_DATE - 29, CURRENT_DATE, '1 day') AS series(day)
+    LEFT JOIN Orders o ON o.restaurant_id = $1 AND o.order_time::date = series.day::date
+    GROUP BY series.day
+    ORDER BY series.day
   `, [restaurantId]);
   return result.rows;
 };
 
-
-// Get orders grouped by month for a specific restaurant (for line chart)
-const getOrdersByMonth = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-
-  const result = await query(`
-    SELECT EXTRACT(DAY FROM order_time) AS day, COUNT(*) AS total_orders
-    FROM Orders
-    WHERE restaurant_id = $1
-    GROUP BY day
-    ORDER BY day
-  `, [restaurantId]);
-  return result.rows;
-};
-
-// In restaurantQueries.js
 const getRestaurantByManager = async (managerId) => {
   const result = await query('SELECT * FROM restaurants WHERE manager_id = $1', [managerId]);
   return result.rows[0]; // Return the first restaurant or undefined
@@ -241,8 +221,7 @@ module.exports = {
   getCancelledOrders,
   getTotalRevenue,
   getPopularFood,
-  getOrdersByMonth,
-  getPopularFoodByRating,
+  getOrdersByDay,
   getRestaurantByManager,
   updateRestaurantAdmin
 };

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, IconButton, TextField, Typography } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button, IconButton, MenuItem, TextField, Typography } from '@mui/material';
 import { Add, Edit, Delete, Visibility } from '@mui/icons-material';
 import axios from 'axios';
 
@@ -40,17 +40,17 @@ const MenuManagement = () => {
   const handleDialogOpen = (type, item = null) => {
     setDialogType(type);
     setSelectedMenuItem(item);
-    setFormValues(item || {
+    setFormValues(item ? { ...item, availability_status: item.availability_status !== false } : {
       name: '',
       price: '',
       description: '',
       image: '',
       category: '',
-      availability_status: '',
+      availability_status: true,
       imageFile: null,
       imagePreview: '',
     });
-    setImagePreview(item ? item.image : ''); // Set image preview if editing/viewing an item
+    setImagePreview(item?.image ? `data:image/jpeg;base64,${item.image}` : ''); // Set image preview if editing/viewing an item
     setOpenDialog(true);
   };
 
@@ -85,7 +85,8 @@ const MenuManagement = () => {
 
   const handleFormSubmit = async () => {
     const restaurantId = localStorage.getItem('restaurantId');
-    let base64Image = formValues.imagePreview.split(',')[1]; // Extract base64 data
+    // Only set when a new photo was chosen; otherwise the server keeps the current one
+    const base64Image = formValues.imagePreview?.split(',')[1];
 
     const requestData = {
       name: formValues.name,
@@ -104,7 +105,7 @@ const MenuManagement = () => {
               }
           });
       } else if (dialogType === 'edit') {
-          await axios.put(`http://localhost:5000/api/menu-items/${selectedMenuItem.menu_item_id}`, formValues, {
+          await axios.put(`http://localhost:5000/api/menu-items/${selectedMenuItem.menu_item_id}`, requestData, {
               headers: {
                   Authorization: token  // Directly include the token
               }
@@ -113,7 +114,7 @@ const MenuManagement = () => {
       fetchMenuItems();
       handleDialogClose();
     } catch (error) {
-      console.error('Error submitting form:', error);
+      alert(error.response?.data?.message || 'Failed to save the menu item.');
     }
   };
 
@@ -168,7 +169,7 @@ const MenuManagement = () => {
               <p>{formValues.description}</p>
               <p>Price: {formValues.price}</p>
               <p>Category: {formValues.category}</p>
-              <p>Status: {formValues.availability_status}</p>
+              <p>Status: {formValues.availability_status ? 'Available' : 'Unavailable'}</p>
             </div>
           ) : dialogType === 'delete' ? (
             <Typography>Are you sure you want to delete this menu item?</Typography>
@@ -185,7 +186,10 @@ const MenuManagement = () => {
               )}
 
               <TextField label="Category" name="category" value={formValues.category} onChange={handleFormChange} fullWidth />
-              <TextField label="Availability Status" name="availability_status" value={formValues.availability_status} onChange={handleFormChange} fullWidth />
+              <TextField select label="Availability Status" name="availability_status" value={formValues.availability_status} onChange={handleFormChange} fullWidth>
+                <MenuItem value={true}>Available</MenuItem>
+                <MenuItem value={false}>Unavailable</MenuItem>
+              </TextField>
             </div>
           )}
         </DialogContent>

@@ -130,7 +130,7 @@ const Dashboard = () => {
       {/* Orders Over Time */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white shadow-md rounded p-6">
-          <h2 className="text-xl font-semibold mb-4">Orders Over Time</h2>
+          <h2 className="text-xl font-semibold mb-4">Orders in the Last 30 Days</h2>
           <Line data={ordersByMonthData} options={{ responsive: true }} />
         </div>
 

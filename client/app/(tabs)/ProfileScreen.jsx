@@ -49,13 +49,13 @@ export default function ProfileScreen() {
 
   return (
     <StyledView className="flex-1 bg-white p-4">
-      {/* <StyledTouchableOpacity
-        className="absolute right-6 top-6 flex flex-row border-2 border-orange-400 p-1 px-3 rounded-lg items-center justify-center"
+      <StyledTouchableOpacity
+        className="absolute z-10 right-6 top-6 flex flex-row border-2 border-orange-400 p-1 px-3 rounded-lg items-center justify-center"
         onPress={handleEditProfile}
       >
         <Feather name="edit" size={25} color="orange" />
         <StyledText className='flex flex-row font-pregular text-lg ml-2 text-orange-400'>Edit</StyledText>
-      </StyledTouchableOpacity> */}
+      </StyledTouchableOpacity>
 
       <StyledView className="items-center mb-6 mt-10">
         <StyledText className="text-2xl font-bold mt-2">Profile Details</StyledText>

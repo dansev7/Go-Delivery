@@ -16,3 +16,18 @@
 Also fixed because the same code was involved: "Buy Now" orders, the Change Password screens, the missing message after a wrong password, and sign-in for people without a last name or phone number.
 
 Removed: `POST`, `PUT` and `DELETE /api/order-items` (items are sent with the order), `PUT /api/menu-items/rate/:id` (unused, let anyone overwrite a rating), and the `fix-password` scripts (contained real login details).
+
+# Phase 2: broken features fixed
+
+`npm --prefix Final_Backend test` also covers the server side of these.
+
+| App | What works now |
+|---|---|
+| Customer | Order status updates while you watch. Each order is listed once, newest first. Unavailable dishes are hidden. Edit Profile saves name, phone and address |
+| Rider | The pages under Profile open (they all crashed). Edit Profile saves. Logging out really removes the login. The sign-up page explains how to get an account instead of showing another app's template |
+| Restaurant | Menu items can be edited without a new photo and marked unavailable. Orders can be deleted, and the filters work. Reviews show only this restaurant's, with the customer, dish, stars and text. Revenue counts only paid orders |
+| Admin | Riders can be registered, edited and deleted. Every order status is shown. The charts use real numbers |
+
+Riders registered by an admin can take orders immediately. Deleting a rider also deletes their account; their past orders stay.
+
+The unused platform administrator that migration 002 creates (it has no working password) is now suspended.

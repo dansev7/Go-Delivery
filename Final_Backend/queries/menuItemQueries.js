@@ -16,12 +16,14 @@ const getMenuItemById = async (id) => {
   return result.rows[0];
 };
 
-// Update menu item details
+// Update menu item details. The photo and availability stay as they are when omitted.
 const updateMenuItem = async (id, updates) => {
   const { name, price, description, image, category, availabilityStatus } = updates;
   const result = await query(
-    'UPDATE MenuItems SET name = $1, price = $2, description = $3, image = $4, category = $5, availability_status = $6, updated_at = CURRENT_TIMESTAMP WHERE menu_item_id = $7 RETURNING *',
-    [name, price, description, image, category, availabilityStatus, id]
+    `UPDATE MenuItems SET name = $1, price = $2, description = $3, image = COALESCE($4, image), category = $5,
+       availability_status = COALESCE($6, availability_status), updated_at = CURRENT_TIMESTAMP
+     WHERE menu_item_id = $7 RETURNING *`,
+    [name, price, description, image || null, category, availabilityStatus, id]
   );
   return result.rows[0];
 };
@@ -33,8 +35,13 @@ const deleteMenuItem = async (id) => {
 };
 
 // List menu items by restaurant ID
-const listMenuItemsByRestaurant = async (restaurantId) => {
-  const result = await query('SELECT * FROM MenuItems WHERE restaurant_id = $1', [restaurantId]);
+const listMenuItemsByRestaurant = async (restaurantId, { onlyAvailable = false } = {}) => {
+  const result = await query(
+    `SELECT * FROM MenuItems
+     WHERE restaurant_id = $1 AND (NOT $2 OR availability_status IS NOT FALSE)
+     ORDER BY menu_item_id`,
+    [restaurantId, onlyAvailable]
+  );
   return result.rows;
 };
 

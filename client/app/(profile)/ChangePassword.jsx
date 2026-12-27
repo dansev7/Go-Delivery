@@ -106,7 +106,7 @@ export default function ChangePasswordScreen() {
       {/* Change Password Button */}
       <StyledTouchableOpacity
         onPress={handleChangePassword}
-        className="bg-orange-500 p-4 mt-60 rounded-full items-center"
+        className="bg-orange-500 p-4 mt-10 rounded-full items-center"
       >
         <StyledText className="text-white font-bold text-xl">Change Password</StyledText>
       </StyledTouchableOpacity>

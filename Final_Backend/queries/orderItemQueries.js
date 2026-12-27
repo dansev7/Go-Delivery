@@ -26,6 +26,7 @@ const getOrderItemsForCustomer = async (customerId) => {
     JOIN Orders o ON oi.order_id = o.order_id
     JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
       WHERE o.customer_id = $1
+      ORDER BY o.order_id DESC, oi.order_item_id
 `,
     [customerId]
   );

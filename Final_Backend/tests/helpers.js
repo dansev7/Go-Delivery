@@ -1,0 +1,126 @@
+// Runs the real server against its own temporary database and a stand-in for Chapa.
+// Needs PostgreSQL running and uses the login in .env.
+const assert = require('node:assert/strict');
+const { spawn, execFileSync } = require('node:child_process');
+const http = require('node:http');
+const path = require('node:path');
+const { Client } = require('pg');
+const { ensureEnvFile } = require('../config/env');
+
+ensureEnvFile();
+const ROOT = path.join(__dirname, '..');
+const DB_NAME = `go_delivery_test_${process.pid}`;
+// Test files run at the same time, so each process gets its own ports
+const PORT = 20000 + (process.pid % 10000) * 3;
+const CHAPA_PORT = PORT + 1;
+const API = `http://localhost:${PORT}/api`;
+const PASSWORD = 'Test1234';
+const env = {
+  ...process.env,
+  DB_NAME,
+  PORT,
+  NODE_ENV: 'test',
+  CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
+  CHAPA_AUTH: 'test-key',
+  CHAPA_WEBHOOK_SECRET: '',
+  NO_PROXY: 'localhost',
+  no_proxy: 'localhost',
+};
+
+const chapa = { transactions: new Map() }; // reference -> { amount, status, ... }
+let server, chapaServer, log = '';
+const serverLog = () => log;
+const users = {};
+let restaurant, otherRestaurant, items;
+
+const adminDb = async (sql) => {
+  const client = new Client({
+    host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: 'postgres',
+  });
+  await client.connect();
+  await client.query(sql).finally(() => client.end());
+};
+
+const call = async (method, url, { as, body, token = as && users[as].token } = {}) => {
+  const res = await fetch(API + url, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+  });
+  return { status: res.status, data: await res.json().catch(() => null) };
+};
+
+const login = async (name, email = `${name}@godelivery.test`) => {
+  const { status, data } = await call('POST', '/users/login', { body: { email, password: PASSWORD } });
+  assert.equal(status, 200, `login ${name}`);
+  users[name] = { token: data.token, id: data.user.user_id };
+};
+
+const register = (body, as) => call('POST', '/users/register', { as, body: { name: 'Test Person', password: PASSWORD, ...body } });
+
+const placeOrder = async (as = 'customer') => {
+  const { status, data } = await call('POST', `/orders/${restaurant.restaurant_id}`, {
+    as, body: { items: [{ menu_item_id: items[0].menu_item_id, quantity: 2 }], deliveryAddress: 'Test Street 1' },
+  });
+  assert.equal(status, 201);
+  return data;
+};
+
+const confirmedOrder = async () => {
+  const order = await placeOrder();
+  await call('PUT', `/orders/${order.order_id}/payment-status`, { as: 'admin', body: { payment_status: 'paid' } });
+  const { status } = await call('PUT', `/orders/${order.order_id}/status`, { as: 'manager1', body: { order_status: 'confirmed' } });
+  assert.equal(status, 200);
+  return order;
+};
+
+const start = async () => {
+  chapaServer = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; }).on('end', () => {
+      const reply = (status, data) => {
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(data));
+      };
+      if (req.url === '/v1/transaction/initialize') {
+        const data = JSON.parse(body);
+        chapa.transactions.set(data.tx_ref, { ...data, status: 'pending' });
+        return reply(200, { status: 'success', data: { checkout_url: 'http://checkout.test/pay' } });
+      }
+      const transaction = chapa.transactions.get(req.url.split('/').pop());
+      return transaction ? reply(200, { status: 'success', data: transaction }) : reply(404, { status: 'failed' });
+    });
+  }).listen(CHAPA_PORT);
+
+  execFileSync(process.execPath, ['setup-db.js'], { cwd: ROOT, env, stdio: 'pipe' });
+  execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env, stdio: 'pipe' });
+  server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
+  server.stdout.on('data', (chunk) => { log += chunk; });
+  server.stderr.on('data', (chunk) => { log += chunk; });
+  for (let attempt = 0; ; attempt += 1) {
+    try { await fetch(`http://localhost:${PORT}/health`); break; } catch (error) {
+      if (attempt > 50) throw new Error(`Server did not start:\n${log}`);
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
+    }
+  }
+
+  for (const name of ['admin', 'manager1', 'manager2', 'customer', 'rider']) await login(name);
+  assert.equal((await register({ email: 'other@godelivery.test' })).status, 201);
+  await login('other');
+  const { data: restaurants } = await call('GET', '/restaurants', { as: 'customer' });
+  restaurant = restaurants.find((r) => r.manager_id === users.manager1.id);
+  otherRestaurant = restaurants.find((r) => r.manager_id === users.manager2.id);
+  ({ data: items } = await call('GET', `/menu-items/restaurant/${restaurant.restaurant_id}`, { as: 'customer' }));
+  return { restaurant, otherRestaurant, items };
+};
+
+const stop = async () => {
+  chapaServer.close();
+  if (server) {
+    server.kill();
+    await new Promise((resolve) => { server.once('exit', resolve); });
+  }
+  await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
+};
+
+module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, ROOT, PASSWORD };

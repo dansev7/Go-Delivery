@@ -56,6 +56,7 @@ async function main() {
     if (!state.has_002) await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
     await runner.runMigration('004_default_tenant_on_insert.sql'); // re-runnable
     await runner.runMigration('005_order_payment_reference.sql'); // re-runnable
+    await runner.runMigration('006_rider_records_and_placeholder_admin.sql'); // re-runnable
   } finally {
     await runner.close();
   }

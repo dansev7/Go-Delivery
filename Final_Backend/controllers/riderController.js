@@ -174,6 +174,20 @@ const getRiderById = async (req, res) => {
 };
 
 // Update rider's status (Professional SaaS approach)
+const updateRider = async (req, res) => {
+  try {
+    const { vehicle_type, status, location } = req.validatedData;
+    const rider = await riderQueries.updateRider(req.params.riderId, vehicle_type, status, location);
+    if (!rider) {
+      return res.status(404).json({ message: 'Rider not found' });
+    }
+    res.json(rider);
+  } catch (error) {
+    console.error('Error updating rider:', error.message);
+    res.status(500).json({ message: 'Error updating rider' });
+  }
+};
+
 const updateRiderStatus = async (req, res) => {
   try {
     const riderId = parseInt(req.params.riderId);
@@ -559,6 +573,7 @@ const getAssignedOrders = async (req, res) => {
 
 
 module.exports = {
+  updateRider,
   validateRiderData,
   registerRider,
   getRiderById,

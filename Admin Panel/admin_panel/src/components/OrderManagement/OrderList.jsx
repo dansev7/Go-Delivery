@@ -6,6 +6,18 @@ import {
 } from '@mui/material';
 import { Edit as EditIcon, Visibility as EyeIcon } from '@mui/icons-material';
 
+const ORDER_STATUSES = [
+  ['pending', 'Pending'],
+  ['confirmed', 'Confirmed'],
+  ['preparing', 'Preparing'],
+  ['on_the_way', 'On The Way'],
+  ['delivered', 'Delivered'],
+  ['cancelled', 'Cancelled'],
+];
+const statusOptions = ORDER_STATUSES.map(([value, label]) => (
+  <MenuItem key={value} value={value}>{label}</MenuItem>
+));
+
 const OrderManagement = () => {
   const [orders, setOrders] = useState([]);
   const [openDialog, setOpenDialog] = useState(false); // For viewing order details
@@ -79,9 +91,7 @@ const OrderManagement = () => {
         sx={{ mb: 2 }}
       >
         <MenuItem value="">All Orders</MenuItem>
-        <MenuItem value="pending">Pending</MenuItem>
-        <MenuItem value="delivered">Delivered</MenuItem>
-        <MenuItem value="cancelled  ">Cancelled</MenuItem>
+        {statusOptions}
       </Select>
 
       <TableContainer component={Paper}>
@@ -113,9 +123,7 @@ const OrderManagement = () => {
                     value={order.order_status}
                     onChange={(e) => handleStatusChange(order.order_id, e.target.value)}
                   >
-                    <MenuItem value="pending">Pending</MenuItem>
-                    <MenuItem value="delivered">Delivered</MenuItem>
-                    <MenuItem value="cancelled">Cancelled</MenuItem>
+                    {statusOptions}
                   </Select>
                 </TableCell>
                 

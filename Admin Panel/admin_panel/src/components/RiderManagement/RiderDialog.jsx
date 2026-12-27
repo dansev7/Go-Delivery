@@ -1,76 +1,80 @@
-import React, { useState, useEffect } from 'react';
-import { Dialog, DialogActions, DialogContent, DialogTitle, Button, TextField } from '@mui/material';
-import axios from 'axios';
+import { useState, useEffect } from 'react';
+import { Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button, MenuItem, TextField } from '@mui/material';
+import api, { endpoints } from '../../config/api';
+
+const VEHICLE_TYPES = ['bicycle', 'motorcycle', 'car', 'scooter'];
+const STATUSES = ['available', 'busy', 'offline'];
+const EMPTY = { name: '', email: '', password: '', phone_number: '', vehicle_type: 'motorcycle', status: 'available', location: '' };
+
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function RiderDialog({ open, onClose, dialogType, rider, onRiderUpdated }) {
-  const [vehicleType, setVehicleType] = useState('');
-  const [status, setStatus] = useState('');
-  const [location, setLocation] = useState('');
+  const [form, setForm] = useState(EMPTY);
+  const [createdId, setCreatedId] = useState(null); // Account exists but its details still need saving
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const token = localStorage.getItem('authToken');
-    if (rider) {
-      setVehicleType(rider.vehicle_type);
-      setStatus(rider.status);
-      setLocation(rider.location);
-    } else {
-      setVehicleType('');
-      setStatus('');
-      setLocation('');
-    }
-  }, [rider]);
+    if (!open) return;
+    setError('');
+    setCreatedId(null);
+    setForm(rider
+      ? { ...EMPTY, vehicle_type: rider.vehicle_type || '', status: rider.status, location: rider.location || '' }
+      : EMPTY);
+  }, [open, rider]);
+
+  const isNew = dialogType === 'create';
 
   const handleSave = async () => {
-    const token = localStorage.getItem('authToken');
-    
+    setError('');
     try {
-      if (dialogType === 'create') {
-        const newRider = await axios.post('http://localhost:5000/api/riders', 
-          { vehicle_type: vehicleType, status, location }, 
-          { headers: { Authorization: `${token}` } }
-        );
-        onRiderUpdated(newRider.data);
-      } else {
-        const updatedRider = await axios.put(`http://localhost:5000/api/riders/${rider.rider_id}`, 
-          { vehicle_type: vehicleType, status, location },
-          { headers: { Authorization: `${token}` } }
-        );
-        onRiderUpdated(updatedRider.data);
+      let riderId = rider?.rider_id ?? createdId;
+      if (!riderId) {
+        const { name, email, password, phone_number } = form;
+        const response = await api.post(endpoints.auth.register, { name, email, password, phone_number, role: 'rider' });
+        riderId = response.data.data.user_id;
+        setCreatedId(riderId);
       }
-    } catch (error) {
-      console.error('Error saving rider:', error);
+      const { vehicle_type, status, location } = form;
+      const response = await api.put(endpoints.riders.update(riderId), { vehicle_type, status, location });
+      onRiderUpdated(response.data);
+    } catch (err) {
+      setError(err.response?.data?.message || err.response?.data?.error?.message || 'Failed to save the rider.');
     }
   };
 
+  const field = (name, label, props) => (
+    <TextField
+      margin="dense"
+      fullWidth
+      label={label}
+      name={name}
+      value={form[name]}
+      onChange={(e) => setForm({ ...form, [name]: e.target.value })}
+      {...props}
+    />
+  );
+  const options = (values) => values.map((value) => <MenuItem key={value} value={value}>{capitalize(value)}</MenuItem>);
+
   return (
     <Dialog open={open} onClose={onClose}>
-      <DialogTitle>{dialogType === 'create' ? 'Register New Rider' : 'Edit Rider'}</DialogTitle>
+      <DialogTitle>{isNew ? 'Register New Rider' : 'Edit Rider'}</DialogTitle>
       <DialogContent>
-        <TextField
-          margin="dense"
-          label="Vehicle Type"
-          fullWidth
-          value={vehicleType}
-          onChange={(e) => setVehicleType(e.target.value)}
-        />
-        <TextField
-          margin="dense"
-          label="Status"
-          fullWidth
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        />
-        <TextField
-          margin="dense"
-          label="Location"
-          fullWidth
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
+        {error && <Alert severity="error">{error}</Alert>}
+        {isNew && (
+          <>
+            {field('name', 'Full Name', { disabled: Boolean(createdId) })}
+            {field('email', 'Email', { type: 'email', disabled: Boolean(createdId) })}
+            {field('password', 'Password', { type: 'password', autoComplete: 'new-password', disabled: Boolean(createdId) })}
+            {field('phone_number', 'Phone Number', { disabled: Boolean(createdId) })}
+          </>
+        )}
+        {field('vehicle_type', 'Vehicle Type', { select: true, children: options(VEHICLE_TYPES) })}
+        {field('status', 'Status', { select: true, children: options(STATUSES) })}
+        {field('location', 'Location')}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="gray">Cancel</Button>
-        <Button onClick={handleSave} color="primary">{dialogType === 'create' ? 'Register' : 'Save'}</Button>
+        <Button onClick={onClose} color="inherit">Cancel</Button>
+        <Button onClick={handleSave} color="primary">{isNew ? 'Register' : 'Save'}</Button>
       </DialogActions>
     </Dialog>
   );

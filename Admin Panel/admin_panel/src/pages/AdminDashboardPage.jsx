@@ -22,6 +22,8 @@ const AdminDashboardPage = () => {
     totalUsers: 0,
     totalRestaurants: 0,
     totalCategories: 0,
+    ordersByMonth: [],
+    usersByRole: [],
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -46,11 +48,11 @@ const AdminDashboardPage = () => {
   }, []);
 
   const orderData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+    labels: stats.ordersByMonth.map(({ month }) => month),
     datasets: [
       {
         label: 'Orders',
-        data: [12, 19, 3, 5, 2, 3, 7], // Example data
+        data: stats.ordersByMonth.map(({ total_orders }) => total_orders),
         borderColor: 'rgba(75, 192, 192, 1)',
         backgroundColor: 'rgba(75, 192, 192, 0.2)',
         fill: true,
@@ -58,11 +60,13 @@ const AdminDashboardPage = () => {
     ],
   };
 
+  const roles = { admin: 'Admin', customer: 'Customer', restaurant_manager: 'Restaurant Manager', rider: 'Rider' };
+  const countByRole = Object.fromEntries(stats.usersByRole.map(({ role, count }) => [role, count]));
   const userData = {
-    labels: ['Admin', 'Customer', 'Restaurant Manager', 'Rider'],
+    labels: Object.values(roles),
     datasets: [
       {
-        data: [5, 50, 10, 8], // Example data
+        data: Object.keys(roles).map((role) => countByRole[role] || 0),
         backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'],
         hoverBackgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0'],
       },

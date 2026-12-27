@@ -2,6 +2,13 @@
 const menuItemQueries = require('../queries/menuItemQueries');
 const { isAdmin, forbidden } = require('../utils/access');
 
+// The dashboard sends availability_status, older callers availabilityStatus
+const readAvailability = ({ availability_status, availabilityStatus }) => {
+  const value = availability_status ?? availabilityStatus;
+  if (value === undefined || value === null || value === '') return null;
+  return value === true || value === 'true';
+};
+
 const invalidPrice = (price) =>
   price === '' || price === null || !Number.isFinite(Number(price)) || Number(price) <= 0 || Number(price) > 1000000;
 
@@ -9,7 +16,7 @@ const invalidPrice = (price) =>
 // Create a new menu item
 const createMenuItem = async (req, res) => {
   try {
-    const { name, price, description, image, category, availabilityStatus } = req.body;
+    const { name, price, description, image, category } = req.body;
     const restaurantId = req.params.restaurantId;
 
     // Fetch manager_id for the given restaurantId
@@ -31,7 +38,7 @@ const createMenuItem = async (req, res) => {
       description,
       image,
       category,
-      availabilityStatus
+      readAvailability(req.body) ?? true
     );
 
     res.status(201).json(newMenuItem);
@@ -75,7 +82,10 @@ const updateMenuItem = async (req, res) => {
       return res.status(400).json({ message: 'Price must be greater than 0' });
     }
 
-    const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, updates);
+    const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, {
+      ...updates,
+      availabilityStatus: readAvailability(updates)
+    });
     if (!updatedMenuItem) {
       return res.status(404).json({ message: 'Menu item not found' });
     }
@@ -141,7 +151,7 @@ const listMenuItemsByRestaurant = async (req, res) => {
 const listMenuItemsByRestaurantCustomer = async (req, res) => {
   try {
     const restaurantId = req.params.restaurantId; // Get restaurant ID from URL parameter
-    const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId);
+    const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId, { onlyAvailable: true });
     res.json(menuItems);
   } catch (error) {
     console.log("Error when trying to retrieve menu items by restaurant Id : ", error.message);
