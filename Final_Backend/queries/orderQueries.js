@@ -151,9 +151,23 @@ const getAllOrders = async () => {
   return result.rows;
 };
 
-// Get orders by restaurant ID
-const getOrdersByRestaurant = async (restaurantId) => {
-  const result = await query('SELECT * FROM Orders WHERE restaurant_id = $1 ORDER BY order_id DESC', [restaurantId]);
+// A restaurant's orders, newest first, with what is in them and who brings them.
+// `active` leaves only what the kitchen still has to follow; `before` continues a list.
+const getOrdersByRestaurant = async (restaurantId, { active = false, before = null, limit = 100 } = {}) => {
+  const result = await query(
+    `SELECT s.*, c.name AS customer_name, u.name AS rider_name, u.phone_number AS rider_phone, rd.vehicle_type AS rider_vehicle,
+       (SELECT JSON_AGG(JSON_BUILD_OBJECT('name', m.name, 'quantity', oi.quantity, 'price', oi.price) ORDER BY oi.order_item_id)
+          FROM OrderItems oi JOIN MenuItems m USING (menu_item_id) WHERE oi.order_id = s.order_id) AS items
+     FROM (${ORDER_SUMMARY} WHERE o.restaurant_id = $1
+             AND (NOT $2 OR (o.payment_status = 'paid' AND o.order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')))
+             AND ($3::int IS NULL OR o.order_id < $3)
+           ORDER BY o.order_id DESC LIMIT $4) s
+     JOIN Users c ON c.user_id = s.customer_id
+     LEFT JOIN Riders rd ON rd.rider_id = s.rider_id
+     LEFT JOIN Users u ON u.user_id = rd.rider_id
+     ORDER BY s.order_id DESC`,
+    [restaurantId, active, before, limit]
+  );
   return result.rows;
 };
 

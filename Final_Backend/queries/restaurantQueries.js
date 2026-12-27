@@ -15,10 +15,10 @@ const toOpeningHoursJson = (value) => {
 };
 
 // Create a new restaurant
-const createRestaurant = async (name, location, phone_number, image, logo, opening_hours, average_delivery_time, managerId, category) => {
+const createRestaurant = async (name, location, phone_number, image, logo, opening_hours, average_delivery_time, managerId, category, latitude, longitude) => {
   const result = await query(
-    'INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *',
-    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, managerId, category]
+    'INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category, latitude, longitude) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *',
+    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time || null, managerId, category, latitude, longitude]
   );
   return result.rows[0];
 };
@@ -29,24 +29,21 @@ const getRestaurantById = async (id) => {
   return result.rows[0];
 };
 
-// Update restaurant details
-const updateRestaurantAdmin = async (id, updates) => {
-  const { name, location, phone_number, image, logo, opening_hours, average_delivery_time, category } = updates;
+const EDITABLE = ['name', 'location', 'phone_number', 'image', 'logo', 'opening_hours', 'average_delivery_time', 'category', 'latitude', 'longitude'];
+
+// Update what was sent and leave the rest as it is
+const updateWhere = async (column, id, updates) => {
+  const fields = EDITABLE.filter((field) => updates[field] !== undefined);
+  const values = fields.map((field) => (field === 'opening_hours' ? toOpeningHoursJson(updates[field]) : updates[field]));
+  const set = fields.map((field, i) => `${field} = $${i + 2}, `).join('');
   const result = await query(
-    'UPDATE Restaurants SET name = $1, location = $2, phone_number = $3, image = $4, logo = $5, opening_hours = $6, average_delivery_time = $7, category=$8, updated_at = CURRENT_TIMESTAMP WHERE restaurant_id = $9 RETURNING *',
-    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, category, id]
+    `UPDATE Restaurants SET ${set}updated_at = CURRENT_TIMESTAMP WHERE ${column} = $1 AND deleted_at IS NULL RETURNING *`,
+    [id, ...values]
   );
   return result.rows[0];
 };
-// update restaurant details Admin
-const updateRestaurant = async (id, updates) => {
-  const { name, location, phone_number, image, logo, opening_hours, average_delivery_time, category } = updates;
-  const result = await query(
-    'UPDATE Restaurants SET name = $1, location = $2, phone_number = $3, image = $4, logo = $5, opening_hours = $6, average_delivery_time = $7, category=$8, updated_at = CURRENT_TIMESTAMP WHERE manager_id = $9 RETURNING *',
-    [name, location, phone_number, image, logo, toOpeningHoursJson(opening_hours), average_delivery_time, category, id]
-  );
-  return result.rows[0];
-};
+const updateRestaurantAdmin = (restaurantId, updates) => updateWhere('restaurant_id', restaurantId, updates);
+const updateRestaurant = (managerId, updates) => updateWhere('manager_id', managerId, updates);
 
 // Close a restaurant. Its past orders stay.
 const deleteRestaurant = async (id) => {
@@ -172,6 +169,41 @@ const getOrdersByDay = async (managerId) => {
   return result.rows;
 };
 
+// How the last `days` days went, today included, and the same number of days before for comparison
+const getSales = async (restaurantId, days) => {
+  const totals = `
+    COUNT(*) FILTER (WHERE order_status <> 'cancelled')::int AS orders,
+    COALESCE(SUM(total_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS revenue,
+    COUNT(*) FILTER (WHERE order_status = 'cancelled')::int AS cancelled,
+    ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - paid_at) FILTER (WHERE order_status = 'delivered')) / 60)::int AS delivery_minutes`;
+  const period = `restaurant_id = $1 AND payment_status IN ('paid', 'refunded')`;
+  const [now, before, perDay, dishes] = await Promise.all([
+    query(`SELECT ${totals} FROM Orders WHERE ${period} AND order_time >= CURRENT_DATE - $2::int + 1`, [restaurantId, days]),
+    query(
+      `SELECT ${totals} FROM Orders WHERE ${period}
+         AND order_time >= CURRENT_DATE - 2 * $2::int + 1 AND order_time < CURRENT_DATE - $2::int + 1`,
+      [restaurantId, days]
+    ),
+    query(
+      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COUNT(o.order_id)::int AS orders, COALESCE(SUM(o.total_price), 0) AS revenue
+       FROM GENERATE_SERIES(CURRENT_DATE - $2::int + 1, CURRENT_DATE, '1 day') AS d
+       LEFT JOIN Orders o ON o.restaurant_id = $1 AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
+         AND o.order_time >= d AND o.order_time < d + INTERVAL '1 day'
+       GROUP BY d ORDER BY d`,
+      [restaurantId, days]
+    ),
+    query(
+      `SELECT m.name, SUM(oi.quantity)::int AS sold
+       FROM OrderItems oi JOIN Orders o USING (order_id) JOIN MenuItems m USING (menu_item_id)
+       WHERE o.restaurant_id = $1 AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
+         AND o.order_time >= CURRENT_DATE - $2::int + 1
+       GROUP BY m.menu_item_id, m.name ORDER BY sold DESC, m.name LIMIT 6`,
+      [restaurantId, days]
+    ),
+  ]);
+  return { ...now.rows[0], before: before.rows[0], days: perDay.rows, dishes: dishes.rows };
+};
+
 const getRestaurantByManager = async (managerId) => {
   const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL', [managerId]);
   return result.rows[0]; // Return the first restaurant or undefined
@@ -193,5 +225,6 @@ module.exports = {
   getPopularFood,
   getOrdersByDay,
   getRestaurantByManager,
+  getSales,
   updateRestaurantAdmin
 };

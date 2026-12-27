@@ -17,6 +17,9 @@ router.post('/', restaurantManagerOnly(), storeImages('image', 'logo'), restaura
 // Get restaurant Dashboard details (restaurant managers only)
 router.get('/dashboard', restaurantManagerOnly(), restaurantController.getRestaurantDashboard);
 
+// Sales figures for the last 7, 30 or 90 days (restaurant managers only)
+router.get('/sales', restaurantManagerOnly(), restaurantController.getSales);
+
 // Get a restaurant by ID (admin or restaurant manager)
 router.get('/:id', numericParams('id'), adminOrRestaurantManager(), restaurantController.getRestaurant);
 

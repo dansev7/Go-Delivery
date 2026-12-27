@@ -40,7 +40,10 @@ const deleteMenuItem = async (id) => {
 // List menu items by restaurant ID
 const listMenuItemsByRestaurant = async (restaurantId, { onlyAvailable = false } = {}) => {
   const result = await query(
-    `SELECT * FROM MenuItems
+    `SELECT m.*, (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM OrderItems oi JOIN Orders o USING (order_id)
+                  WHERE oi.menu_item_id = m.menu_item_id AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
+                    AND o.order_time >= CURRENT_DATE - 29) AS sold
+     FROM MenuItems m
      WHERE restaurant_id = $1 AND deleted_at IS NULL AND (NOT $2 OR availability_status IS NOT FALSE)
      ORDER BY menu_item_id`,
     [restaurantId, onlyAvailable]

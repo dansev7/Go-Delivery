@@ -73,7 +73,9 @@ const getOrdersForRestaurant = async (req, res) => {
   const { restaurantId } = req.params;
   try {
     if (!isAdmin(req.user) && !(await managesRestaurant(req.user, restaurantId))) return forbidden(res);
-    const orders = await orderQueries.getOrdersByRestaurant(restaurantId);
+    const active = req.query.active === 'true';
+    const before = Number.parseInt(req.query.before, 10) || null;
+    const orders = await orderQueries.getOrdersByRestaurant(restaurantId, { active, before, limit: active ? 200 : 100 });
     res.json(orders);
   } catch (error) {
     console.error('getOrdersForRestaurant:', error.message);
