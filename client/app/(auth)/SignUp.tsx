@@ -5,7 +5,7 @@ import { errorText } from '@shared/api';
 import { color, tone } from '@shared/theme';
 import { BackButton, Button, Field, Screen, T } from '@shared/ui';
 import { signUp } from '../../lib/api';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 export default function SignUp() {
   const router = useRouter();

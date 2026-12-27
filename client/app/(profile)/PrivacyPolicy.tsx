@@ -1,5 +1,5 @@
 import { InfoPage } from '@shared/InfoPage';
-import { SUPPORT } from '../../lib/support';
+import { SUPPORT } from '@shared/account';
 
 export default function PrivacyPolicy() {
   return (

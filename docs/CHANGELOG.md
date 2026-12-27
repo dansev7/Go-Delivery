@@ -9,12 +9,14 @@
 - Rider earnings for each of the last 7 days.
 
 - Customer app redesigned: every screen, with arrival times first, a day slider on the home page, live order tracking, and standard or Ethiopian clock.
+- Rider app redesigned: live map with restaurants and the road to them, duty switch, slide to deliver, a dark screen after sunset, earnings by day, and history with early or late.
 - Unpaid orders can be paid later from the Orders page.
 - The order survives moving between screens, and a dish can be added from its own page.
 - `mobile-shared/`: one theme, API client and set of components for both mobile apps.
 
 ### Changed
-- The customer app is TypeScript and no longer uses NativeWind.
+- Both mobile apps are TypeScript and no longer use NativeWind.
+- Each app accepts only its own kind of account.
 - Riders can take orders that are still being prepared.
 - Riders see a customer's phone number only after accepting the order.
 - A dish can be rated once per customer, after delivery. Ratings on dishes and restaurants follow the reviews.
@@ -23,8 +25,8 @@
 - The unused multi-company module is off unless `ENABLE_SAAS=true`.
 
 ### Fixed
-- An expired login returns to the sign-in page (customer app).
-- The contact page calls and emails support; the button did nothing before.
+- An expired login returns to the sign-in page (mobile apps).
+- The contact pages call and email support. Before, the customer button did nothing and the rider form only pretended to send.
 - Search finds kinds of food and places, not only names.
 - Earnings no longer mix the same week or month of different years.
 - Restaurant managers get only their own restaurant from the restaurant list.

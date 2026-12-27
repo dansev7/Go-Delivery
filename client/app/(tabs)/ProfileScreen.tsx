@@ -8,7 +8,7 @@ import { plural } from '@shared/format';
 import { Button, Card, Choice, LinkRow, Screen, Sun, T, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { getOrders } from '../../lib/api';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 export default function ProfileScreen() {
   const router = useRouter();

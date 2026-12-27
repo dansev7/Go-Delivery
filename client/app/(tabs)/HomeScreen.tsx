@@ -13,7 +13,7 @@ import { DEFAULT_MINUTES, RestaurantCard } from '../../components/RestaurantCard
 import { categoriesOf, getCategories, getRestaurants } from '../../lib/api';
 import { useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 const SKY = 430;
 

@@ -10,7 +10,7 @@ import { Button, Card, Photo, Sun, T } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { getOrder } from '../../lib/api';
 import { mealAt, momentAt } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 export default function SuccessScreen() {
   const router = useRouter();

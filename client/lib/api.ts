@@ -1,9 +1,10 @@
+import { createAccount } from '@shared/account';
 import { createApi } from '@shared/api';
 
 export const TOKEN_KEY = 'userToken';
 const api = createApi(TOKEN_KEY);
+export const account = createAccount(api);
 
-export type User = { user_id: number; name: string; email: string; phone_number: string | null; address: string | null };
 export type Restaurant = {
   restaurant_id: number; name: string; location: string; phone_number: string | null; image: string | null; logo: string | null;
   opening_hours: unknown; average_delivery_time: number | null; category: string | null; rating: string; rating_count: number;
@@ -27,14 +28,7 @@ export type Review = { review_id: number; rating: number; review_text: string | 
 
 const get = async <R>(url: string) => (await api.get<R>(url)).data;
 
-export const signIn = async (email: string, password: string) =>
-  (await api.post<{ token: string; user: User }>('/users/login', { email: email.trim(), password })).data;
 export const signUp = (form: { name: string; email: string; phone_number: string; password: string }) => api.post('/users/register', form);
-export const getProfile = async () => (await get<{ data: { user: User } }>('/users/profile')).data.user;
-export const saveProfile = (user: User) =>
-  api.put(`/users/update/${user.user_id}`, { name: user.name.trim(), phone_number: user.phone_number, address: user.address });
-export const changePassword = (userId: number, previousPassword: string, newPassword: string) =>
-  api.post(`/users/${userId}/change-password`, { previousPassword, newPassword });
 
 export const getRestaurants = () => get<Restaurant[]>('/restaurants');
 /** Only kinds of food that some restaurant offers */

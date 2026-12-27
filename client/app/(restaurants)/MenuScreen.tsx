@@ -11,7 +11,7 @@ import { useLoad } from '@shared/useLoad';
 import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
 import { getMenu, getRestaurants, getReviews } from '../../lib/api';
 import { useCart } from '../../lib/cart';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 const OTHER = 'Other';
 

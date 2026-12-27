@@ -24,7 +24,7 @@ Severity: **critical** (security or lost orders), **high** (wrong or missing res
 | 10 | Medium | "Today" is counted in the server's time zone, not Addis Ababa's | Fixed |
 | 11 | Medium | Order lists have no limit and the apps reload them every 5 seconds | Planned |
 | 12 | Medium | Dashboards show dollars instead of birr | Planned with the redesign |
-| 13 | Medium | Logins last 24 hours, and an expired one shows a message but does not return to the sign-in page | Fixed in the customer app |
+| 13 | Medium | Logins last 24 hours, and an expired one shows a message but does not return to the sign-in page | Fixed in the mobile apps |
 | 14 | Low | 45 debug log lines on the server | Fixed |
 | 16 | High | The rider's map never showed a restaurant: the database had nowhere to store positions | Fixed on the server; restaurants still need a way to set theirs |
 | 15 | Low | README described Stripe, Socket.io and GPS tracking, which do not exist | Fixed |

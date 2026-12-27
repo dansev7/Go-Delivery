@@ -7,8 +7,12 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api';
 export const imageUrl = (image?: string | null) =>
   image?.startsWith('/uploads/') ? BASE_URL.replace(/\/api\/?$/, '') + image : undefined;
 
+/** An error whose message can be shown as it is */
+export class FriendlyError extends Error {}
+
 /** What to tell the person when a request fails */
 export const errorText = (error: unknown, fallback: string) => {
+  if (error instanceof FriendlyError) return error.message;
   if (!isAxiosError(error)) return fallback;
   if (!error.response) return 'You seem to be offline. Check your connection and try again.';
   const { message, error: detail } = (error.response.data ?? {}) as { message?: string; error?: { message?: string } };

@@ -7,7 +7,7 @@ import { errorText } from '@shared/api';
 import { color, tone } from '@shared/theme';
 import { Button, Field, Screen, Sun, T, styles } from '@shared/ui';
 import { MOMENTS } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 export default function SignIn() {
   const router = useRouter();

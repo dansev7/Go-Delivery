@@ -13,7 +13,7 @@ import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
 import { placeOrder } from '../../lib/api';
 import { useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 export default function CheckoutScreen() {
   const router = useRouter();

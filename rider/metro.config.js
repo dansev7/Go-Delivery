@@ -1,5 +1,11 @@
+const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
-const { withNativeWind } = require('nativewind/metro');
 
-// inlineRem 16 keeps the sizes the screens were designed with (the default is 14)
-module.exports = withNativeWind(getDefaultConfig(__dirname), { input: './global.css', inlineRem: 16, disableTypeScriptGeneration: true });
+const config = getDefaultConfig(__dirname);
+
+// mobile-shared/ sits outside this folder and has no packages of its own:
+// watch it, and let its imports find the packages installed here.
+config.watchFolders = [path.resolve(__dirname, '../mobile-shared')];
+config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
+
+module.exports = config;

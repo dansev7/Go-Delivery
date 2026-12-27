@@ -12,7 +12,7 @@ import { useLoad } from '@shared/useLoad';
 import { isActive, needsPayment, statusOf } from '../../components/orderStatus';
 import { getOrder, getOrderItems, type OrderDetails } from '../../lib/api';
 import { mealAt, momentAt } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 const PROGRESS = { pending: 0.24, confirmed: 0.36, preparing: 0.48, on_the_way: 0.72, delivered: 1, cancelled: 0 };
 const RADIUS = 145;

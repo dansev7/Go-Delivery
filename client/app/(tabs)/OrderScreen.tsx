@@ -10,7 +10,7 @@ import { useLoad } from '@shared/useLoad';
 import { isActive, needsPayment, statusOf } from '../../components/orderStatus';
 import { getOrders, type Order } from '../../lib/api';
 import { mealAt, momentAt } from '../../lib/day';
-import { useSession } from '../../lib/session';
+import { useSession } from '@shared/session';
 
 function LiveOrder({ order, onPress }: { order: Order; onPress: () => void }) {
   const { clock } = useSession();

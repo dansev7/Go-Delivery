@@ -8,7 +8,7 @@ import { BackButton, Loading, Notice, Photo, Rating, Screen, T, styles } from '@
 import { useLoad } from '@shared/useLoad';
 import { DEFAULT_MINUTES, useOpenRestaurant } from '../components/RestaurantCard';
 import { categoriesOf, getCategories, getRestaurants } from '../lib/api';
-import { useSession } from '../lib/session';
+import { useSession } from '@shared/session';
 
 const SKIES = [color.midday, color.evening, color.cream, color.morning, color.mint, '#EADDF9'];
 const FILTERS = [['open', 'Open now'], ['fast', 'Under 30 min'], ['loved', '4.5 and up']] as const;
