@@ -7,13 +7,7 @@ const dbConfig = require('./config/dbConfig');
 
 class MigrationRunner {
   constructor() {
-    this.pool = new Pool({
-      user: process.env.DB_USER || 'postgres',
-      host: process.env.DB_HOST || 'localhost',
-      database: process.env.DB_NAME || 'Food_Delivery',
-      password: process.env.DB_PASSWORD || 'jesus#7',
-      port: process.env.DB_PORT || 5432,
-    });
+    this.pool = new Pool(dbConfig);
   }
 
   async runMigration(migrationFile, options = {}) {
