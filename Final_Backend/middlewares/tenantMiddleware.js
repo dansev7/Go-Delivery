@@ -3,7 +3,6 @@
 // This middleware handles tenant discovery and isolation for the SaaS platform
 
 const { query } = require('../config/db');
-const { v4: uuidv4 } = require('uuid');
 
 /**
  * Tenant Discovery Strategy

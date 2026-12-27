@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const bodyParser = require('body-parser');
 const { jwtSecret } = require('./config/env');
 jwtSecret(); // refuse to start with a missing or leaked secret
 
@@ -49,9 +48,9 @@ app.use(cors({
   credentials: true
 }));
 
-// Body parser middleware
-app.use(bodyParser.json({ limit: '20mb' }));
-app.use(bodyParser.urlencoded({ limit: '20mb', extended: true }));
+// Request bodies
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ limit: '20mb', extended: true }));
 
 // Global tenant context middleware (optional - adds tenant context if available)
 app.use('/api', (req, res, next) => {

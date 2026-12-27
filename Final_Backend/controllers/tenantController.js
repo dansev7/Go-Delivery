@@ -6,7 +6,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
 const { jwtSecret } = require('../config/env');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('node:crypto');
 
 /**
  * Create a new tenant (Tenant Onboarding)
@@ -113,7 +113,7 @@ const createTenant = async (req, res) => {
       await client.query('BEGIN');
 
       // Create tenant
-      const tenantId = uuidv4();
+      const tenantId = randomUUID();
       const tenantResult = await client.query(`
         INSERT INTO Tenants (
           tenant_id, name, subdomain, custom_domain, status,
