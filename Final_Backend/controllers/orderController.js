@@ -61,7 +61,7 @@ const getOrder = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
     if (!(await canAccessOrder(req.user, order))) return forbidden(res);
-    res.json(order);
+    res.json(await orderQueries.getOrderDetails(order.order_id));
   } catch (error) {
     res.status(500).json({ message: 'Error fetching order', error });
   }
@@ -144,7 +144,9 @@ const deleteOrder = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
     if (!isAdmin(req.user) && !(await managesRestaurant(req.user, order.restaurant_id))) return forbidden(res);
-    await orderQueries.deleteOrder(order.order_id);
+    if (!(await orderQueries.deleteOrder(order.order_id))) {
+      return res.status(409).json({ message: 'Only unpaid orders that are pending or cancelled can be deleted' });
+    }
     res.json({ message: 'Order deleted' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting order', error });
@@ -158,7 +160,6 @@ const listOrdersForCustomer = async (req, res) => {
     const orders = await orderQueries.listOrdersForCustomer(customerId);
     res.json(orders);
   } catch (error) {
-    console.log("Error : ", error.message);
     res.status(500).json({ message: 'Error fetching orders', error });
   }
 };
@@ -170,7 +171,6 @@ const listOrdersForRider = async (req, res) => {
     const orders = await orderQueries.listOrdersForRider(riderId);
     res.json(orders);
   } catch (error) {
-    console.log("Error : ", error.message);
     res.status(500).json({ message: 'Error fetching orders', error });
   }
 };

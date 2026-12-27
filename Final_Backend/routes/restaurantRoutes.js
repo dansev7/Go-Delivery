@@ -30,6 +30,5 @@ router.delete('/:id', numericParams('id'), adminOnly(), restaurantController.del
 router.get('/', checkRole(['admin', 'restaurant_manager', 'customer']), restaurantController.listRestaurants);
 
 // Add a review (customers only)
-router.post('/reviews', checkRole(['customer']), restaurantController.addReview);
 
 module.exports = router;

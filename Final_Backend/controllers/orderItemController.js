@@ -14,7 +14,6 @@ const getOrderItemsWithImage = async (req, res) => {
     const orderItems = await orderItemQueries.getOrderItemsWithImage(orderId);
     res.status(200).json(orderItems);
   } catch (error) {
-    console.log("Error : ", error.message);
     res.status(500).json({ message: 'Error fetching order items', error });
   }
 };
@@ -37,7 +36,6 @@ const getAllOrderItemsForCustomer = async (req, res) => {
     const orderItems = await orderItemQueries.getOrderItemsForCustomer(customerId);
     res.status(200).json(orderItems);
   } catch (error) {
-    console.log("Error getting order items for customer : ", error.message);    
     res.status(500).json({ message: 'Error fetching customer order items', error });
   }
 };

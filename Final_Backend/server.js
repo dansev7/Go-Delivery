@@ -16,7 +16,6 @@ const adminRoutes = require('./routes/adminRoutes');
 const chapaRoutes = require('./routes/chapaRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const earningRoutes = require('./routes/earningRoutes');
-const deliveryRoutes = require('./routes/deliveryRoutes');
 const branchRoutes = require('./routes/branchRoutes');
 
 // Import new SaaS routes
@@ -91,9 +90,11 @@ app.get('/health', (req, res) => {
   });
 });
   
-// SaaS Routes (New)
-app.use('/api/tenants', tenantRoutes);
-app.use('/api/billing', billingRoutes);
+// Multi-company accounts and their billing. No app uses this yet, so it is off by default.
+if (process.env.ENABLE_SAAS === 'true') {
+  app.use('/api/tenants', tenantRoutes);
+  app.use('/api/billing', billingRoutes);
+}
 
 // Legacy Routes (with tenant context)
 app.use('/api/users', userRoutes);
@@ -108,7 +109,6 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/chapa', chapaRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/earnings', earningRoutes);
-app.use('/api/deliveries', deliveryRoutes);
 app.use('/api/branches', branchRoutes);
 
 // Error handler middleware (should be last)

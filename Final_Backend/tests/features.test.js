@@ -1,7 +1,7 @@
 // Checks the everyday features of the four apps. Usage: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { start, stop, call, login, register, placeOrder, confirmedOrder, users, env, API } = require('./helpers');
+const { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, env, API } = require('./helpers');
 
 let restaurant, otherRestaurant, items;
 before(async () => { ({ restaurant, otherRestaurant, items } = await start()); });
@@ -38,6 +38,7 @@ test('customers cannot see or order unavailable items, and new items are availab
 
 test('reviews keep their text and reach only the right restaurant', async () => {
   const [item] = items;
+  await deliveredOrder();
   assert.equal((await call('POST', '/reviews', {
     as: 'customer', body: { menu_item_id: item.menu_item_id, restaurant_id: restaurant.restaurant_id, rating: 5, review_text: 'Great pizza' },
   })).status, 201);

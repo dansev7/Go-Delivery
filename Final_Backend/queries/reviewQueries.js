@@ -3,7 +3,6 @@ const { query } = require('../config/db');
 // Check if Menu Item exists
 const checkMenuItemExists = async (menu_item_id) => {
   const result = await query('SELECT 1 FROM MenuItems WHERE menu_item_id = $1', [menu_item_id]);
-  console.log("Successfully exists");
 
   return result.rowCount > 0;
 };
@@ -11,8 +10,6 @@ const checkMenuItemExists = async (menu_item_id) => {
 // Check if Rider exists
 const checkRiderExists = async (rider_id) => {
   const result = await query('SELECT 1 FROM Users WHERE user_id = $1 AND role = $2', [rider_id, 'rider']);
-  console.log("Result : ", result.rows)
-  console.log("Successfully exists");
 
   return result.rowCount > 0;
 };
@@ -20,7 +17,6 @@ const checkRiderExists = async (rider_id) => {
 // Check if Restaurant exists
 const checkRestaurantExists = async (restaurant_id) => {
   const result = await query('SELECT 1 FROM Restaurants WHERE restaurant_id = $1', [restaurant_id]);
-  console.log("Successfully exists");
 
   return result.rowCount > 0;
 };
@@ -28,19 +24,38 @@ const checkRestaurantExists = async (restaurant_id) => {
 // Check if Customer exists
 const checkCustomerExists = async (customer_id) => {
   const result = await query('SELECT 1 FROM Users WHERE user_id = $1 AND role = $2', [customer_id, 'customer']);
-  console.log("Successfully exists");
   return result.rowCount > 0;
 };
 
 // Create a new review
 const createReview = async (menu_item_id, customer_id, rider_id, restaurant_id, rating, review_text) => {
-  const result = await query(
-    `INSERT INTO RatingsAndReviews (menu_item_id, customer_id, rider_id, restaurant_id, rating, review_text, created_at, updated_at) 
-     VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP) 
+  if (menu_item_id) {
+    const { rows } = await query(
+      `UPDATE RatingsAndReviews SET rating = $3, review_text = $4
+       WHERE review_id = (SELECT review_id FROM RatingsAndReviews
+                          WHERE customer_id = $1 AND menu_item_id = $2 ORDER BY review_id DESC LIMIT 1)
+       RETURNING *`,
+      [customer_id, menu_item_id, rating, review_text]
+    );
+    if (rows[0]) return rows[0];
+  }
+  // A dish says which restaurant it belongs to; the client is not asked
+  const { rows } = await query(
+    `INSERT INTO RatingsAndReviews (menu_item_id, customer_id, rider_id, restaurant_id, rating, review_text)
+     VALUES ($1, $2, $3, COALESCE((SELECT restaurant_id FROM MenuItems WHERE menu_item_id = $1), $4), $5, $6)
      RETURNING *`,
     [menu_item_id, customer_id, rider_id, restaurant_id, rating, review_text]
   );
-  return result.rows[0];
+  return rows[0];
+};
+
+const hasReceivedItem = async (customer_id, menu_item_id) => {
+  const { rowCount } = await query(
+    `SELECT 1 FROM Orders o JOIN OrderItems oi USING (order_id)
+     WHERE o.customer_id = $1 AND oi.menu_item_id = $2 AND o.order_status = 'delivered' LIMIT 1`,
+    [customer_id, menu_item_id]
+  );
+  return rowCount > 0;
 };
 
 // Get reviews for a specific menu item, rider, or restaurant
@@ -124,6 +139,7 @@ const checkReviewStatus = async (customer_id, menu_item_id) => {
 
 
 module.exports = {
+  hasReceivedItem,
   createReview,
   getReviews,
   updateReview,

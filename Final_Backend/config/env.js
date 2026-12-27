@@ -8,6 +8,10 @@ const EXAMPLE_FILE = path.join(__dirname, '..', '.env.example');
 
 require('dotenv').config({ path: ENV_FILE });
 
+// The server and the database must agree on what "today" is, wherever they run
+process.env.APP_TIMEZONE ||= 'Africa/Addis_Ababa';
+process.env.TZ = process.env.APP_TIMEZONE;
+
 // SHA-256 of the secret that was once committed to this public repository.
 // Anyone can use it to sign in as any user, so it must never be accepted again.
 const LEAKED_SECRET = 'c8b3f5cc8d4cb91ba59c0985e7950581776c4c7f8de2c855846b6a3b40dc144a';

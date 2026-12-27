@@ -6,7 +6,7 @@ const DELIVERY_FEE = Number(process.env.DELIVERY_FEE) || 25;
 // Function to get restaurant_id for a manager_id
 const getRestaurantIdByManagerId = async (managerId) => {
   const result = await query(
-    'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1',
+    'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL',
     [managerId]
   );
   return result.rows[0] ? result.rows[0].restaurant_id : null;
@@ -24,8 +24,9 @@ const createOrder = async (customerId, restaurantId, items, deliveryAddress) => 
   try {
     await client.query('BEGIN');
     const { rows: menu } = await client.query(
-      `SELECT menu_item_id, price FROM MenuItems
-       WHERE restaurant_id = $1 AND menu_item_id = ANY($2) AND availability_status IS NOT FALSE`,
+      `SELECT m.menu_item_id, m.price FROM MenuItems m JOIN Restaurants r USING (restaurant_id)
+       WHERE m.restaurant_id = $1 AND m.menu_item_id = ANY($2) AND m.availability_status IS NOT FALSE
+         AND m.deleted_at IS NULL AND r.deleted_at IS NULL`,
       [restaurantId, [...quantities.keys()]]
     );
     if (menu.length !== quantities.size) {
@@ -58,11 +59,11 @@ const createOrder = async (customerId, restaurantId, items, deliveryAddress) => 
 };
 
 // Give an order to a rider. A single statement, so when two riders accept at
-// the same moment only one of them gets it.
+// the same moment only one of them gets it. Food may still be cooking.
 const assignRiderToOrder = async (orderId, riderId) => {
   const result = await query(
     `UPDATE Orders SET rider_id = $1, order_status = 'on_the_way', updated_at = CURRENT_TIMESTAMP
-     WHERE order_id = $2 AND rider_id IS NULL AND order_status = 'confirmed'
+     WHERE order_id = $2 AND rider_id IS NULL AND order_status IN ('confirmed', 'preparing')
      RETURNING *`,
     [riderId, orderId]
   );
@@ -71,7 +72,7 @@ const assignRiderToOrder = async (orderId, riderId) => {
 
 // Query to list all restaurants for admins
 const listAllOrders = async () => {
-  const result = await query('SELECT * FROM orders');
+  const result = await query('SELECT * FROM Orders ORDER BY order_id DESC');
   return result.rows;
 };
 
@@ -101,9 +102,33 @@ const updatePaymentStatus = async (orderId, paymentStatus) => {
   return result.rows[0];
 };
 
-// List all orders for a customer
+// One row per order with what the apps show about it
+const ORDER_SUMMARY = `
+  SELECT o.*, r.name AS restaurant_name, r.image AS restaurant_image, r.location AS restaurant_location,
+    r.phone_number AS restaurant_phone,
+    (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM OrderItems oi WHERE oi.order_id = o.order_id) AS item_count,
+    (SELECT STRING_AGG(oi.quantity || ' ' || mi.name, ', ' ORDER BY oi.order_item_id)
+       FROM OrderItems oi JOIN MenuItems mi USING (menu_item_id) WHERE oi.order_id = o.order_id) AS item_summary
+  FROM Orders o JOIN Restaurants r USING (restaurant_id)`;
+
+// Everything about one order. The customer sees who is bringing it once a rider has it.
+const getOrderDetails = async (orderId) => {
+  const result = await query(
+    `SELECT s.*, u.name AS rider_name, u.phone_number AS rider_phone, rd.vehicle_type AS rider_vehicle
+     FROM (${ORDER_SUMMARY} WHERE o.order_id = $1) s
+     LEFT JOIN Riders rd ON rd.rider_id = s.rider_id
+     LEFT JOIN Users u ON u.user_id = rd.rider_id`,
+    [orderId]
+  );
+  return result.rows[0];
+};
+
+// List a customer's latest orders
 const listOrdersForCustomer = async (customerId) => {
-  const result = await query('SELECT * FROM Orders WHERE customer_id = $1', [customerId]);
+  const result = await query(
+    `${ORDER_SUMMARY} WHERE o.customer_id = $1 ORDER BY o.order_id DESC LIMIT 100`,
+    [customerId]
+  );
   return result.rows;
 };
 
@@ -128,13 +153,17 @@ const getAllOrders = async () => {
 
 // Get orders by restaurant ID
 const getOrdersByRestaurant = async (restaurantId) => {
-  const result = await query('SELECT * FROM Orders WHERE restaurant_id = $1', [restaurantId]);
+  const result = await query('SELECT * FROM Orders WHERE restaurant_id = $1 ORDER BY order_id DESC', [restaurantId]);
   return result.rows;
 };
 
-// Delete an order by ID
+// Delete an order nobody has paid for. Paid orders are kept as records.
 const deleteOrder = async (orderId) => {
-  const result = await query('DELETE FROM Orders WHERE order_id = $1 RETURNING *', [orderId]);
+  const result = await query(
+    `DELETE FROM Orders WHERE order_id = $1 AND payment_status IN ('pending', 'failed')
+       AND order_status IN ('pending', 'cancelled') RETURNING *`,
+    [orderId]
+  );
   return result.rows[0];
 };
 
@@ -200,6 +229,7 @@ module.exports = {
   createOrder,
   assignRiderToOrder,
   getOrderById,
+  getOrderDetails,
   updateOrderStatus,
   updatePaymentStatus,
   listOrdersForCustomer,

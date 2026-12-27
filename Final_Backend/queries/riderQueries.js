@@ -100,42 +100,46 @@ const updateRiderLocationQuery = async (riderId, location) => {
   }
 };
 
-// Fetch rider's profile
-const getRiderProfileQuery = async (riderId) => {
-  try {
-    const result = await query(
-      `SELECT user_id, name, phone_number, profile_picture, vehicle_type, status, location
-       FROM Users
-       INNER JOIN Riders ON Users.user_id = Riders.rider_id
-       WHERE rider_id = $1`,
-      [riderId]
-    );
-    return result.rows[0];
-  } catch (error) {
-    console.error('Error fetching rider profile:', error);
-    throw error;
-  }
+
+const DELIVERY_COLUMNS = `
+  o.order_id, o.order_status, o.delivery_address, o.delivery_fee, o.promised_at, o.picked_up_at,
+  COALESCE(o.delivery_time, o.updated_at) AS delivered_at, o.updated_at,
+  r.name AS restaurant_name, r.location AS restaurant_location, r.phone_number AS restaurant_phone,
+  r.image AS restaurant_image, r.latitude, r.longitude,
+  (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM OrderItems oi WHERE oi.order_id = o.order_id) AS item_count,
+  (SELECT STRING_AGG(oi.quantity || ' ' || mi.name, ', ' ORDER BY oi.order_item_id)
+     FROM OrderItems oi JOIN MenuItems mi USING (menu_item_id) WHERE oi.order_id = o.order_id) AS item_summary`;
+
+// Orders waiting for a rider, most urgent first. The customer's phone number is
+// left out: a rider gets it by accepting the order.
+const getAvailableOrders = async () => {
+  const { rows } = await query(`
+    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name, u.name
+    FROM Orders o
+    JOIN Restaurants r USING (restaurant_id)
+    JOIN Users u ON u.user_id = o.customer_id
+    WHERE o.order_status IN ('confirmed', 'preparing') AND o.rider_id IS NULL
+    ORDER BY o.promised_at NULLS LAST, o.order_id
+    LIMIT 100`);
+  return rows;
 };
 
-// Update rider's profile
-const updateRiderProfileQuery = async (riderId, vehicle_type, status) => {
-  try {
-    const result = await query(
-      `UPDATE Riders
-       SET vehicle_type = $1, status = $2, updated_at = CURRENT_TIMESTAMP
-       WHERE rider_id = $3
-       RETURNING *`,
-      [vehicle_type, status, riderId]
-    );
-    return result.rows[0];
-  } catch (error) {
-    console.error('Error updating rider profile:', error);
-    throw error;
-  }
+// A rider's own orders with the given status, newest first
+const getOrdersOfRider = async (riderId, status) => {
+  const { rows } = await query(`
+    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name, u.phone_number
+    FROM Orders o
+    JOIN Restaurants r USING (restaurant_id)
+    JOIN Users u ON u.user_id = o.customer_id
+    WHERE o.rider_id = $1 AND o.order_status = $2
+    ORDER BY COALESCE(o.delivery_time, o.updated_at) DESC
+    LIMIT 200`, [riderId, status]);
+  return rows;
 };
-
 
 module.exports = {
+  getAvailableOrders,
+  getOrdersOfRider,
   updateRider,
   createRider,
   getRiderById,
@@ -146,6 +150,4 @@ module.exports = {
   getAvailableRider,
   getRiderLocationQuery,
   updateRiderLocationQuery,
-  getRiderProfileQuery,
-  updateRiderProfileQuery
 };

@@ -263,7 +263,6 @@ const loginUser = async (req, res) => {
 const getUserProfile = async (req, res) => {
   try {
     const userId = req.user.userId;
-    console.log("Fetching profile for user:", userId);
     
     const user = await userQueries.getUserById(userId);
     if (!user) {
@@ -322,7 +321,7 @@ const getAllUsers = async (req, res) => {
     const offset = (page - 1) * limit;
     
     // Build query based on user permissions
-    let whereClause = 'WHERE 1=1';
+    let whereClause = "WHERE u.status <> 'deleted'";
     const params = [];
     let paramCount = 1;
     
@@ -419,7 +418,6 @@ const getAllUsers = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const userId = req.params.userId;
-    console.log("Attempting to delete user:", userId);
     
     // Check if user exists
     const userResult = await query(
@@ -505,8 +503,6 @@ const deleteUser = async (req, res) => {
         deleted_by: req.user.email
       });
     }
-    
-    console.log("User deleted:", userId);
     
     res.json({
       success: true,
@@ -672,7 +668,6 @@ const requestPasswordReset = async (req, res) => {
     // TODO: Send email with reset link
     // Until then the token is only shown on a developer's own machine
     if (process.env.NODE_ENV === 'development') {
-      console.log('DEV ONLY password reset token:', resetToken);
     }
     
     res.json({
@@ -776,7 +771,6 @@ const updateUserPassword = async (req, res) => {
     res.status(200).json({ message: 'Password updated successfully' });
   } catch (error) {
     if (error instanceof ValidationError) return sendValidationError(res, error);
-    console.log("Error when updating the user's password: ", error.message);
     res.status(500).json({ message: 'Error updating password' });
   }
 };

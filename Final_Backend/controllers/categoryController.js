@@ -6,7 +6,6 @@ const getAllCategories = async (req, res) => {
         const categories = await categoryQueries.getCategories();
         res.status(200).json(categories);
     } catch (error) {
-        console.log("Error when getting categories : ", error.message);
         res.status(500).json({ error: 'Error fetching categories' });
     }
 };
@@ -18,7 +17,6 @@ const createCategory = async (req, res) => {
         const category = await categoryQueries.addCategory(name, image);
         res.status(201).json({ message: 'Category created', category });
     } catch (error) {
-        console.log("Error : ", error.message);
         res.status(500).json({ error: 'Error creating category' });
     }
 };

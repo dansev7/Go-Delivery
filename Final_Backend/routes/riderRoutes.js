@@ -38,8 +38,6 @@ router.put('/:riderId', authMiddleware, roleMiddleware.adminOnly(), numericParam
 router.delete('/:riderId', authMiddleware, roleMiddleware.adminOnly(), riderController.deleteRider);
 
 // Rider-specific routes (authenticated rider only)
-router.get('/profile/me', authMiddleware, roleMiddleware.riderOnly(), riderController.getRiderProfile);
-router.put('/profile/me', authMiddleware, roleMiddleware.riderOnly(), riderController.updateRiderProfile);
 router.get('/location/me', authMiddleware, roleMiddleware.riderOnly(), riderController.getRiderLocation);
 router.put('/location/me', authMiddleware, roleMiddleware.riderOnly(), riderController.updateRiderLocation);
 router.put('/status/:riderId', authMiddleware, numericParams('riderId'), selfOrAdmin('riderId'), riderController.updateRiderStatus);
@@ -47,7 +45,6 @@ router.put('/status/:riderId', authMiddleware, numericParams('riderId'), selfOrA
 // Order management routes (rider only)
 router.get('/orders/available', authMiddleware, roleMiddleware.riderOnly(), riderController.getAvailableOrders);
 router.get('/orders/accepted', authMiddleware, roleMiddleware.riderOnly(), riderController.getAcceptedOrders);
-router.get('/orders/assigned', authMiddleware, roleMiddleware.riderOnly(), riderController.getAssignedOrders);
 router.get('/orders/delivered', authMiddleware, roleMiddleware.riderOnly(), riderController.getDeliveredOrders);
 router.post('/orders/:order_id/assign', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.acceptOrder);
 router.put('/orders/:order_id/accept', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.acceptOrder);

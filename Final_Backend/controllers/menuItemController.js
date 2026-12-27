@@ -43,7 +43,6 @@ const createMenuItem = async (req, res) => {
 
     res.status(201).json(newMenuItem);
   } catch (error) {
-    console.log("Error: ", error.message);  
     res.status(500).json({ message: 'Error creating menu item', error });
   }
 };
@@ -53,7 +52,6 @@ const createMenuItem = async (req, res) => {
 const getMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("Menu Item Id :", menuItemId);
     const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
     if (!menuItem) {
       return res.status(404).json({ message: 'Menu item not found' });
@@ -91,7 +89,6 @@ const updateMenuItem = async (req, res) => {
     }
     res.json(updatedMenuItem);
   } catch (error) {
-    console.log("Error on update menuItems : ", error.message);
     res.status(500).json({ message: 'Error updating menu item', error });
   }
 };
@@ -100,7 +97,6 @@ const updateMenuItem = async (req, res) => {
 const deleteMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("MenuItem Id when trying to delete the menu Item : ", menuItemId);
 
     // Get the restaurantId from the menu item
     const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
@@ -142,7 +138,6 @@ const listMenuItemsByRestaurant = async (req, res) => {
     const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId);
     res.json(menuItems);
   } catch (error) {
-    console.log("Error when trying to retrieve menu items by restaurant Id: ", error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };
@@ -154,7 +149,6 @@ const listMenuItemsByRestaurantCustomer = async (req, res) => {
     const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId, { onlyAvailable: true });
     res.json(menuItems);
   } catch (error) {
-    console.log("Error when trying to retrieve menu items by restaurant Id : ", error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };

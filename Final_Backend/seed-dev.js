@@ -33,7 +33,7 @@ const CATEGORIES = [
 const RESTAURANTS = [
   {
     manager: 'manager1', name: 'Test Pizza House', category: 'Pizza', location: 'Bole, Addis Ababa',
-    phone: '0111000001', image: 'Category/pizza.jpg', logo: 'Category/pizza.jpg', minutes: 30,
+    phone: '0111000001', image: 'Category/pizza.jpg', logo: 'Category/pizza.jpg', minutes: 30, position: [8.9956, 38.7875],
     menu: [
       ['Margherita Pizza', 350, 'Tomato, mozzarella and basil', 'Menu/P1.jpg'],
       ['Special Pizza', 480, 'Loaded with vegetables and cheese', 'Menu/P2.jpg'],
@@ -41,7 +41,7 @@ const RESTAURANTS = [
   },
   {
     manager: 'manager2', name: 'Test Burger Spot', category: 'Burgers', location: 'Piassa, Addis Ababa',
-    phone: '0111000002', image: 'Category/burger1.jpg', logo: 'Category/burger1.jpg', minutes: 25,
+    phone: '0111000002', image: 'Category/burger1.jpg', logo: 'Category/burger1.jpg', minutes: 25, position: [9.0349, 38.7525],
     menu: [
       ['Classic Burger', 280, 'Beef patty, lettuce and tomato', 'Menu/B1.jpg'],
       ['Double Cheese Burger', 390, 'Two patties with melted cheese', 'Menu/B2.jpg'],
@@ -92,12 +92,15 @@ async function seedCategory([name, file]) {
 
 async function seedRestaurant(r, managerId) {
   const existing = await query('SELECT restaurant_id FROM Restaurants WHERE manager_id = $1', [managerId]);
-  if (existing.rows.length > 0) return;
+  if (existing.rows.length > 0) {
+    await query('UPDATE Restaurants SET latitude = $2, longitude = $3 WHERE manager_id = $1 AND latitude IS NULL', [managerId, ...r.position]);
+    return;
+  }
 
   const { rows } = await query(
-    `INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING restaurant_id`,
-    [r.name, r.location, r.phone, await image(r.image), await image(r.logo), JSON.stringify('Mon-Sun 09:00-22:00'), r.minutes, managerId, r.category]
+    `INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category, latitude, longitude)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING restaurant_id`,
+    [r.name, r.location, r.phone, await image(r.image), await image(r.logo), JSON.stringify('Mon-Sun 09:00-22:00'), r.minutes, managerId, r.category, ...r.position]
   );
   for (const [name, price, description, file] of r.menu) {
     await query(

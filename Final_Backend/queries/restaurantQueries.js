@@ -25,7 +25,7 @@ const createRestaurant = async (name, location, phone_number, image, logo, openi
 
 // Get a restaurant by ID
 const getRestaurantById = async (id) => {
-  const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1', [id]);
+  const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL', [id]);
   return result.rows[0];
 };
 
@@ -48,59 +48,31 @@ const updateRestaurant = async (id, updates) => {
   return result.rows[0];
 };
 
-// Delete a restaurant by ID
+// Close a restaurant. Its past orders stay.
 const deleteRestaurant = async (id) => {
-  const result = await query('DELETE FROM Restaurants WHERE restaurant_id = $1 RETURNING *', [id]);
+  const result = await query(
+    'UPDATE Restaurants SET deleted_at = CURRENT_TIMESTAMP WHERE restaurant_id = $1 AND deleted_at IS NULL RETURNING *',
+    [id]
+  );
   return result.rows[0];
 };
 
 // List restaurants (can add filtering by manager_id)
-const listRestaurants = async (managerId) => {
-  if (managerId) {
-    const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1', [managerId]);
-    return result.rows;
-  } else {
-    // If no managerId provided, return all restaurants
-    const result = await query('SELECT * FROM Restaurants');
-    return result.rows;
-  }
-};
-
-
-// Query to list all restaurants for admins
-const listAllRestaurants = async () => {
-  const result = await query('SELECT * FROM Restaurants');
+const listRestaurants = async (managerId = null) => {
+  const result = await query(
+    `SELECT * FROM Restaurants WHERE deleted_at IS NULL AND ($1::int IS NULL OR manager_id = $1)
+     ORDER BY restaurant_id`,
+    [managerId]
+  );
   return result.rows;
 };
 
-// Calculate the average rating for a restaurant
-const calculateRestaurantRating = async (restaurantId) => {
-    const result = await query(`
-      SELECT AVG(rating) AS average_rating
-      FROM RatingsAndReviews
-      WHERE restaurant_id = $1
-    `, [restaurantId]);
+
   
-    return result.rows[0].average_rating || 0; // Default to 0 if no ratings
-  };
-  
-  // Update restaurant rating
-  const updateRestaurantRating = async (restaurantId) => {
-    const averageRating = await calculateRestaurantRating(restaurantId);
-  
-    const result = await query(`
-      UPDATE Restaurants
-      SET rating = $1, updated_at = CURRENT_TIMESTAMP
-      WHERE restaurant_id = $2
-      RETURNING *
-    `, [averageRating, restaurantId]);
-  
-    return result.rows[0];
-  };
 
   const getRestaurantIdByManager = async (managerId) => {
     const result = await query(
-      'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1',
+      'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL',
       [managerId]
     );
     
@@ -201,7 +173,7 @@ const getOrdersByDay = async (managerId) => {
 };
 
 const getRestaurantByManager = async (managerId) => {
-  const result = await query('SELECT * FROM restaurants WHERE manager_id = $1', [managerId]);
+  const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL', [managerId]);
   return result.rows[0]; // Return the first restaurant or undefined
 };
 
@@ -213,8 +185,6 @@ module.exports = {
   updateRestaurant,
   deleteRestaurant,
   listRestaurants,
-  listAllRestaurants,
-  updateRestaurantRating,
   getTotalOrders,
   getPendingOrders,
   getCompletedOrders,

@@ -14,8 +14,6 @@ const validateForeignKeys = async (menu_item_id, rider_id, restaurant_id, custom
       ratingsAndReviewsQueries.checkCustomerExists(customer_id)
     ]);
 
-    console.log('Validation results:', results); // Add this line to debug
-
     return results.every(result => result === true);
   } catch (error) {
     console.error('Error validating foreign keys:', error); // Add this line to debug
@@ -34,6 +32,14 @@ const addReview = async (req, res) => {
     }
     const customer_id = req.user.userId;
 
+    // Only people who received a dish can rate it, once. Rating again replaces it.
+    if (menu_item_id && !(await ratingsAndReviewsQueries.hasReceivedItem(customer_id, menu_item_id))) {
+      return res.status(403).json({ message: 'You can rate a dish after it has been delivered to you' });
+    }
+    if (!menu_item_id && !rider_id && !restaurant_id) {
+      return res.status(400).json({ message: 'Nothing to rate' });
+    }
+
     // Validate foreign keys
     const isValid = await validateForeignKeys(menu_item_id, rider_id, restaurant_id, customer_id);
     if (!isValid) {
@@ -45,7 +51,6 @@ const addReview = async (req, res) => {
     );
     res.status(201).json(review);
   } catch (error) {
-    console.log("Error adding reviews : ", error.message);
     res.status(500).json({ message: 'Error adding review', error });
   }
 };

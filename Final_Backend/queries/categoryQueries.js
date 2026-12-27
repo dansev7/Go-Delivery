@@ -3,7 +3,6 @@ const {query} = require('../config/db');
 // Fetch all categories
 const getCategories = async () => {
     const result = await query('SELECT * FROM Categories ORDER BY created_at DESC');
-    // console.log("Result : ", result.rows);
 
     return result.rows;
 };

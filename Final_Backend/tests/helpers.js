@@ -28,6 +28,7 @@ const env = {
   CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
   CHAPA_AUTH: 'test-key',
   CHAPA_WEBHOOK_SECRET: '',
+  ENABLE_SAAS: 'true', // off by default, but its rules are still checked
   NO_PROXY: 'localhost',
   no_proxy: 'localhost',
 };
@@ -76,6 +77,14 @@ const confirmedOrder = async () => {
   await call('PUT', `/orders/${order.order_id}/payment-status`, { as: 'admin', body: { payment_status: 'paid' } });
   const { status } = await call('PUT', `/orders/${order.order_id}/status`, { as: 'manager1', body: { order_status: 'confirmed' } });
   assert.equal(status, 200);
+  return order;
+};
+
+// An order the rider has already handed over
+const deliveredOrder = async () => {
+  const order = await confirmedOrder();
+  assert.equal((await call('PUT', `/riders/accept-order/${order.order_id}`, { as: 'rider' })).status, 200);
+  assert.equal((await call('PUT', `/riders/mark-delivered/${order.order_id}`, { as: 'rider' })).status, 200);
   return order;
 };
 
@@ -129,4 +138,4 @@ const stop = async () => {
   await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
 };
 
-module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, API, ROOT, PASSWORD };
+module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, serverLog, env, API, ROOT, PASSWORD };

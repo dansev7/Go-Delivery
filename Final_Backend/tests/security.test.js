@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const {
-  start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, ROOT, PASSWORD,
+  start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, serverLog, env, ROOT, PASSWORD,
 } = require('./helpers');
 
 let restaurant, otherRestaurant, items;
@@ -161,11 +161,12 @@ test('rider data is private', async () => {
   assert.equal((await call('GET', `/earnings/${users.rider.id}`, { as: 'rider' })).status, 200);
   assert.equal((await call('GET', `/riders/${users.rider.id}`, { as: 'customer' })).status, 403);
   assert.equal((await call('PUT', `/riders/status/${users.rider.id}`, { as: 'customer', body: { status: 'offline' } })).status, 403);
-  assert.equal((await call('GET', '/deliveries')).status, 401);
+  assert.equal((await call('GET', '/riders/available-orders', { as: 'customer' })).status, 403);
   assert.equal((await call('GET', '/branches')).status, 401);
 });
 
 test('reviews can only be changed by their author', async () => {
+  await deliveredOrder();
   const { data: review } = await call('POST', '/reviews', { as: 'customer', body: { menu_item_id: items[0].menu_item_id, rating: 5 } });
   const url = `/reviews/${review.review_id}`;
   assert.equal((await call('PUT', url, { as: 'other', body: { rating: 1 } })).status, 404);

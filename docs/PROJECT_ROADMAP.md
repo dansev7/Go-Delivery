@@ -5,8 +5,8 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | # | Milestone | Status | Accepted when |
 |---|---|---|---|
 | 1 | Audit, strategy, dependency security | done | Documents match the code; dashboards have no known vulnerabilities |
-| 2 | Order lifecycle and data reliability | **now** | Riders can take cooking orders, times are recorded, ratings update, paid orders cannot be deleted; all covered by tests |
-| 3 | Shared mobile design system | next | Theme, API client and components used by both apps |
+| 2 | Order lifecycle and data reliability | done | Riders can take cooking orders, times are recorded, ratings update, paid orders cannot be deleted; all covered by tests |
+| 3 | Shared mobile design system | **now** | Theme, API client and components used by both apps |
 | 4 | Customer app redesign | next | Every screen below works with real data, old screens removed |
 | 5 | Rider app redesign | next | Same |
 | 6 | Restaurant dashboard redesign | later | Same, React 19, no MUI |
@@ -18,14 +18,14 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
 
 ## Milestone 2 tasks
-- [ ] Record accepted, picked up and delivered times
-- [ ] Let riders see and take orders that are being prepared
-- [ ] Give customers their rider's name and phone, and riders the pickup address
-- [ ] Hide customer phone numbers until a rider accepts
-- [ ] Update ratings with each review; only allow reviews of delivered dishes
-- [ ] Stop deletion of paid orders and keep order history
-- [ ] Fix rider earnings across years, remove broken endpoints
-- [ ] Put the SaaS module behind a switch
+- [x] Record accepted, picked up and delivered times
+- [x] Let riders see and take orders that are being prepared
+- [x] Give customers their rider's name and phone, and riders the pickup address
+- [x] Hide customer phone numbers until a rider accepts
+- [x] Update ratings with each review; only allow reviews of delivered dishes
+- [x] Stop deletion of paid orders and keep order history
+- [x] Fix rider earnings across years, remove broken endpoints
+- [x] Put the SaaS module behind a switch
 
 ## Screens to keep when redesigning
 **Customer:** welcome, sign in, sign up, home, search, restaurant, dish, checkout with Chapa, payment success, orders, order detail, review, profile, edit profile, change password, contact, FAQ, about, privacy, terms.

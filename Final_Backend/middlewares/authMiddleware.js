@@ -11,7 +11,6 @@ const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
   
   if (!authHeader) {
-    console.log("❌ No authorization header found for:", req.method, req.url);
     return res.status(401).json({ 
       success: false,
       error: {
@@ -26,7 +25,6 @@ const authMiddleware = async (req, res, next) => {
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
   
   if (!token) {
-    console.log("❌ Invalid token format for:", req.method, req.url);
     return res.status(401).json({ 
       success: false,
       error: {
@@ -49,7 +47,6 @@ const authMiddleware = async (req, res, next) => {
     
     const user = userResult.rows[0];
     if (!user) {
-      console.log("❌ User not found or inactive:", decoded.userId);
       return res.status(401).json({ 
         success: false,
         error: {

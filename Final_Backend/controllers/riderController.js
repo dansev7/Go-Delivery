@@ -323,7 +323,6 @@ const deleteRider = async (req, res) => {
   }
 };
 
-// 
 // Get Rider's Current Location
 const getRiderLocation = async (req, res) => {
   const riderId = req.user.user_id; // Assuming the rider is authenticated and the user_id is in the token
@@ -366,136 +365,34 @@ const updateRiderLocation = async (req, res) => {
   }
 };
 
-// Fetch Rider Profile
-const getRiderProfile = async (req, res) => {
-  const riderId = req.user.user_id;
-
-  try {
-    const riderProfile = await riderQueries.getRiderProfileQuery(riderId);
-
-    if (!riderProfile) {
-      return res.status(404).json({ message: 'Rider profile not found' });
-    }
-
-    res.status(200).json({
-      success: true,
-      profile: riderProfile,
-    });
-  } catch (error) {
-    console.error('Error fetching rider profile:', error);
-    res.status(500).json({ error: 'Failed to fetch rider profile' });
-  }
-};
-
-// Update Rider Profile
-const updateRiderProfile = async (req, res) => {
-  const riderId = req.user.user_id;
-  const { phone_number, vehicle_type, status } = req.body;
-
-  try {
-    // Update rider's profile
-    const updatedProfile = await riderQueries.updateRiderProfileQuery(riderId, phone_number, vehicle_type, status);
-
-    res.status(200).json({
-      success: true,
-      message: 'Profile updated successfully',
-      profile: updatedProfile,
-    });
-  } catch (error) {
-    console.error('Error updating rider profile:', error);
-    res.status(500).json({ error: 'Failed to update rider profile' });
-  }
-};
-
 // Get available orders
 const getAvailableOrders = async (req, res) => {
   try {
-    const result = await query(`
-      SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name, u.name, u.phone_number
-      FROM Orders o
-      JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-      JOIN Users u ON o.customer_id = u.user_id
-      WHERE o.order_status = 'confirmed'
-    `);
-    res.status(200).json(result.rows);
+    res.json(await riderQueries.getAvailableOrders());
   } catch (error) {
-    console.error('Error fetching available orders:', error);
-    res.status(500).json({ message: 'Error fetching available orders', error });
+    console.error('Error fetching available orders:', error.message);
+    res.status(500).json({ message: 'Error fetching available orders' });
   }
 };
 
-// // Get Accepted orders
-// const getAcceptedOrders = async (req, res) => {
-//   try {
-//     const result = await query(`
-//       SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name, u.name, u.phone_number
-//       FROM Orders o
-//       JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-//       JOIN Users u ON o.customer_id = u.user_id
-//       WHERE o.order_status = 'on_the_way'
-//     `);
-//     console.log("All accepted orders are : ", result.rows);
-//     res.status(200).json(result.rows);
-//   } catch (error) {
-//     console.error('Error fetching available orders:', error);
-//     res.status(500).json({ message: 'Error fetching available orders', error });
-//   }
-// };
-// Get Accepted Orders for a specific rider
 const getAcceptedOrders = async (req, res) => {
   try {
-    const rider_id = req.user.userId; // Assuming rider is authenticated and userId is available
-
-    const result = await query(`
-      SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name AS restaurant_name, u.name AS customer_name, u.phone_number
-      FROM Orders o
-      JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-      JOIN Users u ON o.customer_id = u.user_id
-      WHERE o.order_status = 'on_the_way' AND o.rider_id = $1
-    `, [rider_id]);
-
-    res.status(200).json(result.rows);
+    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'on_the_way'));
   } catch (error) {
-    console.error('Error fetching accepted orders:', error);
-    res.status(500).json({ message: 'Error fetching accepted orders', error });
+    console.error('Error fetching accepted orders:', error.message);
+    res.status(500).json({ message: 'Error fetching accepted orders' });
   }
 };
 
 
-// // Get Delivered orders
-// const getDeliveredOrders = async (req, res) => {
-//   try {
-//     const result = await query(`
-//       SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name, u.name, u.phone_number
-//       FROM Orders o
-//       JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-//       JOIN Users u ON o.customer_id = u.user_id
-//       WHERE o.order_status = 'delivered'
-//     `);
-//     console.log("All delivered orders are : ", result.rows);
-//     res.status(200).json(result.rows);
-//   } catch (error) {
-//     console.error('Error fetching available orders:', error);
-//     res.status(500).json({ message: 'Error fetching available orders', error });
-//   }
-// };
 
 // Get Delivered Orders for a specific rider
 const getDeliveredOrders = async (req, res) => {
   try {
-    const rider_id = req.user.userId; // Assuming rider is authenticated and userId is available
-    const result = await query(`
-      SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name AS restaurant_name, u.name AS customer_name, u.phone_number, o.updated_at
-      FROM Orders o
-      JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-      JOIN Users u ON o.customer_id = u.user_id
-      WHERE o.order_status = 'delivered' AND o.rider_id = $1
-    `, [rider_id]);
-
-    res.status(200).json(result.rows);
+    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'delivered'));
   } catch (error) {
-    console.error('Error fetching delivered orders:', error);
-    res.status(500).json({ message: 'Error fetching delivered orders', error });
+    console.error('Error fetching delivered orders:', error.message);
+    res.status(500).json({ message: 'Error fetching delivered orders' });
   }
 };
 
@@ -553,23 +450,6 @@ const completeOrder = async (req, res) => {
   }
 };
 
-// Get orders assigned to the rider
-const getAssignedOrders = async (req, res) => {
-  try {
-    const rider_id = req.user.userId; // Get rider ID from the authenticated user
-
-    const result = await query(`
-      SELECT * FROM Orders
-      WHERE rider_id = $1 AND order_status = 'accepted'
-    `, [rider_id]);
-    
-    res.status(200).json(result.rows);
-  } catch (error) {
-    console.error('Error fetching assigned orders:', error);
-    res.status(500).json({ message: 'Error fetching assigned orders', error });
-  }
-};
-
 
 
 module.exports = {
@@ -583,12 +463,9 @@ module.exports = {
   getAllRiders,
   getRiderLocation,
   updateRiderLocation,
-  getRiderProfile,
-  updateRiderProfile,
   getAvailableOrders,
   acceptOrder,
   completeOrder,
-  getAssignedOrders,
   getAcceptedOrders,
   getDeliveredOrders,
   RIDER_STATUS,

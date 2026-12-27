@@ -13,19 +13,20 @@ Severity: **critical** (security or lost orders), **high** (wrong or missing res
 | # | Severity | Finding | Status |
 |---|---|---|---|
 | 1 | Critical | Vite 5 in both dashboards had a critical advisory | Fixed |
-| 2 | Critical | Orders marked "preparing" are invisible to riders and cannot be accepted | Planned, milestone 2 |
-| 3 | High | A restaurant can delete a paid order; deleting a restaurant or customer deletes its orders | Planned, milestone 2 |
-| 4 | Low | Three rider endpoints that no app calls are broken: `GET /api/deliveries` answers with nothing, and reading or saving `/api/riders/profile/me` fails | Planned, milestone 2 |
-| 5 | High | Ratings on restaurants and dishes never change after a review. Anyone can review a dish they never ordered | Planned, milestone 2 |
-| 6 | High | No times recorded for accepted, picked up or delivered | Planned, milestone 2 |
-| 7 | High | Every rider sees every waiting customer's phone number before accepting | Planned, milestone 2 |
-| 8 | Medium | Weekly and monthly rider earnings also count the same week or month of earlier years | Planned, milestone 2 |
-| 9 | Medium | Unused SaaS module with public endpoints is always on | Planned, milestone 2 |
-| 10 | Medium | "Today" is counted in the server's time zone, not Addis Ababa's | Known issue |
+| 2 | Critical | Orders marked "preparing" are invisible to riders and cannot be accepted | Fixed |
+| 3 | High | A restaurant can delete a paid order; deleting a restaurant or customer deletes its orders | Fixed |
+| 4 | Low | Three rider endpoints that no app calls are broken: `GET /api/deliveries` answers with nothing, and reading or saving `/api/riders/profile/me` fails | Fixed |
+| 5 | High | Ratings on restaurants and dishes never change after a review. Anyone can review a dish they never ordered | Fixed |
+| 6 | High | No times recorded for accepted, picked up or delivered | Fixed |
+| 7 | High | Every rider sees every waiting customer's phone number before accepting | Fixed |
+| 8 | Medium | Weekly and monthly rider earnings also count the same week or month of earlier years | Fixed |
+| 9 | Medium | Unused SaaS module with public endpoints is always on | Fixed |
+| 10 | Medium | "Today" is counted in the server's time zone, not Addis Ababa's | Fixed |
 | 11 | Medium | Order lists have no limit and the apps reload them every 5 seconds | Planned |
 | 12 | Medium | Dashboards show dollars instead of birr | Planned with the redesign |
 | 13 | Medium | Logins last 24 hours, and an expired one shows a message but does not return to the sign-in page | Planned with the redesign |
-| 14 | Low | 45 debug log lines on the server | Planned |
+| 14 | Low | 45 debug log lines on the server | Fixed |
+| 16 | High | The rider's map never showed a restaurant: the database had nowhere to store positions | Fixed on the server; restaurants still need a way to set theirs |
 | 15 | Low | README described Stripe, Socket.io and GPS tracking, which do not exist | Fixed |
 
 ## What is sound

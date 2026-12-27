@@ -12,7 +12,7 @@ const createMenuItem = async (name, price, restaurantId, description, image, cat
 
 // Get a menu item by ID
 const getMenuItemById = async (id) => {
-  const result = await query('SELECT * FROM MenuItems WHERE menu_item_id = $1', [id]);
+  const result = await query('SELECT * FROM MenuItems WHERE menu_item_id = $1 AND deleted_at IS NULL', [id]);
   return result.rows[0];
 };
 
@@ -28,9 +28,12 @@ const updateMenuItem = async (id, updates) => {
   return result.rows[0];
 };
 
-// Delete a menu item by ID
+// Take a dish off the menu for good. The row stays, because past orders mention it.
 const deleteMenuItem = async (id) => {
-  const result = await query('DELETE FROM MenuItems WHERE menu_item_id = $1 RETURNING *', [id]);
+  const result = await query(
+    'UPDATE MenuItems SET deleted_at = CURRENT_TIMESTAMP, availability_status = false WHERE menu_item_id = $1 RETURNING *',
+    [id]
+  );
   return result.rows[0];
 };
 
@@ -38,7 +41,7 @@ const deleteMenuItem = async (id) => {
 const listMenuItemsByRestaurant = async (restaurantId, { onlyAvailable = false } = {}) => {
   const result = await query(
     `SELECT * FROM MenuItems
-     WHERE restaurant_id = $1 AND (NOT $2 OR availability_status IS NOT FALSE)
+     WHERE restaurant_id = $1 AND deleted_at IS NULL AND (NOT $2 OR availability_status IS NOT FALSE)
      ORDER BY menu_item_id`,
     [restaurantId, onlyAvailable]
   );

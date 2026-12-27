@@ -2,6 +2,9 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 7. Order times and ratings are kept by database triggers (2026-12-27)
+Orders change from four places (customer payment, restaurant, rider, admin). A trigger records the time whichever one does it, so none can forget.
+
 ## 6. Hybrid modernisation, not a rebuild (2026-12-27)
 Keep the backend and database, replace the screens. Full reasoning in [ARCHITECTURE_STRATEGY.md](ARCHITECTURE_STRATEGY.md).
 

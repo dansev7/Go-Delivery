@@ -32,12 +32,15 @@ stateDiagram-v2
   confirmed --> cancelled
   preparing --> cancelled
   confirmed --> on_the_way: rider accepts
+  preparing --> on_the_way: rider accepts
   on_the_way --> delivered: rider delivers
 ```
 
 `payment_status` is separate: `pending`, `paid`, `failed` or `refunded`. Only the server sets `paid`, after asking Chapa.
 
-A rider taking an order that is `preparing` is planned; see [the roadmap](PROJECT_ROADMAP.md).
+The database records when each step happened. `promised_at` is the payment time plus the restaurant's usual delivery time.
+
+Deleting a dish or restaurant hides it. Deleting a person who has orders erases their details. Orders always stay.
 
 ## Rules that must hold
 
