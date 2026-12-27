@@ -5,7 +5,7 @@ import type { Icon } from '@shared/ui';
 import type { Order, Problem } from './data';
 
 const first = (name: string | null) => name?.split(' ')[0] ?? 'the rider';
-const paid = (o: Order) => birr(Number(o.total_price) + Number(o.delivery_fee));
+const paid = (o: Order) => birr(o.total_price);
 type Call = { title: string; phone: string | null };
 
 /** What is wrong with an order, in words, and who to call about it */

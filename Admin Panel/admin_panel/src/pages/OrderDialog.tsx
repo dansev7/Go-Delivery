@@ -16,7 +16,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
   const { busy, save } = useSave();
   const [asking, setAsking] = useState<'cancel' | 'delete' | 'refund'>();
   const state = stateOf(order);
-  const total = birr(Number(order.total_price) + Number(order.delivery_fee));
+  const total = birr(order.total_price);
   const next = order.payment_status === 'paid' && (order.rider_name || order.order_status !== 'preparing') ? NEXT[order.order_status] : undefined;
   const run = async (work: () => Promise<unknown>, done: string) => {
     await save(work, done);
@@ -34,7 +34,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
     <Dialog title={`Order ${order.order_id}`} onClose={onClose}>
       <div className="actions"><Tag tone={state.tone}>{state.title}</Tag>{order.problem && <Tag tone="bad" icon={PROBLEMS[order.problem].icon}>{PROBLEMS[order.problem].title}</Tag>}<span>{whenText(order.order_time)}</span></div>
       <OrderContents order={order} />
-      <p><small>Delivery {birr(order.delivery_fee)}, to</small><br />{order.delivery_address}</p>
+      <p><small>Goes to (the rider earns {birr(order.delivery_fee)})</small><br />{order.delivery_address}</p>
       <ul className="list">
         {people.map(([role, name, phone]) => <li key={role} className="row"><span className="grow"><small>{role}</small><br /><b>{name}</b></span>{phone && <a className="button soft" href={`tel:${phone}`}><Phone size={18} aria-hidden />{phone}</a>}</li>)}
       </ul>
