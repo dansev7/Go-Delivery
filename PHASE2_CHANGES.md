@@ -31,3 +31,13 @@ Removed: `POST`, `PUT` and `DELETE /api/order-items` (items are sent with the or
 Riders registered by an admin can take orders immediately. Deleting a rider also deletes their account; their past orders stay.
 
 The unused platform administrator that migration 002 creates (it has no working password) is now suspended.
+
+# Phase 2: foundations
+
+| Area | What changed |
+|---|---|
+| Mobile apps | Expo SDK 51 to 58 (React Native 0.88, React 19, NativeWind 4), so the current Expo Go works. Packages that no code used are gone; known vulnerabilities went from about 69 to 3 per app. Leftover files without working code were removed |
+| Images | Stored as files in `Final_Backend/uploads` and served with caching, instead of inside the database. `setup-db` moves existing images. Only real JPG, PNG, GIF and WebP files up to 5 MB are accepted |
+| Production | All apps work with `NODE_ENV=production`, and the tests run that way. `DATABASE_URL` and SSL are supported. The dashboards take the API address from `VITE_API_URL` and load each page when it is opened |
+| Rider app | The home screen opens even when the location is refused or unavailable |
+| Checks | GitHub builds and tests every app. Lint passes in both dashboards |

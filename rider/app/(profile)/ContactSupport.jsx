@@ -1,13 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
-import { styled } from 'nativewind';
 import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledTouchableOpacity = styled(TouchableOpacity);
 
 export default function ContactSupportScreen() {
   const [message, setMessage] = useState('');
@@ -27,21 +21,21 @@ export default function ContactSupportScreen() {
   };
 
   return (
-    <StyledView className="flex-1 bg-white p-4">
-      <StyledTouchableOpacity onPress={handleBack} className="flex-row items-center mb-4">
+    <View className="flex-1 bg-white p-4">
+      <TouchableOpacity onPress={handleBack} className="flex-row items-center mb-4">
         <Feather name="arrow-left" size={24} color="black" />
-        <StyledText className="text-lg font-pregular ml-2">Back</StyledText>
-      </StyledTouchableOpacity>
+        <Text className="text-lg font-pregular ml-2">Back</Text>
+      </TouchableOpacity>
 
-      <StyledView className="mb-4">
-        <StyledText className="text-2xl font-bold">Contact Support</StyledText>
-      </StyledView>
+      <View className="mb-4">
+        <Text className="text-2xl font-bold">Contact Support</Text>
+      </View>
 
-      <StyledText className="text-md font-pregular mb-4">
+      <Text className="text-md font-pregular mb-4">
         If you have any questions or need assistance, please write your message below and we will get back to you as soon as possible.
-      </StyledText>
+      </Text>
 
-      <StyledTextInput
+      <TextInput
         multiline
         numberOfLines={6}
         value={message}
@@ -50,12 +44,12 @@ export default function ContactSupportScreen() {
         className="border border-gray-300 p-3 rounded-lg mb-4"
       />
 
-      <StyledTouchableOpacity
+      <TouchableOpacity
         onPress={handleSubmit}
         className="bg-blue-500 py-2 px-6 rounded-full"
       >
-        <StyledText className="text-white text-lg font-pregular">Send Message</StyledText>
-      </StyledTouchableOpacity>
-    </StyledView>
+        <Text className="text-white text-lg font-pregular">Send Message</Text>
+      </TouchableOpacity>
+    </View>
   );
 }

@@ -1,17 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TextInput, ScrollView, FlatList, Image, Pressable, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import Icon from '@expo/vector-icons/FontAwesome';
 import * as SecureStore from 'expo-secure-store';
-import { styled } from 'nativewind';
-import * as Location from 'expo-location';
 import api, { endpoints, imageUrl } from '../../config/api';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledPressable = styled(Pressable);
-const StyledTouchableOpacity = styled(TouchableOpacity);
 
 export default function HomeScreen() {
   const [search, setSearch] = useState('');
@@ -21,7 +13,6 @@ export default function HomeScreen() {
   const [loadingRestaurants, setLoadingRestaurants] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [error, setError] = useState(null);
-  const [locationPermission, setLocationPermission] = useState(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -78,44 +69,44 @@ export default function HomeScreen() {
 
   if (loadingCategories || loadingRestaurants) {
     return (
-      <StyledView className="flex-1 justify-center items-center">
+      <View className="flex-1 justify-center items-center">
         <ActivityIndicator size="large" color="#ff6347" />
-      </StyledView>
+      </View>
     );
   }
 
   return (
-    <StyledView className="flex-1 p-4 mt-4">
+    <View className="flex-1 p-4 mt-4">
       {/* Top Navigation */}
-      <StyledView className="flex-row justify-between items-center mb-4">
+      <View className="flex-row justify-between items-center mb-4">
         <Icon name="map" size={25} />
         <Icon name="bell" size={25} />
-      </StyledView>
+      </View>
 
       {/* Search Bar */}
-      <StyledTouchableOpacity
+      <TouchableOpacity
         className="flex-row items-center mb-4 border border-gray-300 rounded-full p-3"
         onPress={() => router.push('/SearchScreen')}
       >
         <Icon name="search" size={20} color="gray" />
-        <StyledTextInput
+        <TextInput
           className="flex-1 ml-2 p-0"
           placeholder="Search for food..."
           value={search}
           editable={false} // Navigate to search screen
         />
-      </StyledTouchableOpacity>
+      </TouchableOpacity>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Categories Section */}
-        <StyledView className="mb-6">
-          <StyledText className="text-lg font-semibold mb-3">Categories</StyledText>
+        <View className="mb-6">
+          <Text className="text-lg font-semibold mb-3">Categories</Text>
           <FlatList
             horizontal
             data={categories}
             keyExtractor={(item) => item.category_id.toString()}
             renderItem={({ item }) => (
-              <StyledTouchableOpacity
+              <TouchableOpacity
                 className="mr-4 items-center"
                 onPress={() => handleCategoryPress(item.name)}
               >
@@ -123,18 +114,18 @@ export default function HomeScreen() {
                   source={{ uri: imageUrl(item.image) }}
                   className="w-16 h-16 rounded-full mb-2"
                 />
-                <StyledText>{item.name}</StyledText>
-              </StyledTouchableOpacity>
+                <Text>{item.name}</Text>
+              </TouchableOpacity>
             )}
             showsHorizontalScrollIndicator={false}
           />
-        </StyledView>
+        </View>
 
         {/* All Restaurants Section */}
-        <StyledView>
-          <StyledText className="text-lg font-semibold mb-3">All Restaurants</StyledText>
+        <View>
+          <Text className="text-lg font-semibold mb-3">All Restaurants</Text>
           {memoizedFilteredRestaurants.map((restaurant) => (
-            <StyledTouchableOpacity
+            <TouchableOpacity
               key={restaurant.restaurant_id}
               className="mb-4 flex-row items-center border-b border-gray-300 rounded-lg"
               onPress={() => handlePressRestaurant(restaurant)}
@@ -143,20 +134,17 @@ export default function HomeScreen() {
                 source={{ uri: imageUrl(restaurant.logo) }}
                 className="w-28 h-28 rounded-lg mr-3"
               />
-              <StyledView>
-                <StyledText className="text-lg">{restaurant.name}</StyledText>
-                <StyledText className="text-sm text-gray-600">
+              <View>
+                <Text className="text-lg">{restaurant.name}</Text>
+                <Text className="text-sm text-gray-600">
                   Avg {restaurant.average_delivery_time} delivery time
-                </StyledText>
-              </StyledView>
-            </StyledTouchableOpacity>
+                </Text>
+              </View>
+            </TouchableOpacity>
           ))}
-        </StyledView>
+        </View>
       </ScrollView>
-    </StyledView>
+    </View>
   );
 }
-
-
-
 

@@ -1,8 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 export default function SuccessScreen() {
   const router = useRouter();

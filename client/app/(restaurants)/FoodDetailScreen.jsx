@@ -1,16 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, Image, Pressable, TouchableOpacity, ImageBackground } from 'react-native';
-import { styled } from 'nativewind';
+import { View, Text, Image, Pressable, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
+import MaterialIcons from '@expo/vector-icons/MaterialIcons'; 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { imageUrl } from '../../config/api';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledPressable = styled(Pressable);
-const StyledTouchableOpacity = styled(TouchableOpacity);
-const StyledImageBackground = styled(ImageBackground);
 
 export default function FoodDetailScreen() {
   const { id, name, description, price, image } = useLocalSearchParams(); // Also include 'id' from params
@@ -56,23 +49,23 @@ export default function FoodDetailScreen() {
   };
 
   return (
-    <StyledView className="flex-1 bg-white">
+    <View className="flex-1 bg-white">
       {/* Food Image */}
-      <StyledImageBackground
-        source={{ uri: imageUrl(image) }}
+      <View
         className="w-full h-64 justify-end items-start"
       >
+        <Image source={{ uri: imageUrl(image) }} className="absolute inset-0 w-full h-full" />
         {/* Back Button Positioned on Top of the Image */}
-        <StyledTouchableOpacity
+        <TouchableOpacity
           onPress={() => router.back()}
           className="absolute top-6 left-4 p-2 bg-white rounded-full"
         >
           <Ionicons name="chevron-back" size={24} color="black" />
-        </StyledTouchableOpacity>
-      </StyledImageBackground>
+        </TouchableOpacity>
+      </View>
 
       {/* Food Details */}
-      <StyledView 
+      <View 
         className="flex-1 p-4 mt-[-60px] bg-white" 
         style={{
           borderTopLeftRadius: 30,
@@ -80,56 +73,56 @@ export default function FoodDetailScreen() {
           overflow: 'hidden',
         }}
       >
-        <StyledView className="flex flex-row gap-4 justify-center">
-          <StyledText className="text-xl font-bold mb-6">{name}</StyledText>
-          <StyledText className="text-2xl text-secondary-200 font-bold mb-4">{price} Br</StyledText>
-        </StyledView>
-        <StyledText className="font-bold text-xl">Description</StyledText>
-        <StyledText className="text-lg text-gray-700 mb-2">{description}</StyledText>
+        <View className="flex flex-row gap-4 justify-center">
+          <Text className="text-xl font-bold mb-6">{name}</Text>
+          <Text className="text-2xl text-secondary-200 font-bold mb-4">{price} Br</Text>
+        </View>
+        <Text className="font-bold text-xl">Description</Text>
+        <Text className="text-lg text-gray-700 mb-2">{description}</Text>
         
         {/* Quantity Control */}
-        <StyledView className="flex-row items-center justify-end mr-6 mt-4">
-          <StyledTouchableOpacity
+        <View className="flex-row items-center justify-end mr-6 mt-4">
+          <TouchableOpacity
             className="pl-4 pr-4 pt-2 pb-2 rounded-md border border-gray-300"
             onPress={handleDecrement}
             disabled={quantity === 0}
           >
-            <StyledText className="text-xl text-gray-400">–</StyledText>
-          </StyledTouchableOpacity>
-          <StyledText className="text-xl mx-4">{quantity}</StyledText>
-          <StyledTouchableOpacity
+            <Text className="text-xl text-gray-400">–</Text>
+          </TouchableOpacity>
+          <Text className="text-xl mx-4">{quantity}</Text>
+          <TouchableOpacity
             className="pl-4 pr-4 pt-2 pb-2 rounded-md border border-gray-300"
             onPress={handleIncrement}
           >
-            <StyledText className="text-xl text-gray-400">+</StyledText>
-          </StyledTouchableOpacity>
-        </StyledView>
-      </StyledView>
+            <Text className="text-xl text-gray-400">+</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Cart Section Fixed at the Bottom */}
-      <StyledView className="absolute bottom-0 left-0 right-0 p-4">
-        <StyledTouchableOpacity
+      <View className="absolute bottom-0 left-0 right-0 p-4">
+        <TouchableOpacity
           className={`p-4 rounded-full flex flex-row justify-around items-center ${totalAmount > 0 ? 'bg-orange-500' : 'bg-gray-300'}`}
           disabled={totalAmount === 0}
           onPress={handleClick}
         >
           {/* Cart Icon with Count */}
-          <StyledView className="relative flex-row items-center">
-            <StyledView className="relative mr-2">
+          <View className="relative flex-row items-center">
+            <View className="relative mr-2">
               {/* Using MaterialIcons for the cart icon */}
               <MaterialIcons name="shopping-cart" size={24} color="white" />
               {quantity > 0 && (
-                <StyledView className="absolute top-[-5px] right-[-5px] w-5 h-5 bg-red-500 rounded-full justify-center items-center">
-                  <StyledText className="text-white font-bold text-xs">{quantity}</StyledText>
-                </StyledView>
+                <View className="absolute top-[-5px] right-[-5px] w-5 h-5 bg-red-500 rounded-full justify-center items-center">
+                  <Text className="text-white font-bold text-xs">{quantity}</Text>
+                </View>
               )}
-            </StyledView>
+            </View>
             {/* Total Amount Text */}
-            <StyledText className="text-xl text-white">Total: {totalAmount} Br</StyledText>
-          </StyledView>
-          <StyledText className="text-white font-bold text-xl ml-2">Buy Now</StyledText>
-        </StyledTouchableOpacity>
-      </StyledView>
-    </StyledView>
+            <Text className="text-xl text-white">Total: {totalAmount} Br</Text>
+          </View>
+          <Text className="text-white font-bold text-xl ml-2">Buy Now</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 }

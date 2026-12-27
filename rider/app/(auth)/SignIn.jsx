@@ -8,7 +8,6 @@ import { Link, useRouter } from 'expo-router';
 // import AsyncStorage from '@react-native-async-storage/async-storage'; // For storing token
 import * as SecureStore from 'expo-secure-store'; // Import SecureStore
 
-
 const SignIn = () => {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -91,9 +90,9 @@ const SignIn = () => {
             <Text className="text-lg text-gray-100 font-pregular">
               Don't have an account?
             </Text>
-            <Link href="/SignUp" className="text-lg font-psemibold text-secondary">
-              Sign Up
-            </Link>
+            <Link href="/SignUp" asChild>
+          <Text className="text-lg font-psemibold text-secondary">Sign Up</Text>
+        </Link>
           </View>
         </View>
       </ScrollView>

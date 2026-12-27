@@ -2,17 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, Image, Pressable, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import axios from 'axios';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { styled } from 'nativewind';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as SecureStore from 'expo-secure-store';
 import { imageUrl } from '../../config/api';
 
-// Styled components using nativewind
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledImage = styled(Image);
-const StyledPressable = styled(Pressable);
-const StyledTouchableOpacity = styled(TouchableOpacity);
 
 const OrderDetailScreen = () => {
   const { orderId, restaurant_name, restaurant_image, created_at, status } = useLocalSearchParams();
@@ -67,9 +60,9 @@ const OrderDetailScreen = () => {
 
   if (loading) {
     return (
-      <StyledView className="flex-1 justify-center items-center">
+      <View className="flex-1 justify-center items-center">
         <ActivityIndicator size="large" color="#ff6347" />
-      </StyledView>
+      </View>
     );
   }
 
@@ -86,7 +79,7 @@ const OrderDetailScreen = () => {
   };
 
   return (
-    <StyledView className="flex-1">
+    <View className="flex-1">
       <ScrollView
         className="flex-1 p-4"
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -95,49 +88,49 @@ const OrderDetailScreen = () => {
         }
       >
 
-        {/* <StyledText className="mt-6 text-center text-2xl font-bold mb-4">Order Details</StyledText> */}
+        {/* <Text className="mt-6 text-center text-2xl font-bold mb-4">Order Details</Text> */}
 
-        <StyledImage
+        <Image
           source={{ uri: imageUrl(restaurant_image) }}
           className="w-full h-60 rounded-lg mb-4"
         />
 
-        <StyledText className="text-left text-sm font-bold mb-4">
+        <Text className="text-left text-sm font-bold mb-4">
           Order Status: 
-          <StyledText>
+          <Text>
              {` ${(orderStatus || status || 'Unknown').replace(/_/g, ' ')}`}
-          </StyledText> 
-        </StyledText>
-        <StyledView className="mb-4">
-          <StyledText className="text-lg font-bold">Restaurant: {restaurant_name}</StyledText>
-          <StyledText className="text-gray-500">Ordered on: {new Date(created_at).toLocaleString()}</StyledText>
-        </StyledView>
+          </Text> 
+        </Text>
+        <View className="mb-4">
+          <Text className="text-lg font-bold">Restaurant: {restaurant_name}</Text>
+          <Text className="text-gray-500">Ordered on: {new Date(created_at).toLocaleString()}</Text>
+        </View>
 
-        <StyledText className="text-lg font-bold mb-4">Order Items</StyledText>
+        <Text className="text-lg font-bold mb-4">Order Items</Text>
         {orderItems.map(item => (
-          <StyledView key={item.order_item_id} className="mb-4 flex-row items-center">
-            <StyledImage
+          <View key={item.order_item_id} className="mb-4 flex-row items-center">
+            <Image
               source={{ uri: imageUrl(item.image) }}
               className="w-16 h-16 rounded-lg mr-4"
             />
-            <StyledView>
-              <StyledText className="font-bold">{item.name}</StyledText>
-              <StyledText className="text-gray-500">Quantity: {item.quantity}</StyledText>
-              <StyledText className="text-gray-500">Price: {item.price}</StyledText>
-              <StyledTouchableOpacity
+            <View>
+              <Text className="font-bold">{item.name}</Text>
+              <Text className="text-gray-500">Quantity: {item.quantity}</Text>
+              <Text className="text-gray-500">Price: {item.price}</Text>
+              <TouchableOpacity
                 onPress={() => handleReviewPress(item)}
                 className="bg-secondary-100 rounded-lg p-2 mt-2"
               >
-                <StyledText className="text-black text-center font-bold">Review Item</StyledText>
-              </StyledTouchableOpacity>
-            </StyledView>
-          </StyledView>
+                <Text className="text-black text-center font-bold">Review Item</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         ))}
       </ScrollView>
 
       {/* Spacer at the bottom */}
-      <StyledView className="h-6" />
-    </StyledView>
+      <View className="h-6" />
+    </View>
   );
 };
 

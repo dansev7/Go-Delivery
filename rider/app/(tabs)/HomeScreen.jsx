@@ -6,7 +6,11 @@ import axios from 'axios';
 import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store'; // Import SecureStore
 
+const ADDIS_ABABA = { latitude: 9.0108, longitude: 38.7613 };
+const LOCATION_TIMEOUT = 15000;
+
 export default function HomeScreen() {
+  const [isLocating, setIsLocating] = useState(true);
   const [origin, setOrigin] = useState(null); // User's current location
   const [branches, setBranches] = useState([]); // Store fetched branches
   const [route, setRoute] = useState(null); // Route from OSRM
@@ -15,21 +19,23 @@ export default function HomeScreen() {
 
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
-  // Get user's current location once when the component mounts
+  // Get the rider's location once. Deliveries must stay reachable without it,
+  // so a refusal or a slow answer falls back to the city centre.
   useEffect(() => {
-    (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        console.error('Permission to access location was denied');
-        return;
-      }
-
-      let location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setOrigin({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
+    const findLocation = async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setOrigin({ latitude: coords.latitude, longitude: coords.longitude });
+    };
+    const timer = setTimeout(() => setIsLocating(false), LOCATION_TIMEOUT);
+    findLocation()
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(timer);
+        setIsLocating(false);
       });
-    })();
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -89,7 +95,7 @@ export default function HomeScreen() {
     }
   };
 
-  if (!origin) {
+  if (isLocating && !origin) {
     return <Text>Loading current location...</Text>; // Show loading text until location is fetched
   }
 
@@ -109,9 +115,9 @@ export default function HomeScreen() {
       {/* Map view */}
       <MapView
         style={{ flex: 1 }}
+        key={origin ? 'located' : 'default'} // Move the map if the location arrives late
         initialRegion={{
-          latitude: origin.latitude,
-          longitude: origin.longitude,
+          ...(origin || ADDIS_ABABA),
           latitudeDelta: 0.05,
           longitudeDelta: 0.05,
         }}
@@ -153,11 +159,7 @@ export default function HomeScreen() {
           <Button
             title="Available Deliveries"
             onPress={() => {
-              console.log("Passing Origin:", origin); // Log the origin for verification
-              router.push({
-                pathname: '/AvailableDeliveriesScreen',
-                params: { origin }, // Pass the rider's location
-              });
+              router.push('/AvailableDeliveriesScreen');
             }}
             color="#FF6C22" // Orange color
           />

@@ -2,16 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, Image, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { styled } from 'nativewind';
 import CustomButton from '../../components/CustomeButton';
 import api, { endpoints, imageUrl } from '../../config/api';
 
-// Styled components using nativewind
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledPressable = styled(Pressable);
-const StyledImage = styled(Image);
 
 const ReviewScreen = () => {
   const { itemId, itemName, itemImage, restaurant_id } = useLocalSearchParams(); // itemId, itemName, and image passed via navigation
@@ -55,20 +48,20 @@ const ReviewScreen = () => {
   };
 
   return (
-    <StyledView className="flex-1 p-4">
+    <View className="flex-1 p-4">
       
       {/* Item Image and Name */}
-      <StyledView className="flex-row items-center mb-10">
-        <StyledImage
+      <View className="flex-row items-center mb-10">
+        <Image
           source={{ uri: imageUrl(itemImage) }}
           className="w-16 h-16 rounded-lg mr-4"
         />
-        <StyledText className="text-lg font-bold">{itemName}</StyledText>
-      </StyledView>
+        <Text className="text-lg font-bold">{itemName}</Text>
+      </View>
 
       {/* Star Rating */}
-      <StyledText className="text-lg font-semibold mb-2">Star Rating</StyledText>
-      <StyledView className="flex-row mb-4">
+      <Text className="text-lg font-semibold mb-2">Star Rating</Text>
+      <View className="flex-row mb-4">
         {[1, 2, 3, 4, 5].map((star) => (
           <Ionicons
             key={star}
@@ -78,11 +71,11 @@ const ReviewScreen = () => {
             onPress={() => handleRating(star)}
           />
         ))}
-      </StyledView>
+      </View>
 
       {/* Feedback Section */}
-      <StyledText className="text-lg font-semibold mb-2">Feedback</StyledText>
-      <StyledTextInput
+      <Text className="text-lg font-semibold mb-2">Feedback</Text>
+      <TextInput
         multiline
         value={feedback}
         onChangeText={setFeedback}
@@ -92,14 +85,14 @@ const ReviewScreen = () => {
       />
 
       {/* Submit Button */}
-      <StyledView className="flex-1 justify-center items-center mt-40">
+      <View className="flex-1 justify-center items-center mt-40">
         <CustomButton
           title="Submit Review"
           handlePress={submitReview}  // Trigger the API call when submitting the review
           containerStyle="w-[90%] mt-7"
         />
-      </StyledView>
-    </StyledView>
+      </View>
+    </View>
   );
 };
 

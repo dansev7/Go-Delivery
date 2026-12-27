@@ -2,16 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { styled } from 'nativewind';
-import { useNavigation } from '@react-navigation/native';
 import axios from 'axios'; // Make sure to install axios
 import * as SecureStore from 'expo-secure-store';
-
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledTouchableOpacity = styled(TouchableOpacity);
+import { useRouter } from 'expo-router';
 
 export default function ChangePasswordScreen() {
   const [oldPassword, setOldPassword] = useState('');
@@ -22,9 +15,8 @@ export default function ChangePasswordScreen() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const navigation = useNavigation();
+  const router = useRouter();
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-
 
   const handleChangePassword = async () => {
     if (newPassword !== confirmPassword) {
@@ -44,28 +36,28 @@ export default function ChangePasswordScreen() {
       });
 
       Alert.alert("Success", response.data.message);
-      navigation.goBack(); // Navigate back after successful change
+      router.back(); // Navigate back after successful change
     } catch (error) {
       Alert.alert("Error", error.response?.data?.message || "Failed to change password.");
     }
   };
 
   return (
-    <StyledView className="flex-1 bg-white p-4">
+    <View className="flex-1 bg-white p-4">
       {/* Back Arrow */}
-      <StyledTouchableOpacity onPress={() => navigation.goBack()} className="mt-8 mb-10">
+      <TouchableOpacity onPress={() => router.back()} className="mt-8 mb-10">
         <FontAwesome6 name="arrow-left-long" size={24} color="black" />
-      </StyledTouchableOpacity>
+      </TouchableOpacity>
 
       {/* Title and Description */}
-      <StyledText className="text-2xl font-psemibold mb-2">Change Password</StyledText>
-      <StyledText className="text-gray-600 font-pmedium mb-8">
+      <Text className="text-2xl font-psemibold mb-2">Change Password</Text>
+      <Text className="text-gray-600 font-pmedium mb-8">
         First, enter your previous password and then create a strong one for your account.
-      </StyledText>
+      </Text>
 
       {/* Text Fields with Eye Icon */}
       <View className="border border-gray-200 w-full h-14 px-4 bg-white-100 rounded-lg focus:border-secondary items-center flex-row mb-8">
-        <StyledTextInput
+        <TextInput
           placeholder="Previous Password"
           secureTextEntry={!showOldPassword}
           className="flex-1 text-black font-pmedium"
@@ -78,7 +70,7 @@ export default function ChangePasswordScreen() {
       </View>
 
       <View className="border border-gray-200 w-full h-14 px-4 bg-white-100 rounded-lg focus:border-secondary items-center flex-row mb-8">
-        <StyledTextInput
+        <TextInput
           placeholder="New Password"
           secureTextEntry={!showNewPassword}
           className="flex-1 text-black font-pmedium"
@@ -91,7 +83,7 @@ export default function ChangePasswordScreen() {
       </View>
 
       <View className="border border-gray-200 w-full h-14 px-4 bg-white-100 rounded-lg focus:border-secondary items-center flex-row mb-8">
-        <StyledTextInput
+        <TextInput
           placeholder="Confirm Password"
           secureTextEntry={!showConfirmPassword}
           className="flex-1 text-black font-pmedium"
@@ -104,12 +96,12 @@ export default function ChangePasswordScreen() {
       </View>
 
       {/* Change Password Button */}
-      <StyledTouchableOpacity
+      <TouchableOpacity
         onPress={handleChangePassword}
         className="bg-orange-500 p-4 mt-10 rounded-full items-center"
       >
-        <StyledText className="text-white font-bold text-xl">Change Password</StyledText>
-      </StyledTouchableOpacity>
-    </StyledView>
+        <Text className="text-white font-bold text-xl">Change Password</Text>
+      </TouchableOpacity>
+    </View>
   );
 }

@@ -1,17 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, FlatList, TextInput, Image, Pressable, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { styled } from 'nativewind';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { imageUrl } from '../../config/api';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledPressable = styled(Pressable);
-const StyledTextInput = styled(TextInput);
 
 export default function CheckoutScreen() {
   const { cartItems: rawCartItems, totalAmount } = useLocalSearchParams();
@@ -107,12 +101,12 @@ export default function CheckoutScreen() {
   };
 
   const renderItem = ({ item }) => (
-    <StyledView className="flex-row items-center border-b border-gray-200 rounded-lg p-3">
+    <View className="flex-row items-center border-b border-gray-200 rounded-lg p-3">
       <Image source={{ uri: imageUrl(item.image) }} className="w-24 h-24 rounded-lg mr-3" />
-      <StyledText className="text-lg font-bold flex-1">{item.name}</StyledText>
-      <StyledText className="text-lg text-gray-600">x{item.quantity}</StyledText>
-      <StyledText className="text-lg font-bold ml-4">{item.price * item.quantity} Br</StyledText>
-    </StyledView>
+      <Text className="text-lg font-bold flex-1">{item.name}</Text>
+      <Text className="text-lg text-gray-600">x{item.quantity}</Text>
+      <Text className="text-lg font-bold ml-4">{item.price * item.quantity} Br</Text>
+    </View>
   );
 
   const handleWebViewNavigationStateChange = ({ url }) => {
@@ -136,48 +130,48 @@ export default function CheckoutScreen() {
   }
 
   return (
-    <StyledView className="flex-1 bg-white p-4">
-      <StyledPressable onPress={() => router.back()} className="mb-4 mt-4">
+    <View className="flex-1 bg-white p-4">
+      <Pressable onPress={() => router.back()} className="mb-4 mt-4">
         <MaterialIcons name="arrow-back" size={30} color="black" />
-      </StyledPressable>
+      </Pressable>
 
-      <StyledText className="text-2xl font-bold mb-4">Order Summary</StyledText>
+      <Text className="text-2xl font-bold mb-4">Order Summary</Text>
 
-      <StyledView className="flex-1 h-80">
+      <View className="flex-1 h-80">
         <FlatList
           data={cartItems}
           keyExtractor={(item) => String(item.menu_item_id ?? item.id)}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
         />
-      </StyledView>
+      </View>
 
-      <StyledView className="flex-1 justify-around">
-        <StyledView className="bg-white p-4 rounded-lg" style={{ boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
-          <StyledText className="text-lg font-bold mb-2">Delivery Address</StyledText>
-          <StyledTextInput
+      <View className="flex-1 justify-around">
+        <View className="bg-white p-4 rounded-lg" style={{ boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
+          <Text className="text-lg font-bold mb-2">Delivery Address</Text>
+          <TextInput
             className="border border-gray-300 rounded p-2 mb-4"
             placeholder="Enter delivery address"
             value={deliveryAddress}
             onChangeText={setDeliveryAddress}
             editable={!orderId} // The order already has this address
           />
-          <StyledView className="flex-row justify-between items-center">
-            <StyledText className="text-lg font-bold">Total:</StyledText>
-            <StyledText className="text-lg font-bold">{totalAmount} Br</StyledText>
-          </StyledView>
-        </StyledView>
-      </StyledView>
+          <View className="flex-row justify-between items-center">
+            <Text className="text-lg font-bold">Total:</Text>
+            <Text className="text-lg font-bold">{totalAmount} Br</Text>
+          </View>
+        </View>
+      </View>
 
-      <StyledView className="absolute bottom-0 left-0 right-0 p-4">
-        <StyledPressable
+      <View className="absolute bottom-0 left-0 right-0 p-4">
+        <Pressable
           className={`p-4 rounded-full flex flex-row justify-center items-center ${totalAmount > 0 ? 'bg-orange-500' : 'bg-gray-300'}`}
           disabled={totalAmount === 0 || isSubmitting}
           onPress={handlePlaceOrder}
         >
-          <StyledText className="text-white font-bold text-xl">Place Order</StyledText>
-        </StyledPressable>
-      </StyledView>
-    </StyledView>
+          <Text className="text-white font-bold text-xl">Place Order</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }

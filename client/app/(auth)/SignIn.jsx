@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, Alert } from 'react-native';
 import { useRouter, Link } from 'expo-router';
-import { styled } from 'nativewind';
 import * as SecureStore from 'expo-secure-store'; // Import SecureStore
 import CustomButton from '../../components/CustomeButton';
 import FormField from '../../components/FormField';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
 
 export default function SignIn() {
   const [form, setForm] = useState({
@@ -60,10 +56,10 @@ export default function SignIn() {
   };
 
   return (
-    <StyledView className="flex-1 justify-center p-4 bg-white">
-      <StyledText className="text-2xl font-bold mb-8 text-center">
-        Log in to <StyledText className="text-secondary-200">GO Delivery</StyledText>
-      </StyledText>
+    <View className="flex-1 justify-center p-4 bg-white">
+      <Text className="text-2xl font-bold mb-8 text-center">
+        Log in to <Text className="text-secondary-200">GO Delivery</Text>
+      </Text>
 
       <FormField
         title="email"
@@ -91,10 +87,10 @@ export default function SignIn() {
         <Text className="text-lg text-gray-100">
           Don't have an account?
         </Text>
-        <Link href="/SignUp" className="text-lg text-secondary">
-          Sign Up
+        <Link href="/SignUp" asChild>
+          <Text className="text-lg text-secondary">Sign Up</Text>
         </Link>
       </View>
-    </StyledView>
+    </View>
   );
 }

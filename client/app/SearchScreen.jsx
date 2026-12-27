@@ -1,16 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { View, TextInput, FlatList, Text, Image, Pressable, ActivityIndicator } from 'react-native';
-import { styled } from 'nativewind';
-import Icon from 'react-native-vector-icons/FontAwesome';
+import Icon from '@expo/vector-icons/FontAwesome';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
 import { imageUrl } from '../config/api';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledPressable = styled(Pressable);
 
 export default function SearchScreen() {
   const [query, setQuery] = useState('');
@@ -75,33 +69,33 @@ export default function SearchScreen() {
   };
 
   return (
-    <StyledView className="flex-1 p-4 mt-4">
+    <View className="flex-1 p-4 mt-4">
       {/* Search Input */}
-      <StyledView className="flex-row items-center mb-4 border border-gray-300 rounded-full p-3">
+      <View className="flex-row items-center mb-4 border border-gray-300 rounded-full p-3">
         <Icon name="search" size={20} color="gray" />
-        <StyledTextInput
+        <TextInput
           className="flex-1 ml-2 p-0"
           placeholder="Search for food..."
           value={query}
           onChangeText={(text) => handleSearch(text)} // Call handleSearch on every input change
         />
-      </StyledView>
+      </View>
 
       {/* Search Results */}
       {isLoading ? (
-        <StyledView className="flex-1 justify-center items-center">
+        <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="#ff6347" />
-        </StyledView>
+        </View>
       ) : error ? (
-        <StyledView className="flex-1 justify-center items-center">
-          <StyledText>{error}</StyledText>
-        </StyledView>
+        <View className="flex-1 justify-center items-center">
+          <Text>{error}</Text>
+        </View>
       ) : (
         <FlatList
           data={searchResults} // Use filtered results
           keyExtractor={(item) => item.restaurant_id.toString()}
           renderItem={({ item }) => (
-            <StyledPressable
+            <Pressable
               className="mb-4 flex-row items-center border-b border-gray-300 rounded-lg"
               onPress={() => handlePressRestaurant(item)}
             >
@@ -109,16 +103,16 @@ export default function SearchScreen() {
                 source={{ uri: imageUrl(item.logo) }}
                 className="w-28 h-28 rounded-lg mr-3"
               />
-              <StyledView>
-                <StyledText className="text-lg">{item.name}</StyledText>
-                <StyledText className="text-sm text-gray-600">
+              <View>
+                <Text className="text-lg">{item.name}</Text>
+                <Text className="text-sm text-gray-600">
                   Avg {item.average_delivery_time} delivery time
-                </StyledText>
-              </StyledView>
-            </StyledPressable>
+                </Text>
+              </View>
+            </Pressable>
           )}
         />
       )}
-    </StyledView>
+    </View>
   );
 }

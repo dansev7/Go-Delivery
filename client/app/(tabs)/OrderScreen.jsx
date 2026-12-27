@@ -3,14 +3,8 @@ import { View, Text, ScrollView, Image, Pressable, ActivityIndicator, RefreshCon
 import { useRouter } from 'expo-router';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { styled } from 'nativewind';
 import { imageUrl } from '../../config/api';
 
-// Styled components using nativewind
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledImage = styled(Image);
-const StyledPressable = styled(Pressable);
 
 const OrderScreen = () => {
   const [orders, setOrders] = useState([]);
@@ -68,18 +62,18 @@ const OrderScreen = () => {
 
   if (loading) {
     return (
-      <StyledView className="flex-1 justify-center items-center">
+      <View className="flex-1 justify-center items-center">
         <ActivityIndicator size="large" color="#ff6347" />
-      </StyledView>
+      </View>
     );
   }
 
   return (
-    <StyledView className="flex-1">
+    <View className="flex-1">
       {/* Fixed header */}
-      <StyledView className="bg-white p-4" style={{ boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
-        <StyledText className="text-center text-lg font-semibold mt-4">My Orders</StyledText>
-      </StyledView>
+      <View className="bg-white p-4" style={{ boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
+        <Text className="text-center text-lg font-semibold mt-4">My Orders</Text>
+      </View>
 
       {/* Scrollable content with pull-to-refresh */}
       <ScrollView
@@ -89,19 +83,19 @@ const OrderScreen = () => {
         }
       >
         {orders.map((order) => (
-          <StyledPressable
+          <Pressable
             key={order.order_id}
             onPress={() => handlePressOrder(order)}
             className="mb-4 flex-row items-center border-b border-gray-300"
           >
-            <StyledImage
+            <Image
               source={{ uri: imageUrl(order.restaurant_image) }}
               className="w-14 h-14 rounded-lg mr-3"
             />
-            <StyledView className="flex-1 justify-between flex-row">
-              <StyledView>
-                <StyledText className="text-md mb-4">{order.restaurant_name}</StyledText>
-                <StyledText className="text-gray-400 text-sm">
+            <View className="flex-1 justify-between flex-row">
+              <View>
+                <Text className="text-md mb-4">{order.restaurant_name}</Text>
+                <Text className="text-gray-400 text-sm">
                   {new Date(order.created_at).toLocaleDateString('en-GB', {
                     day: '2-digit',
                     month: 'short',
@@ -111,15 +105,15 @@ const OrderScreen = () => {
                     hour: '2-digit',
                     minute: '2-digit',
                   })}
-                </StyledText>
-              </StyledView>
+                </Text>
+              </View>
 
-              <StyledText className="text-xs text-right mt-4">{order.total_quantity} Item</StyledText>
-            </StyledView>
-          </StyledPressable>
+              <Text className="text-xs text-right mt-4">{order.total_quantity} Item</Text>
+            </View>
+          </Pressable>
         ))}
       </ScrollView>
-    </StyledView>
+    </View>
   );
 };
 

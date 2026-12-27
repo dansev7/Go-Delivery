@@ -2,13 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View, Text, TextInput, TouchableOpacity } from 'react-native';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { styled } from 'nativewind';
 import { useRouter } from 'expo-router';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTextInput = styled(TextInput);
-const StyledTouchableOpacity = styled(TouchableOpacity);
 
 const FIELDS = [
   { name: 'name', label: 'Full Name', placeholder: 'Enter your full name' },
@@ -60,25 +54,25 @@ export default function EditProfile() {
     <ScrollView className="flex-1 bg-white p-4" keyboardShouldPersistTaps="handled">
 
       {FIELDS.map(({ name, label, ...props }) => (
-        <StyledView key={name} className="mb-4">
-          <StyledText className="text-lg font-semibold mb-2">{label}</StyledText>
-          <StyledTextInput
+        <View key={name} className="mb-4">
+          <Text className="text-lg font-semibold mb-2">{label}</Text>
+          <TextInput
             className="border border-gray-300 rounded-lg px-4 py-2"
             value={profile?.[name] || ''}
             onChangeText={(value) => setProfile({ ...profile, [name]: value })}
             editable={Boolean(profile)}
             {...props}
           />
-        </StyledView>
+        </View>
       ))}
 
-      <StyledTouchableOpacity
+      <TouchableOpacity
         className={`bg-orange-500 rounded-full py-3 mt-4 items-center ${isSaving ? 'opacity-50' : ''}`}
         onPress={handleSave}
         disabled={!profile || isSaving}
       >
-        <StyledText className="text-white text-lg font-semibold">Save</StyledText>
-      </StyledTouchableOpacity>
+        <Text className="text-white text-lg font-semibold">Save</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }

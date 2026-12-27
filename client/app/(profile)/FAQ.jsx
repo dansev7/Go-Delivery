@@ -1,16 +1,11 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, Pressable, Animated, LayoutAnimation, Platform, UIManager } from 'react-native';
-import { styled } from 'nativewind';
 import { FontAwesome } from '@expo/vector-icons';
 
 // Enable LayoutAnimation for Android
 // if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
 //   UIManager.setLayoutAnimationEnabledExperimental(true);
 // }
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledPressable = styled(Pressable);
 
 const FAQItem = ({ question, answer }) => {
   const [expanded, setExpanded] = useState(false);
@@ -33,22 +28,22 @@ const FAQItem = ({ question, answer }) => {
   });
 
   return (
-    <StyledView className="mb-4">
-      <StyledPressable
+    <View className="mb-4">
+      <Pressable
         onPress={toggleFAQ}
         className="flex-row justify-between items-center p-4 bg-gray-200 rounded-lg"
       >
-        <StyledText className="text-lg font-semibold">{question}</StyledText>
+        <Text className="text-lg font-semibold">{question}</Text>
         <Animated.View style={{ transform: [{ rotate: arrowRotation }] }}>
           <FontAwesome name="chevron-right" size={18} color="#333" />
         </Animated.View>
-      </StyledPressable>
+      </Pressable>
       {expanded && (
         <Animated.View className="mt-2 px-4">
-          <StyledText className="text-base text-gray-700">{answer}</StyledText>
+          <Text className="text-base text-gray-700">{answer}</Text>
         </Animated.View>
       )}
-    </StyledView>
+    </View>
   );
 };
 
@@ -73,10 +68,10 @@ export default function FAQ() {
   ];
 
   return (
-    <StyledView className="flex-1 p-5 bg-white">
+    <View className="flex-1 p-5 bg-white">
       {faqs.map((faq, index) => (
         <FAQItem key={index} question={faq.question} answer={faq.answer} />
       ))}
-    </StyledView>
+    </View>
   );
 }

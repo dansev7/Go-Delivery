@@ -1,14 +1,9 @@
 import {React} from 'react';
 import { View, Text, TouchableOpacity, Alert } from 'react-native';
-import { styled } from 'nativewind';
-import { useNavigation } from '@react-navigation/native';
-
-const StyledView = styled(View);
-const StyledText = styled(Text);
-const StyledTouchableOpacity = styled(TouchableOpacity);
+import { useRouter } from 'expo-router';
 
 export default function Logout() {
-  const navigation = useNavigation();
+  const router = useRouter();
 
   const handleLogout = () => {
     Alert.alert(
@@ -21,7 +16,7 @@ export default function Logout() {
         },
         {
           text: "Yes",
-          onPress: () => navigation.navigate("(auth)"), // Directs to the (auth) tabs
+          onPress: () => router.replace('/SignIn'), // Directs to the (auth) tabs
         },
       ],
       { cancelable: true }
@@ -29,13 +24,13 @@ export default function Logout() {
   };
 
   return (
-    <StyledView className="flex-1 justify-center items-center bg-white p-4">
-      <StyledTouchableOpacity
+    <View className="flex-1 justify-center items-center bg-white p-4">
+      <TouchableOpacity
         onPress={handleLogout}
         className="bg-red-600 p-4 rounded-md items-center"
       >
-        <StyledText className="text-white font-bold text-lg">Logout</StyledText>
-      </StyledTouchableOpacity>
-    </StyledView>
+        <Text className="text-white font-bold text-lg">Logout</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
