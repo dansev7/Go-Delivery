@@ -51,6 +51,7 @@ const addReview = async (req, res) => {
     );
     res.status(201).json(review);
   } catch (error) {
+    console.error('addReview:', error.message);
     res.status(500).json({ message: 'Error adding review', error });
   }
 };
@@ -63,6 +64,7 @@ const getReviews = async (req, res) => {
     const reviews = await ratingsAndReviewsQueries.getReviews(menu_item_id, rider_id, restaurant_id);
     res.status(200).json(reviews);
   } catch (error) {
+    console.error('getReviews:', error.message);
     res.status(500).json({ message: 'Error fetching reviews', error });
   }
 };
@@ -77,6 +79,7 @@ const updateReview = async (req, res) => {
     if (!updatedReview) return res.status(404).json({ message: 'Review not found' });
     res.status(200).json(updatedReview);
   } catch (error) {
+    console.error('updateReview:', error.message);
     res.status(500).json({ message: 'Error updating review', error });
   }
 };
@@ -90,6 +93,7 @@ const deleteReview = async (req, res) => {
     if (!deleted) return res.status(404).json({ message: 'Review not found' });
     res.status(204).json({ message: 'Review deleted' });
   } catch (error) {
+    console.error('deleteReview:', error.message);
     res.status(500).json({ message: 'Error deleting review', error });
   }
 };
@@ -100,6 +104,7 @@ const getRestaurantRating = async (req, res) => {
     const ratingData = await ratingsAndReviewsQueries.getAggregateRestaurantRating(restaurant_id);
     res.status(200).json(ratingData);
   } catch (error) {
+    console.error('getRestaurantRating:', error.message);
     res.status(500).json({ message: 'Error fetching restaurant rating', error });
   }
 };
@@ -111,6 +116,7 @@ const getMenuItemRating = async (req, res) => {
     const ratingData = await ratingsAndReviewsQueries.getAggregateMenuItemRating(menu_item_id);
     res.status(200).json(ratingData);
   } catch (error) {
+    console.error('getMenuItemRating:', error.message);
     res.status(500).json({ message: 'Error fetching menu item rating', error });
   }
 };
@@ -122,6 +128,7 @@ const getRiderRating = async (req, res) => {
     const ratingData = await ratingsAndReviewsQueries.getAggregateRiderRating(rider_id);
     res.status(200).json(ratingData);
   } catch (error) {
+    console.error('getRiderRating:', error.message);
     res.status(500).json({ message: 'Error fetching rider rating', error });
   }
 };

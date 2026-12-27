@@ -14,6 +14,7 @@ const getOrderItemsWithImage = async (req, res) => {
     const orderItems = await orderItemQueries.getOrderItemsWithImage(orderId);
     res.status(200).json(orderItems);
   } catch (error) {
+    console.error('getOrderItemsWithImage:', error.message);
     res.status(500).json({ message: 'Error fetching order items', error });
   }
 };
@@ -24,6 +25,7 @@ const getOrderItemsForCustomer = async (req, res) => {
         const orderItems = await orderItemQueries.getOrderItemsForCustomer(customerId);
         res.status(200).json(orderItems);
   } catch (error) {
+    console.error('getOrderItemsForCustomer:', error.message);
     res.status(500).json({message : 'Error fetching customers order items : ', error});
   }
 }
@@ -36,6 +38,7 @@ const getAllOrderItemsForCustomer = async (req, res) => {
     const orderItems = await orderItemQueries.getOrderItemsForCustomer(customerId);
     res.status(200).json(orderItems);
   } catch (error) {
+    console.error('getAllOrderItemsForCustomer:', error.message);
     res.status(500).json({ message: 'Error fetching customer order items', error });
   }
 };
@@ -51,6 +54,7 @@ const getOrderItemsForRestaurant = async (req, res) => {
     const orderItems = await orderItemQueries.getOrderItemsForRestaurant(restaurantId);
     res.status(200).json(orderItems);
   } catch (error) {
+    console.error('getOrderItemsForRestaurant:', error.message);
     res.status(500).json({ message: 'Error fetching restaurant order items', error });
   }
 };

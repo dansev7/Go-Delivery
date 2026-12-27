@@ -63,6 +63,7 @@ const getOrder = async (req, res) => {
     if (!(await canAccessOrder(req.user, order))) return forbidden(res);
     res.json(await orderQueries.getOrderDetails(order.order_id));
   } catch (error) {
+    console.error('getOrder:', error.message);
     res.status(500).json({ message: 'Error fetching order', error });
   }
 };
@@ -75,6 +76,7 @@ const getOrdersForRestaurant = async (req, res) => {
     const orders = await orderQueries.getOrdersByRestaurant(restaurantId);
     res.json(orders);
   } catch (error) {
+    console.error('getOrdersForRestaurant:', error.message);
     res.status(500).json({ error: 'Error fetching orders' });
   }
 };
@@ -85,6 +87,7 @@ const getAllOrders = async (req, res) => {
 
     res.json(orders);
   } catch (error) {
+    console.error('getAllOrders:', error.message);
     res.status(500).json({ message: 'Error fetching orders', error });
   }
 }
@@ -96,6 +99,7 @@ const getOrdersByManager = async (req, res) => {
     const orders = await orderQueries.getOrdersByManagerId(managerId);
     res.json(orders);
   } catch (error) {
+    console.error('getOrdersByManager:', error.message);
     res.status(500).json({ error: 'Error fetching orders' });
   }
 };
@@ -149,6 +153,7 @@ const deleteOrder = async (req, res) => {
     }
     res.json({ message: 'Order deleted' });
   } catch (error) {
+    console.error('deleteOrder:', error.message);
     res.status(500).json({ message: 'Error deleting order', error });
   }
 };
@@ -160,6 +165,7 @@ const listOrdersForCustomer = async (req, res) => {
     const orders = await orderQueries.listOrdersForCustomer(customerId);
     res.json(orders);
   } catch (error) {
+    console.error('listOrdersForCustomer:', error.message);
     res.status(500).json({ message: 'Error fetching orders', error });
   }
 };
@@ -171,6 +177,7 @@ const listOrdersForRider = async (req, res) => {
     const orders = await orderQueries.listOrdersForRider(riderId);
     res.json(orders);
   } catch (error) {
+    console.error('listOrdersForRider:', error.message);
     res.status(500).json({ message: 'Error fetching orders', error });
   }
 };
@@ -189,6 +196,7 @@ const updatePaymentStatus = async (req, res) => {
     }
     res.json(updatedOrder);
   } catch (error) {
+    console.error('updatePaymentStatus:', error.message);
     res.status(500).json({ message: 'Error updating payment status', error });
   }
 };

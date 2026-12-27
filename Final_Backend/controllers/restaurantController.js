@@ -24,6 +24,7 @@ const createRestaurant = async (req, res) => {
 
     res.status(201).json(newRestaurant);
   } catch (error) {
+    console.error('createRestaurant:', error.message);
     res.status(500).json({ message: 'Error creating restaurant', error });
   }
 };
@@ -37,6 +38,7 @@ const getRestaurant = async (req, res) => {
     }
     res.json(restaurant);
   } catch (error) {
+    console.error('getRestaurant:', error.message);
     res.status(500).json({ message: 'Error fetching restaurant', error });
   }
 };
@@ -61,6 +63,7 @@ const updateRestaurant = async (req, res) => {
     }
     res.json(updatedRestaurant);
   } catch (error) {
+    console.error('updateRestaurant:', error.message);
     res.status(500).json({ message: 'Error updating restaurant', error });
   }
 };
@@ -74,6 +77,7 @@ const deleteRestaurant = async (req, res) => {
     }
     res.json({ message: 'Restaurant deleted successfully' });
   } catch (error) {
+    console.error('deleteRestaurant:', error.message);
     res.status(500).json({ message: 'Error deleting restaurant', error });
   }
 };

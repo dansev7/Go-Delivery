@@ -43,6 +43,7 @@ const createMenuItem = async (req, res) => {
 
     res.status(201).json(newMenuItem);
   } catch (error) {
+    console.error('createMenuItem:', error.message);
     res.status(500).json({ message: 'Error creating menu item', error });
   }
 };
@@ -58,6 +59,7 @@ const getMenuItem = async (req, res) => {
     }
     res.json(menuItem);
   } catch (error) {
+    console.error('getMenuItem:', error.message);
     res.status(500).json({ message: 'Error fetching menu item', error });
   }
 };
@@ -89,6 +91,7 @@ const updateMenuItem = async (req, res) => {
     }
     res.json(updatedMenuItem);
   } catch (error) {
+    console.error('updateMenuItem:', error.message);
     res.status(500).json({ message: 'Error updating menu item', error });
   }
 };
@@ -117,6 +120,7 @@ const deleteMenuItem = async (req, res) => {
     const deletedMenuItem = await menuItemQueries.deleteMenuItem(menuItemId);
     res.json({ message: 'Menu item deleted successfully' });
   } catch (error) {
+    console.error('deleteMenuItem:', error.message);
     res.status(500).json({ message: 'Error deleting menu item', error });
   }
 };
@@ -138,6 +142,7 @@ const listMenuItemsByRestaurant = async (req, res) => {
     const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId);
     res.json(menuItems);
   } catch (error) {
+    console.error('listMenuItemsByRestaurant:', error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };
@@ -149,6 +154,7 @@ const listMenuItemsByRestaurantCustomer = async (req, res) => {
     const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId, { onlyAvailable: true });
     res.json(menuItems);
   } catch (error) {
+    console.error('listMenuItemsByRestaurantCustomer:', error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };

@@ -770,6 +770,7 @@ const updateUserPassword = async (req, res) => {
 
     res.status(200).json({ message: 'Password updated successfully' });
   } catch (error) {
+    console.error('updateUserPassword:', error.message);
     if (error instanceof ValidationError) return sendValidationError(res, error);
     res.status(500).json({ message: 'Error updating password' });
   }
