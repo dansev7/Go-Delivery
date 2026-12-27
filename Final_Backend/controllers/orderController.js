@@ -83,17 +83,6 @@ const getOrdersForRestaurant = async (req, res) => {
   }
 };
 
-const getAllOrders = async (req, res) => {
-  try {
-    const orders  = await orderQueries.listAllOrders();
-
-    res.json(orders);
-  } catch (error) {
-    console.error('getAllOrders:', error.message);
-    res.status(500).json({ message: 'Error fetching orders', error });
-  }
-}
-
 // Get orders by manager_id
 const getOrdersByManager = async (req, res) => {
   const { managerId } = req.params;
@@ -290,7 +279,6 @@ module.exports = {
   listOrdersForCustomer,
   listOrdersForRider,
   updatePaymentStatus,
-  getAllOrders,
   getRiderActiveOrders,
   updateOrderStatusRider,
   getCompletedOrders

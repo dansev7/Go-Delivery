@@ -77,7 +77,7 @@ test('nobody else can see or change a customer\'s order', async () => {
     assert.equal((await call('PUT', `/orders/${order_id}/status`, { as, body: { order_status: 'delivered' } })).status, 403, `${as} status`);
     assert.equal((await call('PUT', `/orders/${order_id}/payment-status`, { as, body: { payment_status: 'paid' } })).status, 403, `${as} payment`);
     assert.equal((await call('DELETE', `/orders/${order_id}`, { as })).status, 403, `${as} deletes`);
-    assert.equal((await call('GET', '/orders', { as })).status, 403, `${as} lists all`);
+    assert.equal((await call('GET', '/admin/orders', { as })).status, 403, `${as} lists all`);
   }
   assert.equal((await call('GET', `/order-items/customers/${users.customer.id}`, { as: 'other' })).status, 403);
   assert.equal((await call('GET', `/orders/restaurant/${restaurant.restaurant_id}`, { as: 'manager2' })).status, 403);

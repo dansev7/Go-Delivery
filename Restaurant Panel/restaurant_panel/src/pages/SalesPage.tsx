@@ -5,10 +5,9 @@ import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../mobile-shared/format';
 import { getOrders, getSales, type Order } from '../lib/data';
 import { useRestaurant } from '../lib/kitchen';
-import { stateOf, whenText } from '../lib/orders';
+import { dayName, stateOf, whenText } from '@shared/orders';
 import { OrderDialog } from './OrderDialog';
 
-const dayName = (date: string, long = false) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', weekday: long ? 'long' : undefined, timeZone: 'UTC' });
 const FILTERS = { all: () => true, delivered: (o: Order) => o.order_status === 'delivered', cancelled: (o: Order) => o.order_status === 'cancelled', unpaid: (o: Order) => ['pending', 'failed'].includes(o.payment_status) && o.order_status !== 'cancelled' };
 type Filter = keyof typeof FILTERS;
 

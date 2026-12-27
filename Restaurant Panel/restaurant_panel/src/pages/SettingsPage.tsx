@@ -5,11 +5,10 @@ import { ProfileCards } from '@shared/profile';
 import { useSession } from '@shared/session';
 import { Button, Card, Field, Head, Photo, PhotoButton, SunDisc, useToast } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { clockText, minutesOfDay, openingHours, partOfDay } from '../../../../mobile-shared/time';
+import { clockText, everyDay, fieldTime, minutesOfDay, openingHours, partOfDay } from '../../../../mobile-shared/time';
 import { getCategories, saveRestaurant } from '../lib/data';
 import { useKitchen } from '../lib/kitchen';
 
-const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 /** Reads "9.0108, 38.7613", which is what Google Maps copies */
 const readPosition = (text: string) => {
   const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text);
@@ -24,7 +23,7 @@ function RestaurantForm() {
   const hours = openingHours(restaurant?.opening_hours);
   const [form, setForm] = useState({
     name: restaurant?.name ?? '', category: restaurant?.category ?? '', phone_number: restaurant?.phone_number ?? '', location: restaurant?.location ?? '',
-    image: restaurant?.image ?? null, logo: restaurant?.logo ?? null, from: hours ? clock(hours.from) : '', to: hours ? clock(hours.to) : '',
+    image: restaurant?.image ?? null, logo: restaurant?.logo ?? null, from: hours ? fieldTime(hours.from) : '', to: hours ? fieldTime(hours.to) : '',
     minutes: restaurant?.average_delivery_time ?? 35, position: restaurant?.latitude != null ? `${restaurant.latitude}, ${restaurant.longitude}` : '',
   });
   const [problem, setProblem] = useState('');
@@ -48,7 +47,7 @@ function RestaurantForm() {
       await saveRestaurant(user.user_id, {
         name: form.name.trim(), category: form.category, phone_number: form.phone_number, location: form.location, image: form.image, logo: form.logo,
         average_delivery_time: form.minutes, latitude: position?.latitude ?? null, longitude: position?.longitude ?? null,
-        ...(form.from && { opening_hours: `Mon-Sun ${form.from}-${form.to}` }),
+        ...(form.from && { opening_hours: everyDay(form.from, form.to) }),
       }, !restaurant);
       await reload();
       toast(restaurant ? 'Your restaurant is saved' : 'Your restaurant is open for customers. Now add your menu.');

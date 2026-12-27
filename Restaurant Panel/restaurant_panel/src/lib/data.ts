@@ -1,17 +1,12 @@
 import { api, get } from '@shared/api';
+import type { Order as SharedOrder, OrderStatus } from '@shared/orders';
 
 export type Restaurant = {
   restaurant_id: number; name: string; location: string | null; phone_number: string | null; image: string | null; logo: string | null;
   opening_hours: unknown; average_delivery_time: number | null; category: string | null; rating: string | null; rating_count: number;
   latitude: number | null; longitude: number | null;
 };
-export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'on_the_way' | 'delivered' | 'cancelled';
-export type Order = {
-  order_id: number; order_status: OrderStatus; payment_status: 'pending' | 'paid' | 'failed' | 'refunded'; total_price: string; delivery_fee: string;
-  delivery_address: string; order_time: string; paid_at: string | null; promised_at: string | null; confirmed_at: string | null; picked_up_at: string | null; delivery_time: string | null;
-  item_count: number; item_summary: string | null; items: { name: string; quantity: number; price: string }[] | null;
-  customer_name: string; rider_name: string | null; rider_phone: string | null;
-};
+export type Order = SharedOrder & { item_count: number; item_summary: string | null };
 export type Dish = { menu_item_id: number; name: string; price: string; description: string | null; image: string | null; category: string | null; availability_status: boolean | null; sold: number };
 type Totals = { orders: number; revenue: string; cancelled: number; delivery_minutes: number | null };
 export type Sales = Totals & { before: Totals; days: { date: string; orders: number; revenue: string }[]; dishes: { name: string; sold: number }[] };

@@ -8,6 +8,7 @@
 - Restaurant positions for the rider's map.
 - Rider earnings for each of the last 7 days.
 - Restaurant dashboard redesigned: orders on a time line from paid to promised, switch a dish to sold out, sales compared with the period before, ratings by dish, and settings with opening hours and map position. It also works on a phone.
+- Admin dashboard redesigned: figures against the period before, a list of orders that need attention (late, not accepted, no rider, refund to make) with who to call, searchable orders and accounts, riders and what they are delivering.
 - `web-shared/`: one theme, sign-in and set of components for both dashboards.
 - Customer app redesigned: every screen, with arrival times first, a day slider on the home page, live order tracking, and standard or Ethiopian clock.
 - Rider app redesigned: live map with restaurants and the road to them, duty switch, slide to deliver, a dark screen after sunset, earnings by day, and history with early or late.
@@ -16,7 +17,7 @@
 - `mobile-shared/`: one theme, API client and set of components for both mobile apps.
 
 ### Changed
-- The restaurant dashboard is TypeScript and React 19, without MUI, Tailwind or Chart.js. Amounts are in birr, not dollars.
+- Both dashboards are TypeScript and React 19, without MUI, Tailwind or Chart.js. Amounts are in birr, not dollars.
 - Changing a restaurant leaves everything that was not sent as it is.
 - Both mobile apps are TypeScript and no longer use NativeWind.
 - Each app accepts only its own kind of account.

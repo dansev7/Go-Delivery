@@ -10,8 +10,8 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | 4 | Customer app redesign | built, needs a check on a phone | Every screen below works with real data, old screens removed |
 | 5 | Rider app redesign | built, needs a check on a phone | Same |
 | 6 | Restaurant dashboard redesign | done | Same, React 19, no MUI |
-| 7 | Admin dashboard redesign | **now** | Same |
-| 8 | Live updates and notifications | later | An order change reaches the other apps without reloading |
+| 7 | Admin dashboard redesign | done | Same |
+| 8 | Live updates and notifications | **now** | An order change reaches the other apps without reloading |
 | 9 | Security and performance pass | later | Lists are paged, load tested, Express 5, newer Node LTS |
 | 10 | Release readiness | later | Real payment tested, licensed photos, backups, deployment guide |
 

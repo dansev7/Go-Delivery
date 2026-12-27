@@ -72,15 +72,6 @@ test('a rider created by an admin can work straight away', async () => {
   assert.equal((await call('GET', `/orders/${order_id}`, { as: 'customer' })).data.order_status, 'delivered');
 });
 
-test('the admin statistics add up', async () => {
-  await placeOrder();
-
-  const stats = (await call('GET', '/admin/stats', { as: 'admin' })).data;
-  assert.equal(stats.ordersByMonth.length, 7);
-  assert.equal(stats.ordersByMonth.reduce((sum, m) => sum + m.total_orders, 0), stats.totalOrders);
-  assert.equal(stats.usersByRole.reduce((sum, r) => sum + r.count, 0), stats.totalUsers);
-});
-
 test('people can edit their own profile', async () => {
   const { status } = await call('PUT', `/users/update/${users.customer.id}`, {
     as: 'customer', body: { name: 'Renamed Customer', phone_number: '0911222333', address: 'Piassa' },

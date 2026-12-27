@@ -53,6 +53,11 @@ export const openingHours = (value: unknown): { from: number; to: number } | nul
   return { from, to };
 };
 
+/** 09:00 for a time field */
+export const fieldTime = (minutes: number) => `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
+/** What `openingHours` reads, from two time fields */
+export const everyDay = (from: string, to: string) => `Mon-Sun ${from}-${to}`;
+
 /** Unknown hours count as open: better to show a restaurant than to hide it */
 export const isOpenAt = (value: unknown, minutes: number) => {
   const hours = openingHours(value);

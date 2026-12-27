@@ -70,12 +70,6 @@ const assignRiderToOrder = async (orderId, riderId) => {
   return result.rows[0];
 };
 
-// Query to list all restaurants for admins
-const listAllOrders = async () => {
-  const result = await query('SELECT * FROM Orders ORDER BY order_id DESC');
-  return result.rows;
-};
-
 // Get an order by ID
 const getOrderById = async (orderId) => {
   const result = await query('SELECT * FROM Orders WHERE order_id = $1', [orderId]);
@@ -135,19 +129,6 @@ const listOrdersForCustomer = async (customerId) => {
 // List all orders for a rider
 const listOrdersForRider = async (riderId) => {
   const result = await query('SELECT * FROM Orders WHERE rider_id = $1', [riderId]);
-  return result.rows;
-};
-
-// Fetch all orders
-const getAllOrders = async () => {
-  const sql = `
-    SELECT 
-      orders.*,
-      riders.rider_id
-    FROM orders
-    LEFT JOIN riders ON orders.rider_id = riders.rider_id
-  `; // Left join to include rider info if assigned
-  const result = await query(sql);
   return result.rows;
 };
 
@@ -248,11 +229,9 @@ module.exports = {
   updatePaymentStatus,
   listOrdersForCustomer,
   listOrdersForRider,
-  getAllOrders,
   getOrdersByRestaurant,
   deleteOrder,
   getOrdersByManagerId,
-  listAllOrders,
   getRiderActiveOrdersQuery,
   updateOrderStatusQuery,
   getCompletedOrdersQuery

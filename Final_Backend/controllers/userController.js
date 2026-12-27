@@ -317,7 +317,9 @@ const getUserProfile = async (req, res) => {
 // Get all users (enhanced for multi-tenant)
 const getAllUsers = async (req, res) => {
   try {
-    const { page = 1, limit = 20, role, status, tenant_id } = req.query;
+    const { role, status, tenant_id, search } = req.query;
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(500, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
     
     // Build query based on user permissions
@@ -356,6 +358,12 @@ const getAllUsers = async (req, res) => {
       paramCount++;
     }
     
+    if (typeof search === 'string' && search.trim()) {
+      whereClause += ` AND STRPOS(LOWER(CONCAT_WS(' ', u.name, u.email, u.phone_number)), LOWER($${paramCount})) > 0`;
+      params.push(search.trim());
+      paramCount++;
+    }
+    
     if (tenant_id && req.user.is_platform_admin) {
       whereClause += ` AND u.user_id IN (
         SELECT ut.user_id FROM UserTenants ut 
@@ -368,7 +376,8 @@ const getAllUsers = async (req, res) => {
     const usersResult = await query(`
       SELECT 
         u.user_id, u.name, u.email, u.role, u.phone_number, 
-        u.status, u.last_login, u.created_at,
+        u.status, u.last_login, u.created_at, u.address, u.profile_picture,
+        (SELECT COUNT(*)::int FROM Orders o WHERE o.customer_id = u.user_id AND o.payment_status = 'paid') AS order_count,
         COUNT(ut.tenant_id) as tenant_count
       FROM Users u
       LEFT JOIN UserTenants ut ON u.user_id = ut.user_id AND ut.status = 'active'

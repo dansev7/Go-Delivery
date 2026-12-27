@@ -46,7 +46,6 @@ router.put('/:id/payment-status', authMiddleware, adminOnly(), numericParams('id
 // Assign rider to an order
 router.put('/:id/assign-rider', authMiddleware, riderOnly(), numericParams('id'), orderController.assignRider);
 
-router.get('/', authMiddleware, adminOnly(), orderController.getAllOrders);
 
 
 module.exports = router;

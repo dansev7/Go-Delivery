@@ -1,73 +1,27 @@
-const {query} = require('../config/db'); // Import your database connection
+const { STATES, listOrders, getOverview } = require('../queries/adminQueries');
 
-// Function to get total orders
-const getTotalOrders = async () => {
-  const result = await query('SELECT COUNT(*) AS count FROM Orders');
-  return parseInt(result.rows[0].count, 10);
-};
+const PERIODS = [1, 7, 30, 90];
 
-// Function to get total users
-const getTotalUsers = async () => {
-  const result = await query('SELECT COUNT(*) AS count FROM Users');
-  return parseInt(result.rows[0].count, 10);
-};
-
-// Function to get total restaurants
-const getTotalRestaurants = async () => {
-  const result = await query('SELECT COUNT(*) AS count FROM Restaurants');
-  return parseInt(result.rows[0].count, 10);
-};
-
-// Function to get total categories
-const getTotalCategories = async () => {
-  const result = await query('SELECT COUNT(*) AS count FROM Categories');
-  return parseInt(result.rows[0].count, 10);
-};
-
-// Controller function to handle the request
-// Orders per month for the last 7 months, months without orders included
-const getOrdersByMonth = async () => {
-  const result = await query(`
-    SELECT TO_CHAR(series.month, 'Mon YYYY') AS month, COUNT(o.order_id)::int AS total_orders
-    FROM GENERATE_SERIES(
-      DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '6 months', DATE_TRUNC('month', CURRENT_DATE), '1 month'
-    ) AS series(month)
-    LEFT JOIN Orders o ON DATE_TRUNC('month', o.order_time) = series.month
-    GROUP BY series.month
-    ORDER BY series.month
-  `);
-  return result.rows;
-};
-
-const getUsersByRole = async () => {
-  const result = await query(`
-    SELECT CASE role WHEN 'platform_admin' THEN 'admin' ELSE role END AS role, COUNT(*)::int AS count
-    FROM Users GROUP BY 1
-  `);
-  return result.rows;
-};
-
-const getStats = async (req, res) => {
+const overview = async (req, res) => {
   try {
-    const totalOrders = await getTotalOrders();
-    const totalUsers = await getTotalUsers();
-    const totalRestaurants = await getTotalRestaurants();
-    const totalCategories = await getTotalCategories();
-
-    res.json({
-      totalOrders,
-      totalUsers,
-      totalRestaurants,
-      totalCategories,
-      ordersByMonth: await getOrdersByMonth(),
-      usersByRole: await getUsersByRole(),
-    });
+    const days = Number(req.query.days ?? 7);
+    if (!PERIODS.includes(days)) return res.status(400).json({ message: `days must be one of ${PERIODS.join(', ')}` });
+    res.json(await getOverview(days));
   } catch (error) {
-    console.error('Error fetching statistics:', error);
-    res.status(500).json({ error: 'Failed to fetch statistics' });
+    console.error('admin overview:', error.message);
+    res.status(500).json({ message: 'Error fetching the overview' });
   }
 };
 
-module.exports = {
-  getStats,
+const orders = async (req, res) => {
+  try {
+    const { state = 'all', search = '' } = req.query;
+    if (!Object.hasOwn(STATES, state) || typeof search !== 'string') return res.status(400).json({ message: 'Unknown filter' });
+    res.json(await listOrders({ state, search: search.trim(), before: Number.parseInt(req.query.before, 10) || null }));
+  } catch (error) {
+    console.error('admin orders:', error.message);
+    res.status(500).json({ message: 'Error fetching orders' });
+  }
 };
+
+module.exports = { overview, orders };

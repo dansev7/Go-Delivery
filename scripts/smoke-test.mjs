@@ -48,10 +48,10 @@ if (failed) {
 const as = (role) => session[role].token;
 let restaurant, items, orderId;
 
-await check('admin: dashboard stats', async () => {
-  const res = await call('GET', `${API}/admin/stats`, { token: as('admin') });
-  expect(res.status === 200 && res.data.totalUsers > 0, res);
-  return JSON.stringify(res.data);
+await check('admin: overview', async () => {
+  const res = await call('GET', `${API}/admin/overview`, { token: as('admin') });
+  expect(res.status === 200 && res.data.days.length === 7, res);
+  return `${res.data.orders} orders, ${res.data.problems} need attention`;
 });
 await check('admin: user list', async () => {
   const res = await call('GET', `${API}/admin/users`, { token: as('admin') });
@@ -137,7 +137,7 @@ await check('customer: submits a review', async () => {
   expect(res.status === 201, res);
 });
 await check('security: protected route rejects a missing token', async () => {
-  const res = await call('GET', `${API}/orders`);
+  const res = await call('GET', `${API}/admin/orders`);
   expect(res.status === 401, res);
 });
 

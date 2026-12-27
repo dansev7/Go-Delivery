@@ -44,7 +44,7 @@ export const Switch = ({ label, on, words, onChange, disabled }: { label: string
 export function Photo({ image, alt = '', width, height, style, icon: I = Utensils }: { image?: string | null; alt?: string; width: number | string; height: number; style?: CSSProperties; icon?: Icon }) {
   const [broken, setBroken] = useState<string>();
   const src = imageUrl(image);
-  if (!src || broken === src) return <span className="photo empty" style={{ width, height, ...style }} aria-hidden><I size={Math.min(34, height / 2.4)} /></span>;
+  if (!src || broken === src) return <span className="photo blank" style={{ width, height, ...style }} aria-hidden><I size={Math.min(34, height / 2.4)} /></span>;
   return <img className="photo" src={src} alt={alt} loading="lazy" style={{ width, height, ...style }} onError={() => setBroken(src)} />;
 }
 export const Avatar = ({ name, image, size = 40 }: { name: string; image?: string | null; size?: number }) => {

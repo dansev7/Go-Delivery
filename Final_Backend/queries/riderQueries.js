@@ -58,7 +58,11 @@ const getAvailableRiders = async () => {
 // Get all riders with their user details
 const getAllRiders = async () => {
   const result = await query(`
-    SELECT r.*, u.name AS rider_name, u.phone_number AS rider_phone
+    SELECT r.*, u.name AS rider_name, u.phone_number AS rider_phone, u.email AS rider_email, u.profile_picture AS rider_picture,
+      (SELECT JSON_AGG(JSON_BUILD_OBJECT('order_id', o.order_id, 'address', o.delivery_address, 'promised_at', o.promised_at AT TIME ZONE CURRENT_SETTING('TimeZone')) ORDER BY o.order_id)
+         FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'on_the_way') AS delivering,
+      (SELECT COUNT(*)::int FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'delivered'
+         AND o.delivery_time >= CURRENT_DATE - 29) AS delivered
     FROM Riders r
     JOIN Users u ON r.rider_id = u.user_id
     ORDER BY r.rider_id

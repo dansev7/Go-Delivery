@@ -7,7 +7,7 @@ import { birr, plural } from '../../../../mobile-shared/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay, timeText } from '../../../../mobile-shared/time';
 import { getSales, setStatus, type Order } from '../lib/data';
 import { useKitchen, useRestaurant } from '../lib/kitchen';
-import { lengthText, number, span, stateOf } from '../lib/orders';
+import { lengthText, number, span, stateOf } from '@shared/orders';
 import { OrderDialog } from './OrderDialog';
 
 const MINUTE = 60000;
