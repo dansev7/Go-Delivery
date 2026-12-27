@@ -2,16 +2,17 @@ const express = require('express');
 const ratingsAndReviewsController = require('../controllers/reviewController');
 const { authMiddleware } = require('../middlewares/authMiddleware');
 
+const { numericParams } = require('../utils/access');
 const router = express.Router();
 
 // Add a review
 router.post('/', authMiddleware, ratingsAndReviewsController.addReview);
 
 // Update a review
-router.put('/:reviewId', authMiddleware, ratingsAndReviewsController.updateReview);
+router.put('/:reviewId', authMiddleware, numericParams('reviewId'), ratingsAndReviewsController.updateReview);
 
 // Delete a review
-router.delete('/:reviewId', authMiddleware, ratingsAndReviewsController.deleteReview);
+router.delete('/:reviewId', authMiddleware, numericParams('reviewId'), ratingsAndReviewsController.deleteReview);
 
 // Get aggregate rating for restaurant
 router.get('/restaurant/:restaurant_id/rating', authMiddleware, ratingsAndReviewsController.getRestaurantRating);

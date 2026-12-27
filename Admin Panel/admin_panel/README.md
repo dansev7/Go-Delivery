@@ -1,8 +1,11 @@
-# React + Vite
+# Admin dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and TypeScript, built with Vite. Start it from the repository root with `node scripts/dev.mjs admin` (http://localhost:5174); see [LOCAL_DEVELOPMENT.md](../../LOCAL_DEVELOPMENT.md).
 
-Currently, two official plugins are available:
+| Folder | What |
+|---|---|
+| `src/pages` | One file per page |
+| `src/lib` | API calls, and what counts as a problem with an order |
+| `../../web-shared` | Design and code shared with the restaurant dashboard |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+`npm run lint`, `npm run typecheck` and `npm run build` check it.

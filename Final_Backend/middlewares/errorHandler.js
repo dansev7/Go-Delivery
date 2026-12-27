@@ -74,6 +74,11 @@ const errorHandler = (err, req, res, next) => {
     details = 'Uploaded file exceeds maximum size limit';
   }
 
+  // Unexpected errors can contain internals such as SQL: keep them in the server log
+  if (statusCode >= 500 && process.env.NODE_ENV !== 'development') {
+    message = 'Internal Server Error';
+  }
+
   // Professional SaaS error response format
   const errorResponse = {
     success: false,

@@ -1,8 +1,7 @@
 const express = require('express');
 const cors = require('cors');
-const bodyParser = require('body-parser');
-const multer = require('multer');
-require('dotenv').config();
+const { jwtSecret } = require('./config/env');
+jwtSecret(); // refuse to start with a missing or leaked secret
 
 // Import routes
 const userRoutes = require('./routes/userRoutes');
@@ -17,25 +16,26 @@ const adminRoutes = require('./routes/adminRoutes');
 const chapaRoutes = require('./routes/chapaRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const earningRoutes = require('./routes/earningRoutes');
-const deliveryRoutes = require('./routes/deliveryRoutes');
 const branchRoutes = require('./routes/branchRoutes');
 
 // Import new SaaS routes
 const tenantRoutes = require('./routes/tenantRoutes');
 const billingRoutes = require('./routes/billingRoutes');
 
+const { UPLOAD_DIR } = require('./utils/images');
+
 // Import middleware
 const errorHandler = require('./middlewares/errorHandler');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
 
-// Configure Multer with limits
-const upload = multer({
-  limits: {
-    fileSize: parseInt(process.env.MAX_FILE_SIZE) || 50 * 1024 * 1024 // 50 MB limit
-  }
-});
-
 const app = express();
+app.disable('x-powered-by');
+// Set TRUST_PROXY=1 behind a hosting provider's proxy, so rate limits see the real client address
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+// Handlers reply with { message, error }: never send the internals of an Error to clients
+app.set('json replacer', function (key, value) {
+  return this[key] instanceof Error ? undefined : value;
+});
 
 // CORS configuration
 const allowedOrigins = process.env.ALLOWED_ORIGINS ? 
@@ -47,9 +47,9 @@ app.use(cors({
   credentials: true
 }));
 
-// Body parser middleware
-app.use(bodyParser.json({ limit: '20mb' }));
-app.use(bodyParser.urlencoded({ limit: '20mb', extended: true }));
+// Request bodies
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ limit: '20mb', extended: true }));
 
 // Global tenant context middleware (optional - adds tenant context if available)
 app.use('/api', (req, res, next) => {
@@ -62,13 +62,23 @@ app.use('/api', (req, res, next) => {
     '/api/billing/verify'
   ];
   
-  if (skipTenantRoutes.some(route => req.path.startsWith(route))) {
+  if (skipTenantRoutes.some(route => req.originalUrl.startsWith(route))) {
     return next();
   }
   
   // Apply tenant context for other routes
   tenantContext(req, res, next);
 });
+
+// Uploaded images. The name is a hash of the content, so a file never changes.
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  immutable: true,
+  maxAge: '1y',
+  setHeaders: (res) => res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  }),
+}));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -80,9 +90,11 @@ app.get('/health', (req, res) => {
   });
 });
   
-// SaaS Routes (New)
-app.use('/api/tenants', tenantRoutes);
-app.use('/api/billing', billingRoutes);
+// Multi-company accounts and their billing. No app uses this yet, so it is off by default.
+if (process.env.ENABLE_SAAS === 'true') {
+  app.use('/api/tenants', tenantRoutes);
+  app.use('/api/billing', billingRoutes);
+}
 
 // Legacy Routes (with tenant context)
 app.use('/api/users', userRoutes);
@@ -97,7 +109,6 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/chapa', chapaRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/earnings', earningRoutes);
-app.use('/api/deliveries', deliveryRoutes);
 app.use('/api/branches', branchRoutes);
 
 // Error handler middleware (should be last)

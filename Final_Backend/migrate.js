@@ -3,7 +3,7 @@
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
-require('dotenv').config();
+const dbConfig = require('./config/dbConfig');
 
 class MigrationRunner {
   constructor() {
@@ -209,6 +209,8 @@ async function main() {
         console.log('\n⏳ Adding tenant support to existing tables...\n');
         await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
         await runner.runMigration('004_default_tenant_on_insert.sql');
+        await runner.runMigration('005_order_payment_reference.sql');
+        await runner.runMigration('006_rider_records_and_placeholder_admin.sql');
         await runner.validateMigration();
         await runner.showStatus();
         console.log('\n🎉 Multi-Tenant SaaS setup complete!');
@@ -269,6 +271,8 @@ Migration Files:
   002_add_tenant_id_to_existing_tables.sql  - Add multi-tenancy to existing data
   003_rollback_tenant_migration.sql         - Rollback all changes
   004_default_tenant_on_insert.sql          - Fill in tenant_id when an INSERT omits it
+  005_order_payment_reference.sql           - Link orders to their Chapa payment
+  006_rider_records_and_placeholder_admin.sql - Rider records; suspend the placeholder admin
         `);
     }
     

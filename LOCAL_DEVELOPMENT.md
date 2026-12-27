@@ -14,10 +14,15 @@ Run every command below from the repository root. They work in PowerShell, macOS
 
 ## First-time setup
 
-You need Node.js 18 or newer (tested with 22), PostgreSQL 12 or newer (tested with 16), and Android Studio if you want an emulator.
+You need Node.js 22.13 or newer, PostgreSQL 12 or newer (tested with 16), and Android Studio if you want an emulator.
 
 1. Make sure PostgreSQL is running (see below).
-2. Set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. If it contains `#`, put it in double quotes. Don't commit that change: `git update-index --skip-worktree Final_Backend/.env` makes Git ignore it.
+2. Create your settings file, then set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. If it contains `#`, put it in double quotes. Git ignores this file, so your passwords stay on your computer.
+
+```bash
+cp Final_Backend/.env.example Final_Backend/.env
+```
+
 3. Install everything, prepare the database and create the test accounts:
 
 ```bash
@@ -25,6 +30,14 @@ node scripts/setup.mjs
 ```
 
 It is safe to run again: existing data is kept.
+
+### Accounts
+
+Anyone can sign up as a customer in the app. Restaurant managers and riders are created by an admin, in the admin dashboard under *User Management*. To create your own admin:
+
+```bash
+npm --prefix Final_Backend run create-admin -- you@example.com YourPassword1 "Your Name"
+```
 
 ### Test accounts
 
@@ -77,6 +90,12 @@ node scripts/dev.mjs rider
 
 **Stop:** press `Ctrl+C` in each terminal. PostgreSQL can stay running.
 
+**Run the security tests** (needs PostgreSQL; uses its own temporary database):
+
+```bash
+npm --prefix Final_Backend test
+```
+
 **Check that everything still talks to each other** (backend must be running; this creates a test order and review):
 
 ```bash
@@ -92,10 +111,10 @@ Inside the emulator, `localhost` means the emulator itself. The computer is reac
 
 The rider home screen waits for a location: set one in the emulator under *Extended controls (…) → Location*.
 
-## Physical Android phone
+## Physical phone
 
 1. Connect the phone and the computer to the same Wi-Fi.
-2. Install the **Expo Go version for SDK 51** from https://expo.dev/go. The current Play Store version does not open SDK 51 projects.
+2. Install **Expo Go** from the Play Store, or update it. The apps use Expo SDK 58. If the store has moved on to a newer SDK, get the SDK 58 version from https://expo.dev/go.
 3. Start the app with the computer's network address, then scan the QR code in Expo Go:
 
 ```bash
@@ -114,11 +133,9 @@ If the phone can't connect, open `http://<computer address>:5000/health` in the 
 New-NetFirewallRule -DisplayName "Go Delivery dev" -Direction Inbound -Protocol TCP -LocalPort 5000,8081,8082 -Action Allow -Profile Private
 ```
 
-An iPhone can't install the older Expo Go, so use Android for now.
-
 ## Payments (Chapa)
 
-The customer app creates an order only after Chapa's payment page reports success. This needs internet access and a **test** secret key from your own Chapa dashboard, in `Final_Backend/.env`:
+The customer app creates the order first, then opens Chapa's payment page. The backend asks Chapa whether the payment went through before marking the order as paid, and a restaurant can only confirm paid orders. This needs internet access and a **test** secret key from your own Chapa dashboard, in `Final_Backend/.env`:
 
 ```
 CHAPA_URL=https://api.chapa.co/v1
@@ -129,22 +146,27 @@ Chapa rejects email addresses whose domain can't receive mail, so `customer@gode
 
 ## Installable Android builds
 
-This guide covers Expo Go. A standalone APK needs changes that aren't made yet:
+This guide covers Expo Go. A standalone APK also needs:
 
-- `client/app.json`: the scheme `Food_Delivery` contains an underscore, which isn't valid in a URL, so an installed app opens on "Unmatched Route"
-- `client/package.json`: `expo-permissions` is unused and doesn't compile with SDK 51
-- `rider`: needs your own Google Maps API key
-- both apps: need an HTTPS backend, or permission to use plain HTTP
+- a backend with an HTTPS address, set as `EXPO_PUBLIC_API_URL` when building
+- for `rider`: your own Google Maps API key in `app.json` (`android.config.googleMaps.apiKey`)
+
+## Putting it online
+
+- **Backend:** set `NODE_ENV=production`, `JWT_SECRET` (a long random text), `DATABASE_URL`, `DB_SSL=true`, `TRUST_PROXY=1`, `ALLOWED_ORIGINS` (the dashboards' addresses), `PUBLIC_API_URL` and `CHAPA_AUTH`. Run `npm run setup-db` once, then `npm start`. `UPLOAD_DIR` must be on a disk that survives restarts, or uploaded photos are lost.
+- **Dashboards:** build with `VITE_API_URL=https://your-api/api npm run build` and host the `dist` folder. Send every address to `index.html`.
 
 ## Problems
 
 | Message or symptom | Cause |
 |---|---|
-| `Wrong password` or `28P01` | `DB_PASSWORD` in `Final_Backend/.env` isn't your PostgreSQL password |
+| `Wrong or missing password` or `28P01` | `DB_PASSWORD` in `Final_Backend/.env` isn't your PostgreSQL password |
+| `JWT_SECRET is missing or unsafe` | Run `npm --prefix Final_Backend run setup-db`, which generates a new one |
+| `Too many attempts` when signing in | 10 wrong passwords in 15 minutes; restart the backend to clear it |
 | `ECONNREFUSED` on 5432 | PostgreSQL isn't running |
 | `EADDRINUSE` or "Port 5174 is already in use" | The app, or another project, is already using that port. The dashboard ports are set at the top of `scripts/dev.mjs` |
 | Mobile app shows `Network Error` | Backend stopped, wrong address, or firewall |
-| "Project is incompatible with this version of Expo Go" | Expo Go isn't the SDK 51 version |
+| "Project is incompatible with this version of Expo Go" | Update Expo Go, or install the SDK 58 version from https://expo.dev/go |
 | Rider app stays on "Loading current location..." | No location: set one in the emulator, or turn on location on the phone, then reopen the app |
 | `Failed to connect to /127.0.0.1:8081` on a phone | The app was started without `--device` |
 | Mobile app still uses an old address | Restart the script; stop any older Expo terminal first |

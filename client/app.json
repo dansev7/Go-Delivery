@@ -1,50 +1,47 @@
 {
   "expo": {
-    "name": "Food Delivery",
+    "name": "Go Delivery",
     "slug": "Food_Delivery",
-    "scheme": "Food_Delivery",
-    "platform": [
-      "ios",
-      "android"
-    ],
+    "scheme": "godelivery",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "automatic",
-    "entryPoint": "node_modules/expo-router/entry",
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
+    "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.godelivery.customer"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
-    },
-    "web": {
-      "bundler": "metro",
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      },
+      "package": "com.godelivery.customer"
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-font",
       [
-        "expo-location",
+        "expo-splash-screen",
         {
-          "isAndroidBackgroundLocationEnabled": true,
-          "locationAlwaysAndWhenInUsePermission": "Your app requires location access to show nearby restaurants."
+          "image": "./assets/images/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
         }
       ],
-      "expo-font"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification.png",
+          "color": "#93357A",
+          "defaultChannel": "orders"
+        }
+      ]
     ],
-    "experiments": {
-      "typedRoutes": true
-    }
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }

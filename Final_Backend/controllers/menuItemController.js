@@ -1,12 +1,23 @@
 // controllers/menuItemController.js
 const menuItemQueries = require('../queries/menuItemQueries');
+const { isAdmin, forbidden } = require('../utils/access');
+
+// The dashboard sends availability_status, older callers availabilityStatus
+const readAvailability = ({ availability_status, availabilityStatus }) => {
+  const value = availability_status ?? availabilityStatus;
+  if (value === undefined || value === null || value === '') return null;
+  return value === true || value === 'true';
+};
+
+const invalidPrice = (price) =>
+  price === '' || price === null || !Number.isFinite(Number(price)) || Number(price) <= 0 || Number(price) > 1000000;
+
 
 // Create a new menu item
 const createMenuItem = async (req, res) => {
   try {
-    const { name, price, description, image, category, availabilityStatus } = req.body;
+    const { name, price, description, image, category } = req.body;
     const restaurantId = req.params.restaurantId;
-    console.log("Restaurant Id on creating menuitems : ", restaurantId)
 
     // Fetch manager_id for the given restaurantId
     const managerId = await menuItemQueries.getManagerIdByRestaurantId(restaurantId);
@@ -16,6 +27,10 @@ const createMenuItem = async (req, res) => {
       return res.status(403).json({ message: 'Unauthorized to create menu item for this restaurant' });
     }
 
+    if (invalidPrice(price)) {
+      return res.status(400).json({ message: 'Price must be greater than 0' });
+    }
+
     const newMenuItem = await menuItemQueries.createMenuItem(
       name,
       price,
@@ -23,12 +38,12 @@ const createMenuItem = async (req, res) => {
       description,
       image,
       category,
-      availabilityStatus
+      readAvailability(req.body) ?? true
     );
 
     res.status(201).json(newMenuItem);
   } catch (error) {
-    console.log("Error: ", error.message);  
+    console.error('createMenuItem:', error.message);
     res.status(500).json({ message: 'Error creating menu item', error });
   }
 };
@@ -38,13 +53,13 @@ const createMenuItem = async (req, res) => {
 const getMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("Menu Item Id :", menuItemId);
     const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
     if (!menuItem) {
       return res.status(404).json({ message: 'Menu item not found' });
     }
     res.json(menuItem);
   } catch (error) {
+    console.error('getMenuItem:', error.message);
     res.status(500).json({ message: 'Error fetching menu item', error });
   }
 };
@@ -53,16 +68,30 @@ const getMenuItem = async (req, res) => {
 const updateMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("MenuItemId :", menuItemId);
     const updates = req.body;
-    console.log("Updated Image : ", updates.image);
-    const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, updates);
+
+    const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
+    if (!menuItem) {
+      return res.status(404).json({ message: 'Menu item not found' });
+    }
+    const managerId = await menuItemQueries.getManagerIdByRestaurantId(menuItem.restaurant_id);
+    if (!isAdmin(req.user) && managerId !== req.user.userId) {
+      return forbidden(res, 'Unauthorized to update menu item for this restaurant');
+    }
+    if (invalidPrice(updates.price)) {
+      return res.status(400).json({ message: 'Price must be greater than 0' });
+    }
+
+    const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, {
+      ...updates,
+      availabilityStatus: readAvailability(updates)
+    });
     if (!updatedMenuItem) {
       return res.status(404).json({ message: 'Menu item not found' });
     }
     res.json(updatedMenuItem);
   } catch (error) {
-    console.log("Error on update menuItems : ", error.message);
+    console.error('updateMenuItem:', error.message);
     res.status(500).json({ message: 'Error updating menu item', error });
   }
 };
@@ -71,7 +100,6 @@ const updateMenuItem = async (req, res) => {
 const deleteMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("MenuItem Id when trying to delete the menu Item : ", menuItemId);
 
     // Get the restaurantId from the menu item
     const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
@@ -92,6 +120,7 @@ const deleteMenuItem = async (req, res) => {
     const deletedMenuItem = await menuItemQueries.deleteMenuItem(menuItemId);
     res.json({ message: 'Menu item deleted successfully' });
   } catch (error) {
+    console.error('deleteMenuItem:', error.message);
     res.status(500).json({ message: 'Error deleting menu item', error });
   }
 };
@@ -113,7 +142,7 @@ const listMenuItemsByRestaurant = async (req, res) => {
     const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId);
     res.json(menuItems);
   } catch (error) {
-    console.log("Error when trying to retrieve menu items by restaurant Id: ", error.message);
+    console.error('listMenuItemsByRestaurant:', error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };
@@ -122,37 +151,14 @@ const listMenuItemsByRestaurant = async (req, res) => {
 const listMenuItemsByRestaurantCustomer = async (req, res) => {
   try {
     const restaurantId = req.params.restaurantId; // Get restaurant ID from URL parameter
-    const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId);
+    const menuItems = await menuItemQueries.listMenuItemsByRestaurant(restaurantId, { onlyAvailable: true });
     res.json(menuItems);
   } catch (error) {
-    console.log("Error when trying to retrieve menu items by restaurant Id : ", error.message);
+    console.error('listMenuItemsByRestaurantCustomer:', error.message);
     res.status(500).json({ message: 'Error fetching menu items', error });
   }
 };
 
-
-// Update the rating for a menu item
-const rateMenuItem = async (req, res) => {
-  try {
-    const menuItemId = req.params.id;
-    console.log("MenuItemId is : ", menuItemId);
-    const { rating } = req.body;
-    console.log("Menu Item Id : ", menuItemId, "rating : "+ rating);
-
-    if (rating < 1 || rating > 5) {
-      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
-    }
-
-    const updatedMenuItem = await menuItemQueries.updateMenuItemRating(menuItemId, rating);
-    if (!updatedMenuItem) {
-      return res.status(404).json({ message: 'Menu item not found' });
-    }
-    res.json(updatedMenuItem);
-  } catch (error) {
-    console.log("Error when updating menu item rating : ", error.message);
-    res.status(500).json({ message: 'Error updating menu item rating', error });
-  }
-};
 
 module.exports = {
   createMenuItem,
@@ -160,6 +166,5 @@ module.exports = {
   updateMenuItem,
   deleteMenuItem,
   listMenuItemsByRestaurant,
-  rateMenuItem,
   listMenuItemsByRestaurantCustomer
 };

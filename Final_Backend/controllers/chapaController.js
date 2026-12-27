@@ -1,96 +1,131 @@
-const express = require('express');
+// Customer payments through Chapa. An order only becomes "paid" after this
+// server has asked Chapa about the transaction; nothing the app, the browser or
+// a webhook says is trusted on its own.
 const axios = require('axios');
-const router = express.Router();
-require('dotenv').config();
+const crypto = require('crypto');
+const { query } = require('../config/db');
+const orderQueries = require('../queries/orderQueries');
 
+const CURRENCY = 'ETB';
+const PUBLIC_API_URL = (process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}/api`).replace(/\/$/, '');
 // CHAPA_URL may be the API base (as billingController expects) or the full endpoint
-const CHAPA_BASE_URL = (process.env.CHAPA_URL || "https://api.chapa.co/v1").replace(/\/(transaction\/initialize\/?)?$/, '');
-const CHAPA_URL = `${CHAPA_BASE_URL}/transaction/initialize`;
-const CHAPA_AUTH = process.env.CHAPA_AUTH || "CHASECK_TEST-rV16Y9xjZgRJsmt8GGTxLJOLpy2cBhak"; // Ensure this is set in .env
+const CHAPA_BASE_URL = (process.env.CHAPA_URL || 'https://api.chapa.co/v1').replace(/\/(transaction\/initialize\/?)?$/, '');
 
-const config = {
-    headers: {
-        Authorization: `Bearer ${CHAPA_AUTH}`
-    }
+const chapa = axios.create({
+  baseURL: CHAPA_BASE_URL,
+  timeout: 20000,
+  headers: { Authorization: `Bearer ${process.env.CHAPA_AUTH}` }
+});
+
+// Our references look like gd-<order id>-<random>
+const newReference = (orderId) => `gd-${orderId}-${crypto.randomBytes(8).toString('hex')}`;
+const orderIdFrom = (reference) => /^gd-(\d{1,9})-[0-9a-f]{16}$/.exec(reference)?.[1];
+
+// Asks Chapa whether the transaction succeeded for the right amount, and marks
+// the order as paid if so. Returns the up-to-date order, or null if unknown.
+const confirmPayment = async (reference) => {
+  const orderId = orderIdFrom(reference);
+  const order = orderId && await orderQueries.getOrderById(orderId);
+  if (!order || order.payment_status === 'paid') return order || null;
+
+  let payment;
+  try {
+    const { data } = await chapa.get(`/transaction/verify/${reference}`);
+    payment = data.data;
+  } catch (error) {
+    // Chapa answers 4xx for a transaction the customer hasn't completed
+    if (error.response && error.response.status < 500) return order;
+    throw error;
+  }
+
+  const isPaid = payment?.status === 'success' &&
+    payment.tx_ref === reference &&
+    payment.currency === CURRENCY &&
+    Number(payment.amount) >= Number(order.total_price);
+  if (!isPaid) return order;
+
+  const { rows } = await query(
+    `UPDATE Orders SET payment_status = 'paid', payment_ref = $2
+     WHERE order_id = $1 AND payment_status IN ('pending', 'failed') RETURNING *`,
+    [orderId, reference]
+  );
+  return rows[0] || orderQueries.getOrderById(orderId);
 };
 
-// Initial payment endpoint
+// Loads the order in the request and makes sure it belongs to the signed-in customer
+const ownOrder = async (req, res, orderId) => {
+  const order = /^\d{1,9}$/.test(orderId) ? await orderQueries.getOrderById(orderId) : null;
+  if (!order || order.customer_id !== req.user.userId) {
+    res.status(404).json({ message: 'Order not found' });
+    return null;
+  }
+  return order;
+};
 
+// Start paying for an order: returns Chapa's checkout page
 const initiatePayment = async (req, res) => {
+  try {
+    let order = await ownOrder(req, res, String(req.body.order_id));
+    if (!order) return;
 
-    const {
-        amount,
-        currency,
-        email,
-        first_name,
-        last_name,
-        delivery_address
-    } = req.body;
-
-    const CALLBACK_URL = `http://localhost:${process.env.PORT || 5000}/api/chapa/verify-payment/`;
-    const RETURN_URL = "http://localhost:5000/api/chapa/payment-success/";
-
-    const TEXT_REF = "tx-myecommerce12345-" + Date.now();
-
-    const data = {
-        amount, 
-        currency,
-        email,
-        first_name,
-        last_name,
-        tx_ref: TEXT_REF,
-        callback_url: CALLBACK_URL + TEXT_REF,
-        return_url: RETURN_URL,
-        // metadata: {
-        //     delivery_address: delivery_address,
-        // }
-    };
-    console.log("Data : ", data);
-
-    try {
-        const response = await axios.post(CHAPA_URL, data, config);
-        console.log("Reponse Pay : ", response.data);
-        const checkout_url = response.data.data.checkout_url;
-        const paymentStatus = response.data.status;
-        res.json({ checkout_url, paymentStatus });
-    } catch (error) {
-        console.error('Error initiating payment: ', error.response ? error.response.data : error.message);
-        res.status(500).json({ error: 'Failed to initiate payment' });
+    // An earlier attempt may have gone through without the app noticing
+    if (order.payment_ref) order = await confirmPayment(order.payment_ref);
+    if (order.payment_status === 'paid') {
+      return res.json({ order_id: order.order_id, paymentStatus: 'paid' });
     }
+    if (order.order_status === 'cancelled') {
+      return res.status(409).json({ message: 'This order was cancelled' });
+    }
+
+    const reference = newReference(order.order_id);
+    const [firstName, ...otherNames] = req.user.name.trim().split(/\s+/);
+    const { data } = await chapa.post('/transaction/initialize', {
+      amount: order.total_price,
+      currency: CURRENCY,
+      email: req.user.email,
+      first_name: firstName,
+      last_name: otherNames.join(' ') || firstName,
+      tx_ref: reference,
+      callback_url: `${PUBLIC_API_URL}/chapa/callback`,
+      return_url: `${PUBLIC_API_URL}/chapa/payment-success`
+    });
+    await query('UPDATE Orders SET payment_ref = $1 WHERE order_id = $2', [reference, order.order_id]);
+
+    res.json({ order_id: order.order_id, checkout_url: data.data.checkout_url, paymentStatus: 'pending' });
+  } catch (error) {
+    const reason = error.response?.data?.message;
+    console.error('Error initiating payment:', reason || error.message);
+    if (error.response?.status === 400) {
+      const details = typeof reason === 'string' ? reason : Object.values(reason || {}).flat().join(' ');
+      return res.status(400).json({ message: `Chapa could not start the payment. ${details}`.trim() });
+    }
+    res.status(502).json({ message: 'The payment service is not available right now. Please try again.' });
+  }
 };
 
+// The app calls this when the customer returns from the checkout page
+const verifyPayment = async (req, res) => {
+  try {
+    const order = await ownOrder(req, res, req.params.orderId);
+    if (!order) return;
+    const current = order.payment_ref ? await confirmPayment(order.payment_ref) : order;
+    res.json({ order_id: current.order_id, payment_status: current.payment_status });
+  } catch (error) {
+    console.error('Error verifying payment:', error.message);
+    res.status(502).json({ message: 'The payment could not be checked right now. Please try again.' });
+  }
+};
 
-const webhookclient = async (req, res) => {
-    try {
-      const data = req.body;
-      console.log("WebHook data : ", data);
-  
-      const payload = {
-        amount: data.amount,
-        status: data.status,
-        first_name: data.first_name,
-      };
-//       const order_id = payload.orderid;
-//       const encrypted_orderid = encrypt(order_id, key, salt);
-//   console.log("Encrypted Uin inside the webhooks : ", encrypted_orderid);
-  
-      if (payload.status === "success") {
-        console.log("paymentStatus is : ", payload.status);
-        // const updateOrderQuery = `
-        //     UPDATE orders
-        //     SET status = 'Accepted'
-        //     WHERE orderid = $1;
-        // `;
-        // await client.query(updateOrderQuery, [encrypted_orderid]);
-        console.log("payment is Successful")
-      }
-    //   await Payments(payload, res);
-      return res.status(200).json("Payment is successfully processed")
-    } catch (error) {
-      console.log("Error at the webhooks : ", error.message);
-    }
-  };
+// Chapa's callback and webhook. They only tell us which transaction to look up.
+const handleCallback = async (req, res) => {
+  try {
+    const reference = req.body?.tx_ref || req.body?.trx_ref || req.query.tx_ref || req.query.trx_ref;
+    if (typeof reference === 'string' && orderIdFrom(reference)) await confirmPayment(reference);
+    res.status(200).json({ received: true });
+  } catch (error) {
+    console.error('Payment callback failed:', error.message);
+    res.status(500).json({ received: false }); // Chapa tries again
+  }
+};
 
-
-
-module.exports = {initiatePayment, webhookclient};
+module.exports = { initiatePayment, verifyPayment, handleCallback };

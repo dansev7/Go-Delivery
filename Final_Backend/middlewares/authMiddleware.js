@@ -2,7 +2,7 @@
 // ===============================================
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
-require('dotenv').config();
+const { jwtSecret } = require('../config/env');
 
 /**
  * Enhanced authentication middleware with multi-tenant support
@@ -11,7 +11,6 @@ const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
   
   if (!authHeader) {
-    console.log("❌ No authorization header found for:", req.method, req.url);
     return res.status(401).json({ 
       success: false,
       error: {
@@ -26,7 +25,6 @@ const authMiddleware = async (req, res, next) => {
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : authHeader;
   
   if (!token) {
-    console.log("❌ Invalid token format for:", req.method, req.url);
     return res.status(401).json({ 
       success: false,
       error: {
@@ -39,7 +37,7 @@ const authMiddleware = async (req, res, next) => {
   
   try {
     // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'jwt_secret_key_for_food_delivery_app_2024');
+    const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
     
     // Get fresh user data from database
     const userResult = await query(
@@ -49,7 +47,6 @@ const authMiddleware = async (req, res, next) => {
     
     const user = userResult.rows[0];
     if (!user) {
-      console.log("❌ User not found or inactive:", decoded.userId);
       return res.status(401).json({ 
         success: false,
         error: {

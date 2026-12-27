@@ -1,0 +1,5 @@
+# Private keys for sending notifications. google-services.json is public and may be committed
+*firebase-adminsdk*.json
+*service-account*.json
+
+node_modules/

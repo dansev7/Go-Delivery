@@ -3,11 +3,10 @@ const categoryQueries = require('../queries/categoryQueries');
 // Get all categories
 const getAllCategories = async (req, res) => {
     try {
-        console.log("Getting all categories");
         const categories = await categoryQueries.getCategories();
         res.status(200).json(categories);
     } catch (error) {
-        console.log("Error when getting categories : ", error.message);
+      console.error('getAllCategories:', error.message);
         res.status(500).json({ error: 'Error fetching categories' });
     }
 };
@@ -15,12 +14,11 @@ const getAllCategories = async (req, res) => {
 // Create a new category
 const createCategory = async (req, res) => {
     const { name, image } = req.body;
-    console.log("Name : ", req.body);
     try {
         const category = await categoryQueries.addCategory(name, image);
         res.status(201).json({ message: 'Category created', category });
     } catch (error) {
-        console.log("Error : ", error.message);
+      console.error('createCategory:', error.message);
         res.status(500).json({ error: 'Error creating category' });
     }
 };
@@ -33,6 +31,7 @@ const updateCategory = async (req, res) => {
         const updatedCategory = await categoryQueries.updateCategory(id, name, image);
         res.status(200).json({ message: 'Category updated', updatedCategory });
     } catch (error) {
+      console.error('updateCategory:', error.message);
         res.status(500).json({ error: 'Error updating category' });
     }
 };
@@ -44,6 +43,7 @@ const deleteCategory = async (req, res) => {
         await categoryQueries.deleteCategory(id);
         res.status(200).json({ message: 'Category deleted' });
     } catch (error) {
+      console.error('deleteCategory:', error.message);
         res.status(500).json({ error: 'Error deleting category' });
     }
 };

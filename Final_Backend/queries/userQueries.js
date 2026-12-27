@@ -2,7 +2,6 @@
 const { query } = require('../config/db');
 
 const createUser = async (name, email, password, role, phone_number, address, profile_picture) => {
-  console.log("phone_number : ", phone_number);
   const result = await query(
     'INSERT INTO Users (name, email, password, role, phone_number, address, profile_picture) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
     [name, email, password, role, phone_number, address, profile_picture]
@@ -11,7 +10,7 @@ const createUser = async (name, email, password, role, phone_number, address, pr
 };
 
 const getUserByEmail = async (email) => {
-  const result = await query('SELECT * FROM Users WHERE email = $1', [email]);
+  const result = await query('SELECT * FROM Users WHERE LOWER(email) = $1', [email.trim().toLowerCase()]);
   return result.rows[0];
 };
 
@@ -26,10 +25,27 @@ const getAllUsers = async () => {
   return result.rows;
 };
 
-// New function to delete a user by ID
+// Delete an account. When orders refer to it, the person's details are erased and
+// the empty account stays, so the orders keep making sense.
 const deleteUser = async (user_id) => {
-  const result = await query('DELETE FROM Users WHERE user_id = $1 RETURNING *', [user_id]);
-  return result.rows[0]; // Return the deleted user
+  const { rows: [{ keep }] } = await query(
+    `SELECT EXISTS (SELECT 1 FROM Orders WHERE customer_id = $1)
+         OR EXISTS (SELECT 1 FROM Restaurants r JOIN Orders o USING (restaurant_id) WHERE r.manager_id = $1) AS keep`,
+    [user_id]
+  );
+  if (!keep) {
+    const result = await query('DELETE FROM Users WHERE user_id = $1 RETURNING *', [user_id]);
+    return result.rows[0];
+  }
+  await query('UPDATE Restaurants SET deleted_at = CURRENT_TIMESTAMP WHERE manager_id = $1 AND deleted_at IS NULL', [user_id]);
+  await query('DELETE FROM PushTokens WHERE user_id = $1', [user_id]);
+  const result = await query(
+    `UPDATE Users SET status = 'deleted', name = 'Deleted user', email = 'deleted-' || user_id || '@deleted.invalid',
+       password = '!', phone_number = NULL, address = NULL, profile_picture = NULL
+     WHERE user_id = $1 RETURNING *`,
+    [user_id]
+  );
+  return result.rows[0];
 };
 
 // Update User

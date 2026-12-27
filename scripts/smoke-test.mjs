@@ -48,10 +48,10 @@ if (failed) {
 const as = (role) => session[role].token;
 let restaurant, items, orderId;
 
-await check('admin: dashboard stats', async () => {
-  const res = await call('GET', `${API}/admin/stats`, { token: as('admin') });
-  expect(res.status === 200 && res.data.totalUsers > 0, res);
-  return JSON.stringify(res.data);
+await check('admin: overview', async () => {
+  const res = await call('GET', `${API}/admin/overview`, { token: as('admin') });
+  expect(res.status === 200 && res.data.days.length === 7, res);
+  return `${res.data.orders} orders, ${res.data.problems} need attention`;
 });
 await check('admin: user list', async () => {
   const res = await call('GET', `${API}/admin/users`, { token: as('admin') });
@@ -62,10 +62,10 @@ await check('admin: rider list', async () => {
   const res = await call('GET', `${API}/riders/all-riders`, { token: as('admin') });
   expect(res.status === 200 && res.data.some((r) => r.rider_id === session.rider.id), res);
 });
-await check('manager: dashboard has restaurant', async () => {
-  const res = await call('GET', `${API}/restaurants/dashboard`, { token: as('manager1') });
-  expect(res.status === 200 && res.data.restaurant, res);
-  restaurant = res.data.restaurant;
+await check('manager: own restaurant', async () => {
+  const res = await call('GET', `${API}/restaurants`, { token: as('manager1') });
+  expect(res.status === 200 && res.data.length === 1, res);
+  [restaurant] = res.data;
   return restaurant.name;
 });
 await check('manager: menu', async () => {
@@ -85,20 +85,21 @@ await check('customer: menu', async () => {
   items = res.data;
 });
 await check('customer: place order', async () => {
-  const total = items.reduce((sum, i) => sum + Number(i.price), 0);
   const res = await call('POST', `${API}/orders/${restaurant.restaurant_id}`, {
     token: as('customer'),
-    body: { totalPrice: total, orderStatus: 'pending', paymentStatus: 'pending', deliveryAddress: 'TEST order, Bole', deliveryFee: 25 },
+    body: {
+      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1 })),
+      deliveryAddress: 'TEST order, Bole',
+    },
   });
   expect(res.status === 201, res);
   orderId = res.data.order_id;
-  for (const item of items) {
-    const added = await call('POST', `${API}/order-items/${orderId}/${item.menu_item_id}`, {
-      token: as('customer'), body: { quantity: 1, price: item.price },
-    });
-    expect(added.status === 201, added);
-  }
   return `order ${orderId}, ${items.length} items`;
+});
+await check('admin: records the payment', async () => {
+  // Chapa rejects .test email addresses, so the test order is marked paid by hand
+  const res = await call('PUT', `${API}/orders/${orderId}/payment-status`, { token: as('admin'), body: { payment_status: 'paid' } });
+  expect(res.status === 200 && res.data.payment_status === 'paid', res);
 });
 await check('manager: sees and confirms the order', async () => {
   const list = await call('GET', `${API}/orders/restaurant/${restaurant.restaurant_id}`, { token: as('manager1') });
@@ -121,7 +122,7 @@ await check('rider: marks it delivered', async () => {
   expect(done.data.some((o) => o.order_id === orderId), done);
 });
 await check('rider: earnings include the delivery fee', async () => {
-  const res = await call('GET', `${API}/earnings/${session.rider.id}`);
+  const res = await call('GET', `${API}/earnings/${session.rider.id}`, { token: as('rider') });
   expect(res.status === 200 && Number(res.data.today_earnings) >= 25, res);
 });
 await check('customer: sees the order as delivered', async () => {
@@ -136,7 +137,7 @@ await check('customer: submits a review', async () => {
   expect(res.status === 201, res);
 });
 await check('security: protected route rejects a missing token', async () => {
-  const res = await call('GET', `${API}/orders`);
+  const res = await call('GET', `${API}/admin/orders`);
   expect(res.status === 401, res);
 });
 
