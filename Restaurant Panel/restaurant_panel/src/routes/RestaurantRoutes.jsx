@@ -14,7 +14,6 @@ const RestaurantRoutes = () => {
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');
-    console.log("Token on the Restaurant Routes is : ", token);
     if (token) {
       // Validate token if needed, e.g., make an API call to verify
       setIsAuthenticated(true);

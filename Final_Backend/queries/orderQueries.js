@@ -1,5 +1,7 @@
 // queries/orderQueries.js
-const { query } = require('../config/db');
+const { query, pool } = require('../config/db');
+
+const DELIVERY_FEE = Number(process.env.DELIVERY_FEE) || 25;
 
 // Function to get restaurant_id for a manager_id
 const getRestaurantIdByManagerId = async (managerId) => {
@@ -10,19 +12,58 @@ const getRestaurantIdByManagerId = async (managerId) => {
   return result.rows[0] ? result.rows[0].restaurant_id : null;
 };
 
-// Create Order without riderId
-const createOrder = async (customerId, restaurantId, totalPrice, orderStatus, paymentStatus, deliveryAddress, deliveryFee) => {
-  const result = await query(
-    'INSERT INTO Orders (customer_id, restaurant_id, total_price, order_status, payment_status, delivery_address, delivery_fee) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
-    [customerId, restaurantId, totalPrice, orderStatus, paymentStatus, deliveryAddress, deliveryFee]
-  );
-  return result.rows[0];
+// Create an order with its items. Prices come from the menu, never from the client.
+// Returns { error } when the items can't be ordered from this restaurant.
+const createOrder = async (customerId, restaurantId, items, deliveryAddress) => {
+  const quantities = new Map();
+  for (const { menu_item_id, quantity } of items) {
+    quantities.set(menu_item_id, (quantities.get(menu_item_id) || 0) + quantity);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: menu } = await client.query(
+      `SELECT menu_item_id, price FROM MenuItems
+       WHERE restaurant_id = $1 AND menu_item_id = ANY($2) AND availability_status IS NOT FALSE`,
+      [restaurantId, [...quantities.keys()]]
+    );
+    if (menu.length !== quantities.size) {
+      await client.query('ROLLBACK');
+      return { error: 'Some items are no longer available from this restaurant' };
+    }
+
+    const { rows: [order] } = await client.query(
+      `INSERT INTO Orders (customer_id, restaurant_id, total_price, order_status, payment_status, delivery_address, delivery_fee)
+       SELECT $1, $2, SUM(m.price * i.quantity), 'pending', 'pending', $3, $4
+       FROM UNNEST($5::int[], $6::int[]) AS i(menu_item_id, quantity)
+       JOIN MenuItems m USING (menu_item_id)
+       RETURNING *`,
+      [customerId, restaurantId, deliveryAddress, DELIVERY_FEE, [...quantities.keys()], [...quantities.values()]]
+    );
+    for (const { menu_item_id, price } of menu) {
+      await client.query(
+        'INSERT INTO OrderItems (order_id, menu_item_id, quantity, price) VALUES ($1, $2, $3, $4)',
+        [order.order_id, menu_item_id, quantities.get(menu_item_id), price]
+      );
+    }
+    await client.query('COMMIT');
+    return { order };
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
-// Assign riderId after the order has been created
+// Give an order to a rider. A single statement, so when two riders accept at
+// the same moment only one of them gets it.
 const assignRiderToOrder = async (orderId, riderId) => {
   const result = await query(
-    'UPDATE Orders SET rider_id = $1, updated_at = CURRENT_TIMESTAMP WHERE order_id = $2 RETURNING *',
+    `UPDATE Orders SET rider_id = $1, order_status = 'on_the_way', updated_at = CURRENT_TIMESTAMP
+     WHERE order_id = $2 AND rider_id IS NULL AND order_status = 'confirmed'
+     RETURNING *`,
     [riderId, orderId]
   );
   return result.rows[0];
@@ -40,11 +81,13 @@ const getOrderById = async (orderId) => {
   return result.rows[0];
 };
 
-// Update an order's status
-const updateOrderStatus = async (orderId, orderStatus) => {
+// Update an order's status, optionally only from certain current statuses
+const updateOrderStatus = async (orderId, orderStatus, allowedFrom = null) => {
   const result = await query(
-    'UPDATE Orders SET order_status = $1, updated_at = CURRENT_TIMESTAMP WHERE order_id = $2 RETURNING *',
-    [orderStatus, orderId]
+    `UPDATE Orders SET order_status = $1, updated_at = CURRENT_TIMESTAMP
+     WHERE order_id = $2 AND ($3::text[] IS NULL OR order_status = ANY($3))
+     RETURNING *`,
+    [orderStatus, orderId, allowedFrom]
   );
   return result.rows[0];
 };
@@ -126,7 +169,7 @@ const updateOrderStatusQuery = async (orderId, riderId, newStatus) => {
     const result = await query(
       `UPDATE Orders 
        SET order_status = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE order_id = $2 AND rider_id = $3 AND order_status != 'delivered'`,
+       WHERE order_id = $2 AND rider_id = $3 AND order_status = 'on_the_way'`,
       [newStatus, orderId, riderId]
     );
     return result;
@@ -153,38 +196,6 @@ const getCompletedOrdersQuery = async (riderId) => {
   }
 };
 
-// Get available orders
-const getAvailableOrders = async (req, res) => {
-  try {
-    const orders = await riderQueries.getAvailableOrders();
-    res.status(200).json(orders);
-  } catch (error) {
-    console.error('Error fetching available orders:', error);
-    res.status(500).json({ message: 'Error fetching available orders', error });
-  }
-};
-
-// Accept an order
-const acceptOrder = async (req, res) => {
-  try {
-    const { order_id } = req.params;
-    const rider_id = req.user.userId; // Assuming rider_id is stored in req.user after authentication
-
-    const order = await riderQueries.acceptOrder(order_id, rider_id);
-    if (order) {
-      res.status(200).json(order);
-    } else {
-      res.status(404).json({ message: 'Order not found or already accepted' });
-    }
-  } catch (error) {
-    console.error('Error accepting order:', error);
-    res.status(500).json({ message: 'Error accepting order', error });
-  }
-};
-
-
-
-
 module.exports = {
   createOrder,
   assignRiderToOrder,
@@ -200,7 +211,5 @@ module.exports = {
   listAllOrders,
   getRiderActiveOrdersQuery,
   updateOrderStatusQuery,
-  getCompletedOrdersQuery,
-  getAvailableOrders,
-  acceptOrder
+  getCompletedOrdersQuery
 };

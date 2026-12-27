@@ -51,12 +51,15 @@ const updateRestaurant = async (req, res) => {
     const role = req.user.role;
     console.log("Restaurant Id : ", restaurantId);
     const updates = req.body;
-    console.log("Updates Field : ", updates);
     let updatedRestaurant;
     // console.log("Updates : ", updates);
     if(role === 'admin'){
       updatedRestaurant = await restaurantQueries.updateRestaurantAdmin(restaurantId, updates);
     } else if (role === 'restaurant_manager') {
+      // For managers the id in the URL is their own user id
+      if (Number(restaurantId) !== req.user.userId) {
+        return res.status(403).json({ message: 'You can only edit your own restaurant' });
+      }
       updatedRestaurant = await restaurantQueries.updateRestaurant(restaurantId, updates);
     }
     if (!updatedRestaurant) {
@@ -179,7 +182,7 @@ const getRestaurantDashboard = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching restaurant dashboard data: ", error);
-    return res.status(500).json({ error: "Internal Server Error", message: error.message });
+    return res.status(500).json({ error: "Internal Server Error", message: "Failed to load dashboard data" });
   }
 };
 

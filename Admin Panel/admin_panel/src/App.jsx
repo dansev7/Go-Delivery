@@ -9,7 +9,6 @@ import RiderManagementPage from './pages/RiderManagementPage';
 import UserManagementPage from './pages/UserManagementPage';
 import ProfilePage from './pages/ProfilePage'
 import SignIn from './pages/SignIn';
-import SignUp from './pages/SignUp';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('authToken')));
@@ -30,7 +29,6 @@ const App = () => {
     <Router>
       <Routes>
         <Route path="/sign-in" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
-        <Route path="/sign-up" element={<SignUp />} />
         <Route path="/admin/*" element={<PrivateRoute element={<div className="flex"><Sidebar /><main className="flex-1 p-6"><Outlet /></main></div>} />}>
           <Route path="dashboard" element={<AdminDashboardPage />} />
           <Route path="restaurants" element={<RestaurantManagementPage />} />

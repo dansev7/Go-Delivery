@@ -4,6 +4,7 @@ const restaurantController = require('../controllers/restaurantController');
 const {authMiddleware} = require('../middlewares/authMiddleware');
 const { adminOnly, restaurantManagerOnly, adminOrRestaurantManager, checkRole } = require('../middlewares/roleMiddleware');
 
+const { numericParams } = require('../utils/access');
 const router = express.Router();
 
 // All routes require authentication
@@ -16,13 +17,13 @@ router.post('/', restaurantManagerOnly(), restaurantController.createRestaurant)
 router.get('/dashboard', restaurantManagerOnly(), restaurantController.getRestaurantDashboard);
 
 // Get a restaurant by ID (admin or restaurant manager)
-router.get('/:id', adminOrRestaurantManager(), restaurantController.getRestaurant);
+router.get('/:id', numericParams('id'), adminOrRestaurantManager(), restaurantController.getRestaurant);
 
 // Update restaurant details (admin or restaurant manager)
-router.put('/:id', adminOrRestaurantManager(), restaurantController.updateRestaurant);
+router.put('/:id', numericParams('id'), adminOrRestaurantManager(), restaurantController.updateRestaurant);
 
 // Delete a restaurant by ID (admin only)
-router.delete('/:id', adminOnly(), restaurantController.deleteRestaurant);
+router.delete('/:id', numericParams('id'), adminOnly(), restaurantController.deleteRestaurant);
 
 // List all restaurants (admin sees all, managers see their own, customers see all)
 router.get('/', checkRole(['admin', 'restaurant_manager', 'customer']), restaurantController.listRestaurants);

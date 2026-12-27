@@ -15,8 +15,8 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    // Don't add token for login/register requests
-    const isAuthRequest = config.url?.includes('/login') || config.url?.includes('/register');
+    // Registering needs the token too: only an admin may create staff accounts
+    const isAuthRequest = config.url?.includes('/login');
     
     if (!isAuthRequest) {
       const token = localStorage.getItem('authToken');
@@ -35,7 +35,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // A 401 from the login itself means a wrong password, not an expired session
+    if (error.response?.status === 401 && !error.config?.url?.includes('/login')) {
       // Token expired or invalid
       localStorage.removeItem('authToken');
       localStorage.removeItem('adminId');

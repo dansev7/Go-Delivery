@@ -358,16 +358,16 @@ const handleWebhook = async (req, res) => {
     const signature = req.headers['x-chapa-signature'];
     const payload = JSON.stringify(req.body);
     
-    // Verify webhook signature (if implemented by Chapa)
-    if (signature) {
-      const expectedSignature = crypto
-        .createHmac('sha256', process.env.CHAPA_WEBHOOK_SECRET || '')
-        .update(payload)
-        .digest('hex');
-      
-      if (signature !== expectedSignature) {
-        return res.status(401).json({ error: 'Invalid signature' });
-      }
+    // Only accept events signed with our webhook secret
+    const secret = process.env.CHAPA_WEBHOOK_SECRET;
+    const expectedSignature = secret && crypto.createHmac('sha256', secret).update(payload).digest('hex');
+    if (
+      !expectedSignature ||
+      typeof signature !== 'string' ||
+      signature.length !== expectedSignature.length ||
+      !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
+    ) {
+      return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const { event, data } = req.body;

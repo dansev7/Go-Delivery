@@ -85,20 +85,21 @@ await check('customer: menu', async () => {
   items = res.data;
 });
 await check('customer: place order', async () => {
-  const total = items.reduce((sum, i) => sum + Number(i.price), 0);
   const res = await call('POST', `${API}/orders/${restaurant.restaurant_id}`, {
     token: as('customer'),
-    body: { totalPrice: total, orderStatus: 'pending', paymentStatus: 'pending', deliveryAddress: 'TEST order, Bole', deliveryFee: 25 },
+    body: {
+      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1 })),
+      deliveryAddress: 'TEST order, Bole',
+    },
   });
   expect(res.status === 201, res);
   orderId = res.data.order_id;
-  for (const item of items) {
-    const added = await call('POST', `${API}/order-items/${orderId}/${item.menu_item_id}`, {
-      token: as('customer'), body: { quantity: 1, price: item.price },
-    });
-    expect(added.status === 201, added);
-  }
   return `order ${orderId}, ${items.length} items`;
+});
+await check('admin: records the payment', async () => {
+  // Chapa rejects .test email addresses, so the test order is marked paid by hand
+  const res = await call('PUT', `${API}/orders/${orderId}/payment-status`, { token: as('admin'), body: { payment_status: 'paid' } });
+  expect(res.status === 200 && res.data.payment_status === 'paid', res);
 });
 await check('manager: sees and confirms the order', async () => {
   const list = await call('GET', `${API}/orders/restaurant/${restaurant.restaurant_id}`, { token: as('manager1') });
@@ -121,7 +122,7 @@ await check('rider: marks it delivered', async () => {
   expect(done.data.some((o) => o.order_id === orderId), done);
 });
 await check('rider: earnings include the delivery fee', async () => {
-  const res = await call('GET', `${API}/earnings/${session.rider.id}`);
+  const res = await call('GET', `${API}/earnings/${session.rider.id}`, { token: as('rider') });
   expect(res.status === 200 && Number(res.data.today_earnings) >= 25, res);
 });
 await check('customer: sees the order as delivered', async () => {

@@ -1,4 +1,5 @@
 const riderQueries = require('../queries/riderQueries');
+const orderQueries = require('../queries/orderQueries');
 const userQueries = require('../queries/userQueries');
 const { query } = require('../config/db');
 const {
@@ -402,7 +403,6 @@ const getAvailableOrders = async (req, res) => {
       JOIN Users u ON o.customer_id = u.user_id
       WHERE o.order_status = 'confirmed'
     `);
-    console.log("All available orders are : ", result.rows);
     res.status(200).json(result.rows);
   } catch (error) {
     console.error('Error fetching available orders:', error);
@@ -440,7 +440,6 @@ const getAcceptedOrders = async (req, res) => {
       WHERE o.order_status = 'on_the_way' AND o.rider_id = $1
     `, [rider_id]);
 
-    console.log("All accepted orders for rider:", rider_id, result.rows);
     res.status(200).json(result.rows);
   } catch (error) {
     console.error('Error fetching accepted orders:', error);
@@ -471,7 +470,6 @@ const getAcceptedOrders = async (req, res) => {
 const getDeliveredOrders = async (req, res) => {
   try {
     const rider_id = req.user.userId; // Assuming rider is authenticated and userId is available
-    console.log("Rider Id at delivered Orders : ", rider_id);
     const result = await query(`
       SELECT o.order_id, o.delivery_address, o.order_status, o.delivery_fee, r.name AS restaurant_name, u.name AS customer_name, u.phone_number, o.updated_at
       FROM Orders o
@@ -480,7 +478,6 @@ const getDeliveredOrders = async (req, res) => {
       WHERE o.order_status = 'delivered' AND o.rider_id = $1
     `, [rider_id]);
 
-    console.log("All delivered orders for rider:", rider_id, result.rows);
     res.status(200).json(result.rows);
   } catch (error) {
     console.error('Error fetching delivered orders:', error);
@@ -489,64 +486,36 @@ const getDeliveredOrders = async (req, res) => {
 };
 
 
-// Assign order to rider
-const assignOrderToRider = async (req, res) => {
-  try {
-    const { order_id } = req.params;
-    const rider_id = req.user.userId; // Get rider ID from the authenticated user
-
-    // Check if the order exists and is confirmed
-    const orderExists = await query('SELECT 1 FROM Orders WHERE order_id = $1 AND order_status = $2', [order_id, 'confirmed']);
-    
-    if (orderExists.rowCount === 0) {
-      return res.status(400).json({ message: 'Order does not exist or is not available' });
-    }
-
-    // Update the order to assign it to the rider
-    await query('UPDATE Orders SET rider_id = $1, order_status = $2 WHERE order_id = $3', ['rider', 'assigned', order_id]);
-    
-    res.status(200).json({ message: 'Order assigned successfully' });
-  } catch (error) {
-    console.error('Error assigning order:', error);
-    res.status(500).json({ message: 'Error assigning order', error });
-  }
-};
-  
 // Accept an order, assign the rider, update order status, and return order details
 const acceptOrder = async (req, res) => {
   try {
-    const { order_id } = req.params;
     const rider_id = req.user.userId; // Get rider ID from the authenticated user
-    console.log("Rider Id : ", rider_id, "Order id : ", order_id);
-    // Check if the order is available (not yet assigned)
-    const orderResult = await query(`
-      SELECT o.order_id, o.delivery_fee, o.total_price, r.name, u.phone_number
-      FROM Orders o
-      JOIN Restaurants r ON o.restaurant_id = r.restaurant_id
-      JOIN Users u ON r.manager_id = u.user_id
-      WHERE o.order_id = $1 AND o.rider_id IS NULL AND o.order_status = $2
-    `, [order_id, 'confirmed']); // Only fetch orders that are not yet assigned
-
-    if (orderResult.rowCount === 0) {
-      return res.status(400).json({ message: 'Order is either not available or has already been assigned' });
+    if (!(await riderQueries.getRiderById(rider_id))) {
+      return res.status(403).json({ message: 'Complete your rider registration before accepting orders' });
     }
 
-    // Assign the rider and update the order status to 'on_the_way'
-    await query('UPDATE Orders SET rider_id = $1, order_status = $2 WHERE order_id = $3', [rider_id, 'on_the_way', order_id]);
+    const order = await orderQueries.assignRiderToOrder(req.params.order_id, rider_id);
+    if (!order) {
+      return res.status(409).json({ message: 'Order is either not available or has already been assigned' });
+    }
 
-    // Return the order details
-    const orderDetails = orderResult.rows[0];
+    const { rows: [restaurant] } = await query(
+      `SELECT r.name, u.phone_number
+       FROM Restaurants r JOIN Users u ON r.manager_id = u.user_id
+       WHERE r.restaurant_id = $1`,
+      [order.restaurant_id]
+    );
     res.status(200).json({
       message: 'Order accepted and assigned to rider',
-      order_id: orderDetails.order_id,
-      delivery_fee: orderDetails.delivery_fee,
-      total_price: orderDetails.total_price,
-      name: orderDetails.name,
-      phone_number: orderDetails.phone_number
+      order_id: order.order_id,
+      delivery_fee: order.delivery_fee,
+      total_price: order.total_price,
+      name: restaurant.name,
+      phone_number: restaurant.phone_number
     });
   } catch (error) {
-    console.error('Error accepting order:', error);
-    res.status(500).json({ message: 'Error accepting order', error });
+    console.error('Error accepting order:', error.message);
+    res.status(500).json({ message: 'Error accepting order' });
   }
 };
 
@@ -555,18 +524,14 @@ const completeOrder = async (req, res) => {
   try {
     const order_id = req.params.order_id;
     const rider_id = req.user.userId; // Get rider ID from the authenticated user
-    console.log("OrderId : ", order_id , "rider_id  : ", rider_id);
 
-    // Check if the order is accepted by this rider
-    const order = await query('SELECT * FROM Orders WHERE order_id = $1 AND rider_id = $2 AND order_status = $3', [order_id, rider_id, 'on_the_way']);
+    // Only the rider who accepted the order can complete it
+    const result = await orderQueries.updateOrderStatusQuery(order_id, rider_id, 'delivered');
     
-    if (order.rowCount === 0) {
+    if (result.rowCount === 0) {
       return res.status(400).json({ message: 'Order is not assigned to you or has not been accepted' });
     }
 
-    // Update the order status to completed
-    await query('UPDATE Orders SET order_status = $1 WHERE order_id = $2', ['delivered', order_id]);
-    
     res.status(200).json({ message: 'Order completed successfully' });
   } catch (error) {
     console.error('Error completing order:', error);
@@ -606,7 +571,6 @@ module.exports = {
   getRiderProfile,
   updateRiderProfile,
   getAvailableOrders,
-  assignOrderToRider,
   acceptOrder,
   completeOrder,
   getAssignedOrders,

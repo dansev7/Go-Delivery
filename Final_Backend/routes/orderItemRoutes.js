@@ -1,30 +1,22 @@
 const express = require('express');
 const orderItemController = require('../controllers/orderItemController');
 const { authMiddleware } = require('../middlewares/authMiddleware');
+const { selfOrAdmin, numericParams } = require('../utils/access');
 
 const router = express.Router();
 
-// Create a new order item
-router.post('/:orderId/:menuItemId', authMiddleware, orderItemController.createOrderItem);
+// Items are added when the order is created (POST /orders/:restaurantId) and
+// can't be changed afterwards, because the customer pays for exactly those.
 
-// Get all order items with food images for a specific order
-router.get('/:orderId', authMiddleware, orderItemController.getOrderItemsWithImage);
-
-// Update an order item (quantity, price)
-router.put('/:orderItemId', authMiddleware, orderItemController.updateOrderItem);
-
-// Delete an order item
-router.delete('/:orderItemId', authMiddleware, orderItemController.deleteOrderItem);
-
-// Get all order items for a specific customer
-router.get('/customers', authMiddleware, orderItemController.getAllOrderItemsForCustomer); // here this request makes conflict with the /:orderId line number 11
+// The signed-in customer's own order items. Must stay above '/:orderId'.
+router.get('/customers', authMiddleware, orderItemController.getAllOrderItemsForCustomer);
 
 // Get all order items for a specific restaurant
-router.get('/restaurant/:restaurantId', authMiddleware, orderItemController.getOrderItemsForRestaurant);
+router.get('/restaurant/:restaurantId', authMiddleware, numericParams('restaurantId'), orderItemController.getOrderItemsForRestaurant);
 
-router.get('/customers/:customerId', authMiddleware, orderItemController.getOrderItemsForCustomer);
+router.get('/customers/:customerId', authMiddleware, numericParams('customerId'), selfOrAdmin('customerId'), orderItemController.getOrderItemsForCustomer);
 
-// router.get('/order-items/:orderId', authMiddleware, orderItemController.fetchOrderItems);
-
+// Get all order items with food images for a specific order
+router.get('/:orderId', authMiddleware, numericParams('orderId'), orderItemController.getOrderItemsWithImage);
 
 module.exports = router;

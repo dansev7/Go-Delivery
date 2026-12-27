@@ -17,7 +17,6 @@ const OrderManagement = () => {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem('authToken');
-        console.log("Token : ", token);
         const response = await axios.get('http://localhost:5000/api/orders', {
           headers: {
             Authorization: `${token}`,

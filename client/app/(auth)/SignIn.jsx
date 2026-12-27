@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Alert } from 'react-native';
 import { useRouter, Link } from 'expo-router';
 import { styled } from 'nativewind';
 import * as SecureStore from 'expo-secure-store'; // Import SecureStore
@@ -34,33 +34,26 @@ export default function SignIn() {
       });
 
       const data = await response.json();
-      console.log("Data received : ", data);
-      const fullName = data.user.name;
-      console.log("Full Name on the login screen : ", fullName);
       if (response.ok) {
-        // console.log("User Name is : ", form.name);
-        // console.log("Email is also : ", data.email);
-        const [first_name, last_name] = fullName.split(' ');
-        // console.log("First Name  AND Last Name Is : ", first_name, last_name);
+        const [first_name, last_name = ''] = data.user.name.split(' ');
         const userId = String(data.user.user_id);
-        console.log("User Id is:", data.user.user_id);
         
         // Store the JWT token and user info securely
         await SecureStore.setItemAsync('userToken', data.token);
-        await SecureStore.setItemAsync('userEmail', form.email);
+        await SecureStore.setItemAsync('userEmail', data.user.email);
         await SecureStore.setItemAsync('firstName', first_name );
         await SecureStore.setItemAsync('lastName', last_name );
         await SecureStore.setItemAsync('userId', userId);
-        await SecureStore.setItemAsync('phoneNumber', data.user.phone_number)
+        await SecureStore.setItemAsync('phoneNumber', data.user.phone_number || '')
         
 
         // Navigate to the main screen
         router.push('/HomeScreen');
       } else {
-        console.log('Sign-in failed:', data.error);
+        Alert.alert('Sign in failed', data.message || 'Please check your email and password.');
       }
     } catch (error) {
-      console.error('Error signing in:', error);
+      Alert.alert('Error', 'Could not reach the server. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

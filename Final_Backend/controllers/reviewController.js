@@ -1,4 +1,8 @@
 const ratingsAndReviewsQueries = require('../queries/reviewQueries');
+const { isAdmin } = require('../utils/access');
+
+// Customers can only touch their own reviews; null means no restriction
+const ownerFilter = (user) => (isAdmin(user) ? null : user.userId);
 
 // Validate existence of IDs
 const validateForeignKeys = async (menu_item_id, rider_id, restaurant_id, customer_id) => {
@@ -59,7 +63,8 @@ const updateReview = async (req, res) => {
     const review_id = req.params.reviewId;
     const { rating, review_text } = req.body;
 
-    const updatedReview = await ratingsAndReviewsQueries.updateReview(review_id, rating, review_text);
+    const updatedReview = await ratingsAndReviewsQueries.updateReview(review_id, rating, review_text, ownerFilter(req.user));
+    if (!updatedReview) return res.status(404).json({ message: 'Review not found' });
     res.status(200).json(updatedReview);
   } catch (error) {
     res.status(500).json({ message: 'Error updating review', error });
@@ -71,7 +76,8 @@ const deleteReview = async (req, res) => {
   try {
     const review_id = req.params.reviewId;
 
-    await ratingsAndReviewsQueries.deleteReview(review_id);
+    const deleted = await ratingsAndReviewsQueries.deleteReview(review_id, ownerFilter(req.user));
+    if (!deleted) return res.status(404).json({ message: 'Review not found' });
     res.status(204).json({ message: 'Review deleted' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting review', error });

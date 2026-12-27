@@ -1,0 +1,18 @@
+# Phase 2: security and payment changes
+
+`npm --prefix Final_Backend test` checks all of this against the real server.
+
+| Area | What changed |
+|---|---|
+| Secrets | `Final_Backend/.env` is no longer in Git; `.env.example` replaces it. No passwords or keys are left in the code. `setup-db` generates a private JWT secret, and the server refuses to start with the old public one |
+| Accounts | Public sign-up creates customers only. Admins create managers and riders; `create-admin` creates admins. The public admin sign-up page is gone |
+| Passwords | At least 8 characters with a lowercase letter, an uppercase letter and a number. Emails are checked and ignore letter case. Too many wrong attempts are blocked for 15 minutes |
+| Orders | The server works out the price from the menu. Customers, managers and riders only reach their own orders. Two riders can't take the same order |
+| Payments | The order is created first and marked as paid only after the server checks the amount with Chapa. Restaurants can only confirm paid orders |
+| Restaurants, menus, reviews, riders | Only the owner (or an admin) can change them. Rider earnings need a login |
+| Errors and logs | Login tokens, addresses and database details no longer appear in responses or logs |
+| Packages | Known vulnerabilities fixed where possible without major upgrades. New: `express-rate-limit`; upgraded: `bcrypt` 6 |
+
+Also fixed because the same code was involved: "Buy Now" orders, the Change Password screens, the missing message after a wrong password, and sign-in for people without a last name or phone number.
+
+Removed: `POST`, `PUT` and `DELETE /api/order-items` (items are sent with the order), `PUT /api/menu-items/rate/:id` (unused, let anyone overwrite a rating), and the `fix-password` scripts (contained real login details).

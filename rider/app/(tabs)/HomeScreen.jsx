@@ -35,7 +35,10 @@ export default function HomeScreen() {
   useEffect(() => {
     const fetchBranches = async () => {
       try {
-        const response = await axios.get(`${apiUrl}/branches`);
+        const token = await SecureStore.getItemAsync('token');
+        const response = await axios.get(`${apiUrl}/branches`, {
+          headers: { Authorization: token }
+        });
         
         // Convert latitude and longitude from strings to numbers, and filter invalid data
         const validBranches = response.data

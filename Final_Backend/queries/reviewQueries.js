@@ -66,20 +66,25 @@ const getReviews = async (menu_item_id, rider_id, restaurant_id) => {
 };
 
 // Update a review
-const updateReview = async (review_id, rating, review_text) => {
+const updateReview = async (review_id, rating, review_text, customer_id) => {
   const result = await query(
     `UPDATE RatingsAndReviews SET rating = $1, review_text = $2, updated_at = CURRENT_TIMESTAMP 
-     WHERE review_id = $3 RETURNING *`,
-    [rating, review_text, review_id]
+     WHERE review_id = $3 AND ($4::int IS NULL OR customer_id = $4) RETURNING *`,
+    [rating, review_text, review_id, customer_id]
   );
   return result.rows[0];
 };
 
-// Delete a review
-const deleteReview = async (review_id) => {
-  await query('DELETE FROM RatingsAndReviews WHERE review_id = $1', [review_id]);
+// Delete a review. customer_id limits it to that customer's own reviews
+const deleteReview = async (review_id, customer_id) => {
+  const result = await query(
+    'DELETE FROM RatingsAndReviews WHERE review_id = $1 AND ($2::int IS NULL OR customer_id = $2)',
+    [review_id, customer_id]
+  );
+  return result.rowCount > 0;
 };
 
+// Aggregate ratings
 const getAggregateRestaurantRating = async (restaurant_id) => {
   const result = await query(`
     SELECT AVG(rating) AS average_rating, COUNT(*) AS total_reviews

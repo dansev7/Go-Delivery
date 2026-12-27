@@ -156,7 +156,6 @@ CREATE TABLE Riders (
 ### 1. **Password Security**
 - Following **Password Hashing Requirement**: All passwords hashed with bcrypt
 - Validation prevents 'ValidatePassword: false' errors
-- Use `fix-password.js` utility for existing unhashed passwords
 
 ### 2. **Input Validation**
 - SQL injection prevention

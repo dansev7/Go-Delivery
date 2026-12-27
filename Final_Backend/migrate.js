@@ -3,7 +3,7 @@
 const { Pool } = require('pg');
 const fs = require('fs');
 const path = require('path');
-require('dotenv').config();
+require('./config/env');
 
 class MigrationRunner {
   constructor() {
@@ -11,7 +11,7 @@ class MigrationRunner {
       user: process.env.DB_USER || 'postgres',
       host: process.env.DB_HOST || 'localhost',
       database: process.env.DB_NAME || 'Food_Delivery',
-      password: process.env.DB_PASSWORD || 'danaye7',
+      password: process.env.DB_PASSWORD,
       port: process.env.DB_PORT || 5432,
     });
   }
@@ -209,6 +209,7 @@ async function main() {
         console.log('\n⏳ Adding tenant support to existing tables...\n');
         await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
         await runner.runMigration('004_default_tenant_on_insert.sql');
+        await runner.runMigration('005_order_payment_reference.sql');
         await runner.validateMigration();
         await runner.showStatus();
         console.log('\n🎉 Multi-Tenant SaaS setup complete!');
@@ -269,6 +270,7 @@ Migration Files:
   002_add_tenant_id_to_existing_tables.sql  - Add multi-tenancy to existing data
   003_rollback_tenant_migration.sql         - Rollback all changes
   004_default_tenant_on_insert.sql          - Fill in tenant_id when an INSERT omits it
+  005_order_payment_reference.sql           - Link orders to their Chapa payment
         `);
     }
     

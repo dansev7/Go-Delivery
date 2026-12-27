@@ -1,49 +1,54 @@
 // controllers/orderController.js
 const orderQueries = require('../queries/orderQueries');
-const riderQueries = require('../queries/riderQueries');
+const { isAdmin, managesRestaurant, canAccessOrder, forbidden } = require('../utils/access');
 
-// Create a new order
+const ORDER_STATUSES = ['pending', 'confirmed', 'preparing', 'on_the_way', 'delivered', 'cancelled'];
+const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'];
+// What a restaurant may set, and while the order is still in the restaurant's hands
+const MANAGER_STATUSES = ['pending', 'confirmed', 'preparing', 'cancelled'];
+const MANAGER_EDITABLE = ['pending', 'confirmed', 'preparing'];
+
+const validItems = (items) =>
+  Array.isArray(items) && items.length > 0 && items.length <= 50 &&
+  items.every((item) =>
+    Number.isInteger(item?.menu_item_id) && item.menu_item_id > 0 &&
+    Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 99);
+
+// Create a new order. The customer only says what they want and where: the
+// price, delivery fee and statuses are decided here.
 const createOrder = async (req, res) => {
   try {
-    const { totalPrice, orderStatus, paymentStatus, deliveryAddress, deliveryFee } = req.body;
-    const restaurantId = req.params.restaurantId;
-    const customerId = req.user.userId; // Assume user is logged in as customer
+    const { items } = req.body;
+    const deliveryAddress = typeof req.body.deliveryAddress === 'string' ? req.body.deliveryAddress.trim() : '';
+    if (!validItems(items)) {
+      return res.status(400).json({ message: 'Your cart is empty or contains invalid quantities' });
+    }
+    if (!deliveryAddress || deliveryAddress.length > 500) {
+      return res.status(400).json({ message: 'Please enter a delivery address' });
+    }
 
-    console.log("CustomerId : ", customerId, "restaurantId : ", restaurantId);
-
-    const newOrder = await orderQueries.createOrder(
-      customerId,
-      restaurantId,
-      totalPrice,
-      orderStatus,
-      paymentStatus,
-      deliveryAddress,
-      deliveryFee
+    const { order, error } = await orderQueries.createOrder(
+      req.user.userId, Number(req.params.restaurantId), items, deliveryAddress
     );
-
-    res.status(201).json(newOrder);
+    if (error) return res.status(400).json({ message: error });
+    res.status(201).json(order);
   } catch (error) {
-    console.log("Error creating order : ", error.message);
-    res.status(500).json({ message: 'Error creating order', error });
+    console.error('Error creating order:', error.message);
+    res.status(500).json({ message: 'Error creating order' });
   }
 };
 
-// Assign Rider after the order has been created
+// A rider takes a confirmed order
 const assignRider = async (req, res) => {
   try {
-    const riderId = req.user.userId; // Rider ID will be passed in the body after successful payment
-    const orderId = req.params.id; // Order ID will be in the URL parameter
-
-    const updatedOrder = await orderQueries.assignRiderToOrder(orderId, riderId);
-
+    const updatedOrder = await orderQueries.assignRiderToOrder(req.params.id, req.user.userId);
     if (!updatedOrder) {
-      return res.status(404).json({ message: 'Order not found' });
+      return res.status(409).json({ message: 'Order is not available or has already been taken' });
     }
-
     res.json(updatedOrder);
   } catch (error) {
-    console.log("Error while assigning rider : ", error.message);
-    res.status(500).json({ message: 'Error assigning rider', error });
+    console.error('Error assigning rider:', error.message);
+    res.status(500).json({ message: 'Error assigning rider' });
   }
 };
 
@@ -55,6 +60,7 @@ const getOrder = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
+    if (!(await canAccessOrder(req.user, order))) return forbidden(res);
     res.json(order);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching order', error });
@@ -64,8 +70,8 @@ const getOrder = async (req, res) => {
 // Get all orders for a restaurant
 const getOrdersForRestaurant = async (req, res) => {
   const { restaurantId } = req.params;
-  console.log("Restaurant ID : ", restaurantId);
   try {
+    if (!isAdmin(req.user) && !(await managesRestaurant(req.user, restaurantId))) return forbidden(res);
     const orders = await orderQueries.getOrdersByRestaurant(restaurantId);
     res.json(orders);
   } catch (error) {
@@ -77,7 +83,7 @@ const getAllOrders = async (req, res) => {
   try {
     const orders  = await orderQueries.listAllOrders();
 
-    res.json(orders).status(200);
+    res.json(orders);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching orders', error });
   }
@@ -94,32 +100,51 @@ const getOrdersByManager = async (req, res) => {
   }
 };
 
-// Update order status
+// Update order status. Admins can set anything; a restaurant can only move its
+// own orders, and only until a rider has picked them up.
 const updateOrderStatus = async (req, res) => {
   try {
     const orderId = req.params.id;
-    console.log("Order ID : ", orderId);
     const { order_status } = req.body;
-    console.log("Order Status : ", order_status);
-    const updatedOrder = await orderQueries.updateOrderStatus(orderId, order_status);
-    if (!updatedOrder) {
+    if (!ORDER_STATUSES.includes(order_status)) {
+      return res.status(400).json({ message: 'Invalid order status' });
+    }
+    const order = await orderQueries.getOrderById(orderId);
+    if (!order) {
       return res.status(404).json({ message: 'Order not found' });
+    }
+
+    let allowedFrom = null;
+    if (!isAdmin(req.user)) {
+      if (!(await managesRestaurant(req.user, order.restaurant_id)) || !MANAGER_STATUSES.includes(order_status)) {
+        return forbidden(res);
+      }
+      if (['confirmed', 'preparing'].includes(order_status) && order.payment_status !== 'paid') {
+        return res.status(409).json({ message: 'This order has not been paid yet' });
+      }
+      allowedFrom = MANAGER_EDITABLE;
+    }
+
+    const updatedOrder = await orderQueries.updateOrderStatus(orderId, order_status, allowedFrom);
+    if (!updatedOrder) {
+      return res.status(409).json({ message: `This order is already ${order.order_status} and can no longer be changed` });
     }
     res.json(updatedOrder);
   } catch (error) {
-    console.log("Error while updating order status : ", error.message);
-    res.status(500).json({ message: 'Error updating order status', error });
+    console.error('Error updating order status:', error.message);
+    res.status(500).json({ message: 'Error updating order status' });
   }
 };
 
 // Delete an order
 const deleteOrder = async (req, res) => {
   try {
-    const orderId = req.params.id;
-    const deletedOrder = await orderQueries.deleteOrder(orderId);
-    if (!deletedOrder) {
+    const order = await orderQueries.getOrderById(req.params.id);
+    if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
+    if (!isAdmin(req.user) && !(await managesRestaurant(req.user, order.restaurant_id))) return forbidden(res);
+    await orderQueries.deleteOrder(order.order_id);
     res.json({ message: 'Order deleted' });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting order', error });
@@ -130,7 +155,6 @@ const deleteOrder = async (req, res) => {
 const listOrdersForCustomer = async (req, res) => {
   try {
     const customerId = req.user.userId;
-    console.log("Customer Id : ", customerId);
     const orders = await orderQueries.listOrdersForCustomer(customerId);
     res.json(orders);
   } catch (error) {
@@ -156,6 +180,9 @@ const updatePaymentStatus = async (req, res) => {
   try {
     const orderId = req.params.id;
     const { payment_status } = req.body;
+    if (!PAYMENT_STATUSES.includes(payment_status)) {
+      return res.status(400).json({ message: 'Invalid payment status' });
+    }
     const updatedOrder = await orderQueries.updatePaymentStatus(orderId, payment_status);
     if (!updatedOrder) {
       return res.status(404).json({ message: 'Order not found' });
@@ -169,7 +196,6 @@ const updatePaymentStatus = async (req, res) => {
 // Get Rider's Active Orders
 const getRiderActiveOrders = async (req, res) => {
   const riderId = req.user.userId; // Assuming rider is authenticated
-  console.log("Rider Id : ", riderId);
 
   try {
     const activeOrders = await orderQueries.getRiderActiveOrdersQuery(riderId);
@@ -243,37 +269,6 @@ const getCompletedOrders = async (req, res) => {
   }
 };
 
-// In your ordersController.js or similar file
-const getUnassignedOrders = async (req, res) => {
-  try {
-    const orders = await ordersQueries.getUnassignedOrders();
-    res.status(200).json(orders);
-  } catch (error) {
-    res.status(500).json({ message: 'Error fetching unassigned orders', error });
-  }
-};
-
-
-// In your ordersController.js or similar file
-const acceptOrder = async (req, res) => {
-  try {
-    const { order_id } = req.params;
-    const rider_id = req.user.userId; // Assuming rider_id is stored in req.user after authentication
-
-    const updatedOrder = await ordersQueries.acceptOrder(rider_id, order_id);
-    
-    if (updatedOrder) {
-      res.status(200).json(updatedOrder);
-    } else {
-      res.status(400).json({ message: 'Order already assigned or does not exist' });
-    }
-  } catch (error) {
-    res.status(500).json({ message: 'Error accepting order', error });
-  }
-};
-
-
-
 module.exports = {
   createOrder,
   assignRider,
@@ -288,6 +283,5 @@ module.exports = {
   getAllOrders,
   getRiderActiveOrders,
   updateOrderStatusRider,
-  getCompletedOrders,
-  getUnassignedOrders
+  getCompletedOrders
 };

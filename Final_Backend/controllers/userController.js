@@ -5,26 +5,62 @@ const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
 const userQueries = require('../queries/userQueries');
 const crypto = require('crypto');
+const { jwtSecret } = require('../config/env');
+const { isAdmin } = require('../utils/access');
+const {
+  validateEmail,
+  validateName,
+  validatePassword,
+  validateRole,
+  ValidationError
+} = require('../utils/validation');
+
+// Compared against when the email is unknown, so both cases take equally long
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+
+const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+
+const sendValidationError = (res, error) => res.status(400).json({
+  success: false,
+  message: error.message,
+  error: { code: error.code, message: error.message, field: error.field, statusCode: 400 }
+});
 
 // Register a new user
 const registerUser = async (req, res) => {
   try {
     const { 
-      name, 
-      email, 
-      password, 
-      role = 'customer', 
+      role: requestedRole = 'customer', 
       phone_number, 
       address, 
       profile_picture,
       tenant_id // Optional: for registering directly into a tenant
     } = req.body;
     
-    console.log("Registering user:", { name, email, role });
+    const name = validateName(req.body.name);
+    const email = validateEmail(req.body.email);
+    const password = validatePassword(req.body.password);
+    const role = validateRole(requestedRole);
+
+    // Anyone can sign up as a customer. Staff accounts are created by an admin,
+    // and admin accounts only by a platform admin.
+    const allowed = role === 'customer' ||
+      (role === 'admin' ? req.user?.is_platform_admin : req.user && isAdmin(req.user));
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only an administrator can create this type of account',
+        error: {
+          code: 'ROLE_NOT_ALLOWED',
+          message: 'Only an administrator can create this type of account',
+          statusCode: 403
+        }
+      });
+    }
     
     // Validate email uniqueness
     const existingUser = await query(
-      'SELECT user_id FROM Users WHERE email = $1',
+      'SELECT user_id FROM Users WHERE LOWER(email) = $1',
       [email]
     );
     
@@ -72,7 +108,8 @@ const registerUser = async (req, res) => {
     });
     
   } catch (error) {
-    console.error("Error when creating the user:", error);
+    if (error instanceof ValidationError) return sendValidationError(res, error);
+    console.error("Error when creating the user:", error.message);
     res.status(500).json({
       success: false,
       error: {
@@ -88,18 +125,23 @@ const registerUser = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password, tenant_subdomain } = req.body;
-    console.log("Login attempt:", { email, tenant_subdomain });
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return sendValidationError(res, new ValidationError('Email and password are required'));
+    }
     
     // Get user by email
     const user = await userQueries.getUserByEmail(email);
-    if (!user) {
-      console.log("User not found with email:", email);
-      return res.status(404).json({
+    // Same answer for an unknown email and a wrong password, so this can't be
+    // used to find out who has an account
+    const validPassword = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+    if (!user || !validPassword) {
+      return res.status(401).json({
         success: false,
+        message: 'Incorrect email or password',
         error: {
-          code: 'USER_NOT_FOUND',
-          message: 'User not found',
-          statusCode: 404
+          code: 'INVALID_CREDENTIALS',
+          message: 'Incorrect email or password',
+          statusCode: 401
         }
       });
     }
@@ -108,28 +150,11 @@ const loginUser = async (req, res) => {
     if (user.status !== 'active') {
       return res.status(403).json({
         success: false,
+        message: 'Account is not active',
         error: {
           code: 'ACCOUNT_INACTIVE',
           message: 'Account is not active',
           statusCode: 403
-        }
-      });
-    }
-    
-    console.log("User found:", { id: user.user_id, email: user.email, role: user.role });
-    
-    // Check password
-    const validPassword = await bcrypt.compare(password, user.password);
-    console.log("Password validation:", validPassword);
-    
-    if (!validPassword) {
-      console.log("Password validation failed for user:", user.email);
-      return res.status(401).json({
-        success: false,
-        error: {
-          code: 'INVALID_CREDENTIALS',
-          message: 'Invalid credentials',
-          statusCode: 401
         }
       });
     }
@@ -187,7 +212,7 @@ const loginUser = async (req, res) => {
     
     const token = jwt.sign(
       tokenPayload,
-      process.env.JWT_SECRET || 'jwt_secret_key_for_food_delivery_app_2024',
+      jwtSecret(),
       { expiresIn: '24h' }
     );
     
@@ -196,8 +221,6 @@ const loginUser = async (req, res) => {
       'UPDATE Users SET last_login = CURRENT_TIMESTAMP WHERE user_id = $1',
       [user.user_id]
     );
-    
-    console.log("Successfully authenticated user:", user.email);
     
     // Don't send password in response
     const { password: _, password_reset_token, email_verification_token, ...safeUser } = user;
@@ -540,7 +563,12 @@ const updateUser = async (req, res) => {
     
     if (isPlatformAdmin) {
       // Platform admins can update everything
-      updateData = { name, email, role, phone_number, address, profile_picture, status };
+      updateData = {
+        name,
+        email: email && validateEmail(email),
+        role: role && validateRole(role),
+        phone_number, address, profile_picture, status
+      };
     } else if (req.userTenantRole?.tenant_role === 'tenant_admin' && !isUpdatingSelf) {
       // Tenant admins can update most things for their tenant users
       updateData = { name, phone_number, address, profile_picture };
@@ -549,6 +577,7 @@ const updateUser = async (req, res) => {
     // Hash password if provided
     let hashedPassword = undefined;
     if (password && (isPlatformAdmin || isUpdatingSelf)) {
+      validatePassword(password);
       hashedPassword = await bcrypt.hash(password, 10);
       updateData.password = hashedPassword;
     }
@@ -593,7 +622,8 @@ const updateUser = async (req, res) => {
     });
     
   } catch (error) {
-    console.error("Error updating user:", error);
+    if (error instanceof ValidationError) return sendValidationError(res, error);
+    console.error("Error updating user:", error.message);
     res.status(500).json({
       success: false,
       error: {
@@ -609,6 +639,9 @@ const updateUser = async (req, res) => {
 const requestPasswordReset = async (req, res) => {
   try {
     const { email } = req.body;
+    if (typeof email !== 'string') {
+      return sendValidationError(res, new ValidationError('Email is required'));
+    }
     
     const user = await userQueries.getUserByEmail(email);
     if (!user) {
@@ -627,11 +660,14 @@ const requestPasswordReset = async (req, res) => {
     // Save reset token
     await query(
       'UPDATE Users SET password_reset_token = $1, password_reset_expires = $2 WHERE user_id = $3',
-      [resetToken, resetExpires, user.user_id]
+      [hashToken(resetToken), resetExpires, user.user_id]
     );
     
     // TODO: Send email with reset link
-    console.log('Password reset token generated for:', email, resetToken);
+    // Until then the token is only shown on a developer's own machine
+    if (process.env.NODE_ENV === 'development') {
+      console.log('DEV ONLY password reset token:', resetToken);
+    }
     
     res.json({
       success: true,
@@ -656,10 +692,11 @@ const requestPasswordReset = async (req, res) => {
 const resetPassword = async (req, res) => {
   try {
     const { token, new_password } = req.body;
+    validatePassword(new_password, 'new_password');
     
     const userResult = await query(
       'SELECT * FROM Users WHERE password_reset_token = $1 AND password_reset_expires > NOW()',
-      [token]
+      [hashToken(token)]
     );
     
     if (userResult.rows.length === 0) {
@@ -692,7 +729,8 @@ const resetPassword = async (req, res) => {
     });
     
   } catch (error) {
-    console.error('Error resetting password:', error);
+    if (error instanceof ValidationError) return sendValidationError(res, error);
+    console.error('Error resetting password:', error.message);
     res.status(500).json({
       success: false,
       error: {
@@ -708,9 +746,8 @@ const resetPassword = async (req, res) => {
 const updateUserPassword = async (req, res) => {
   try {
     const userId = req.params.userId; // User ID to update
-    console.log("User Id when we try to update the password : ", userId);
     const { previousPassword, newPassword } = req.body; // Get previous and new passwords
-    console.log("User Id on udpated password : ", userId);
+    validatePassword(newPassword, 'New password');
 
     // Retrieve the current user from the database
     const user = await userQueries.getUserById(userId);
@@ -719,9 +756,9 @@ const updateUserPassword = async (req, res) => {
     }
 
     // Compare the previous password with the stored password
-    const isMatch = await bcrypt.compare(previousPassword, user.password);
+    const isMatch = await bcrypt.compare(String(previousPassword), user.password);
     if (!isMatch) {
-      return res.status(401).json({ message: 'Previous password is incorrect' });
+      return res.status(400).json({ message: 'Previous password is incorrect' });
     }
 
     // Hash the new password
@@ -732,8 +769,9 @@ const updateUserPassword = async (req, res) => {
 
     res.status(200).json({ message: 'Password updated successfully' });
   } catch (error) {
+    if (error instanceof ValidationError) return sendValidationError(res, error);
     console.log("Error when updating the user's password: ", error.message);
-    res.status(500).json({ message: 'Error updating password', error });
+    res.status(500).json({ message: 'Error updating password' });
   }
 };
 

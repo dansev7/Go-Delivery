@@ -2,7 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const multer = require('multer');
-require('dotenv').config();
+const { jwtSecret } = require('./config/env');
+jwtSecret(); // refuse to start with a missing or leaked secret
 
 // Import routes
 const userRoutes = require('./routes/userRoutes');
@@ -36,6 +37,13 @@ const upload = multer({
 });
 
 const app = express();
+app.disable('x-powered-by');
+// Set TRUST_PROXY=1 behind a hosting provider's proxy, so rate limits see the real client address
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+// Handlers reply with { message, error }: never send the internals of an Error to clients
+app.set('json replacer', function (key, value) {
+  return this[key] instanceof Error ? undefined : value;
+});
 
 // CORS configuration
 const allowedOrigins = process.env.ALLOWED_ORIGINS ? 

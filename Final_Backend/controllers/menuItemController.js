@@ -1,12 +1,16 @@
 // controllers/menuItemController.js
 const menuItemQueries = require('../queries/menuItemQueries');
+const { isAdmin, forbidden } = require('../utils/access');
+
+const invalidPrice = (price) =>
+  price === '' || price === null || !Number.isFinite(Number(price)) || Number(price) <= 0 || Number(price) > 1000000;
+
 
 // Create a new menu item
 const createMenuItem = async (req, res) => {
   try {
     const { name, price, description, image, category, availabilityStatus } = req.body;
     const restaurantId = req.params.restaurantId;
-    console.log("Restaurant Id on creating menuitems : ", restaurantId)
 
     // Fetch manager_id for the given restaurantId
     const managerId = await menuItemQueries.getManagerIdByRestaurantId(restaurantId);
@@ -14,6 +18,10 @@ const createMenuItem = async (req, res) => {
     // Check if the logged-in user is the manager
     if (managerId !== req.user.userId) {
       return res.status(403).json({ message: 'Unauthorized to create menu item for this restaurant' });
+    }
+
+    if (invalidPrice(price)) {
+      return res.status(400).json({ message: 'Price must be greater than 0' });
     }
 
     const newMenuItem = await menuItemQueries.createMenuItem(
@@ -53,9 +61,20 @@ const getMenuItem = async (req, res) => {
 const updateMenuItem = async (req, res) => {
   try {
     const menuItemId = req.params.id;
-    console.log("MenuItemId :", menuItemId);
     const updates = req.body;
-    console.log("Updated Image : ", updates.image);
+
+    const menuItem = await menuItemQueries.getMenuItemById(menuItemId);
+    if (!menuItem) {
+      return res.status(404).json({ message: 'Menu item not found' });
+    }
+    const managerId = await menuItemQueries.getManagerIdByRestaurantId(menuItem.restaurant_id);
+    if (!isAdmin(req.user) && managerId !== req.user.userId) {
+      return forbidden(res, 'Unauthorized to update menu item for this restaurant');
+    }
+    if (invalidPrice(updates.price)) {
+      return res.status(400).json({ message: 'Price must be greater than 0' });
+    }
+
     const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, updates);
     if (!updatedMenuItem) {
       return res.status(404).json({ message: 'Menu item not found' });
@@ -131,35 +150,11 @@ const listMenuItemsByRestaurantCustomer = async (req, res) => {
 };
 
 
-// Update the rating for a menu item
-const rateMenuItem = async (req, res) => {
-  try {
-    const menuItemId = req.params.id;
-    console.log("MenuItemId is : ", menuItemId);
-    const { rating } = req.body;
-    console.log("Menu Item Id : ", menuItemId, "rating : "+ rating);
-
-    if (rating < 1 || rating > 5) {
-      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
-    }
-
-    const updatedMenuItem = await menuItemQueries.updateMenuItemRating(menuItemId, rating);
-    if (!updatedMenuItem) {
-      return res.status(404).json({ message: 'Menu item not found' });
-    }
-    res.json(updatedMenuItem);
-  } catch (error) {
-    console.log("Error when updating menu item rating : ", error.message);
-    res.status(500).json({ message: 'Error updating menu item rating', error });
-  }
-};
-
 module.exports = {
   createMenuItem,
   getMenuItem,
   updateMenuItem,
   deleteMenuItem,
   listMenuItemsByRestaurant,
-  rateMenuItem,
   listMenuItemsByRestaurantCustomer
 };

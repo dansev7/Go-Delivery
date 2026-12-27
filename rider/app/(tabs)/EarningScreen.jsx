@@ -23,7 +23,9 @@ export default function EarningScreen() {
       const token = await SecureStore.getItemAsync('token');
 
       console.log("Rider Id on earning: ", riderId);
-      const earningsResponse = await axios.get(`${apiUrl}/earnings/${riderId}`);
+      const earningsResponse = await axios.get(`${apiUrl}/earnings/${riderId}`, {
+        headers: { Authorization: token }
+      });
       setEarnings(earningsResponse.data);
 
       // Fetch delivery history

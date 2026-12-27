@@ -2,7 +2,6 @@
 const { query } = require('../config/db');
 
 const createUser = async (name, email, password, role, phone_number, address, profile_picture) => {
-  console.log("phone_number : ", phone_number);
   const result = await query(
     'INSERT INTO Users (name, email, password, role, phone_number, address, profile_picture) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
     [name, email, password, role, phone_number, address, profile_picture]
@@ -11,7 +10,7 @@ const createUser = async (name, email, password, role, phone_number, address, pr
 };
 
 const getUserByEmail = async (email) => {
-  const result = await query('SELECT * FROM Users WHERE email = $1', [email]);
+  const result = await query('SELECT * FROM Users WHERE LOWER(email) = $1', [email.trim().toLowerCase()]);
   return result.rows[0];
 };
 

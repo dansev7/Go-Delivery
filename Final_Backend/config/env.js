@@ -1,0 +1,44 @@
+// Loads .env and refuses to run with a missing or publicly known JWT secret.
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const ENV_FILE = path.join(__dirname, '..', '.env');
+const EXAMPLE_FILE = path.join(__dirname, '..', '.env.example');
+
+require('dotenv').config({ path: ENV_FILE });
+
+// SHA-256 of the secret that was once committed to this public repository.
+// Anyone can use it to sign in as any user, so it must never be accepted again.
+const LEAKED_SECRET = 'c8b3f5cc8d4cb91ba59c0985e7950581776c4c7f8de2c855846b6a3b40dc144a';
+
+const isSafeSecret = (secret) =>
+  Boolean(secret) && secret.length >= 32 &&
+  crypto.createHash('sha256').update(secret).digest('hex') !== LEAKED_SECRET;
+
+const jwtSecret = () => {
+  if (!isSafeSecret(process.env.JWT_SECRET)) {
+    throw new Error('JWT_SECRET is missing or unsafe. Run "npm run setup-db" in Final_Backend to generate one.');
+  }
+  return process.env.JWT_SECRET;
+};
+
+// Creates .env when it is missing and replaces an unsafe JWT secret in it.
+const ensureEnvFile = () => {
+  if (!fs.existsSync(ENV_FILE)) {
+    fs.copyFileSync(EXAMPLE_FILE, ENV_FILE);
+    console.log('Created Final_Backend/.env from .env.example');
+  }
+  require('dotenv').config({ path: ENV_FILE });
+  if (!isSafeSecret(process.env.JWT_SECRET)) {
+    process.env.JWT_SECRET = crypto.randomBytes(48).toString('hex');
+    const line = `JWT_SECRET=${process.env.JWT_SECRET}`;
+    const content = fs.readFileSync(ENV_FILE, 'utf8');
+    fs.writeFileSync(ENV_FILE, /^JWT_SECRET=.*$/m.test(content)
+      ? content.replace(/^JWT_SECRET=.*$/m, line)
+      : `${content.trimEnd()}\n${line}\n`);
+    console.log('Generated a new JWT_SECRET in Final_Backend/.env (everyone has to sign in again)');
+  }
+};
+
+module.exports = { jwtSecret, ensureEnvFile };

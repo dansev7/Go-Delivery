@@ -2,7 +2,7 @@
 // ===============================================
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
-require('dotenv').config();
+const { jwtSecret } = require('../config/env');
 
 /**
  * Enhanced authentication middleware with multi-tenant support
@@ -39,7 +39,7 @@ const authMiddleware = async (req, res, next) => {
   
   try {
     // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'jwt_secret_key_for_food_delivery_app_2024');
+    const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
     
     // Get fresh user data from database
     const userResult = await query(

@@ -38,20 +38,9 @@ const listMenuItemsByRestaurant = async (restaurantId) => {
   return result.rows;
 };
 
-// Update the rating for a menu item
-const updateMenuItemRating = async (menuItemId, rating) => {
-  const result = await query(`
-    UPDATE MenuItems
-    SET rating = $1, updated_at = CURRENT_TIMESTAMP
-    WHERE menu_item_id = $2 RETURNING *
-  `, [rating, menuItemId]);
-
-  return result.rows[0];
-};
 // Get the manager_id for a restaurant by restaurant_id
 const getManagerIdByRestaurantId = async (restaurantId) => {
   const result = await query('SELECT manager_id FROM Restaurants WHERE restaurant_id = $1', [restaurantId]);
-  console.log("Result on Manager Id : ",  result.rows[0].manager_id)
   return result.rows[0]?.manager_id;
 };
 
@@ -61,6 +50,5 @@ module.exports = {
   updateMenuItem,
   deleteMenuItem,
   listMenuItemsByRestaurant,
-  updateMenuItemRating,
   getManagerIdByRestaurantId
 };

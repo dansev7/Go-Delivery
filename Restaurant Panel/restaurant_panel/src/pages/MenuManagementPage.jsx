@@ -97,8 +97,6 @@ const MenuManagement = () => {
     };
 
     try {
-      console.log("Token when creating menuItems: ", token);
-
       if (dialogType === 'add') {
           await axios.post(`http://localhost:5000/api/menu-items/${restaurantId}`, requestData, {
               headers: {

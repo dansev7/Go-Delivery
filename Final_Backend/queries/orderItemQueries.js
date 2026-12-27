@@ -1,15 +1,6 @@
 
 const { query } = require('../config/db');
 
-// Create a new order item
-const createOrderItem = async (orderId, menuItemId, quantity, price) => {
-  const result = await query(
-    'INSERT INTO OrderItems (order_id, menu_item_id, quantity, price) VALUES ($1, $2, $3, $4) RETURNING *',
-    [orderId, menuItemId, quantity, price]
-  );
-  return result.rows[0];
-};
-
 // Get all order items with food image for a specific order
 const getOrderItemsWithImage = async (orderId) => {
   const result = await query(
@@ -22,20 +13,6 @@ const getOrderItemsWithImage = async (orderId) => {
     [orderId]
   );
   return result.rows;
-};
-
-// Update an order item (quantity, price)
-const updateOrderItem = async (orderItemId, quantity, price) => {
-  const result = await query(
-    'UPDATE OrderItems SET quantity = $1, price = $2, updated_at = CURRENT_TIMESTAMP WHERE order_item_id = $3 RETURNING *',
-    [quantity, price, orderItemId]
-  );
-  return result.rows[0];
-};
-
-// Delete an order item
-const deleteOrderItem = async (orderItemId) => {
-  await query('DELETE FROM OrderItems WHERE order_item_id = $1', [orderItemId]);
 };
 
 // Get all order items for a specific customer
@@ -72,10 +49,7 @@ const getOrderItemsForRestaurant = async (restaurantId) => {
 };
 
 module.exports = {
-  createOrderItem,
   getOrderItemsWithImage,
-  updateOrderItem,
-  deleteOrderItem,
   getOrderItemsForCustomer,
   getOrderItemsForRestaurant,
 };

@@ -33,18 +33,19 @@ export default function ChangePassword() {
     }
 
     try {
-      const userId = await SecureStore.getItemAsync('userId', userId);
-      console.log("user Id when password change : ", userId);
+      const userId = await SecureStore.getItemAsync('riderId');
+      const token = await SecureStore.getItemAsync('token');
       
       const response = await axios.post(`${apiUrl}/users/${userId}/change-password`, {
         previousPassword: oldPassword,
         newPassword: newPassword,
+      }, {
+        headers: { Authorization: `${token}` },
       });
 
       Alert.alert("Success", response.data.message);
       navigation.goBack(); // Navigate back after successful change
     } catch (error) {
-      console.error("Password change error: ", error);
       Alert.alert("Error", error.response?.data?.message || "Failed to change password.");
     }
   };

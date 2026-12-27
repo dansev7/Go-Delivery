@@ -93,7 +93,7 @@ const OrderManagementPage = () => {
       );  
       fetchOrders(); // Refresh orders after update
     } catch (error) {
-      console.error('Error updating order status:', error);
+      alert(error.response?.data?.message || 'Failed to update the order status.');
     }
   };
 

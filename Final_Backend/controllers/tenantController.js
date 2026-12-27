@@ -5,6 +5,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
+const { jwtSecret } = require('../config/env');
 const { v4: uuidv4 } = require('uuid');
 
 /**
@@ -243,7 +244,7 @@ const createTenant = async (req, res) => {
           role: adminUser.role,
           tenantId: tenantId
         },
-        process.env.JWT_SECRET || 'jwt_secret_key_for_food_delivery_app_2024',
+        jwtSecret(),
         { expiresIn: '24h' }
       );
 

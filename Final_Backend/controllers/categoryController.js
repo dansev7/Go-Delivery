@@ -15,7 +15,6 @@ const getAllCategories = async (req, res) => {
 // Create a new category
 const createCategory = async (req, res) => {
     const { name, image } = req.body;
-    console.log("Name : ", req.body);
     try {
         const category = await categoryQueries.addCategory(name, image);
         res.status(201).json({ message: 'Category created', category });

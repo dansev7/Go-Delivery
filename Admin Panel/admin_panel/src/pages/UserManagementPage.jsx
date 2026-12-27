@@ -81,7 +81,7 @@ const UserManagement = () => {
         comments: '',
       });
     } catch (error) {
-      console.error('Error registering user: ', error);
+      alert(error.response?.data?.message || error.response?.data?.error?.message || 'Failed to register the user.');
     }
   };
 

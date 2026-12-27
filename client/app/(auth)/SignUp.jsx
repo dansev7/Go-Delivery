@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text } from 'react-native';
+import { View, Text, Alert } from 'react-native';
 import { styled } from 'nativewind';
 import * as SecureStore from 'expo-secure-store'; // Import SecureStore
 import { Link, useRouter } from 'expo-router';
@@ -50,10 +50,10 @@ export default function SignUp() {
         // Navigate to the sign-in page or home screen
         router.push('/SignIn'); // Navigate to sign-in page
       } else {
-        console.log('Sign-up failed:', data);
+        Alert.alert('Sign up failed', data.message || data.error?.message || 'Please check your details.');
       }
     } catch (error) {
-      console.error('Error signing up:', error);
+      Alert.alert('Error', 'Could not reach the server. Please try again.');
     } finally {
       setisSubmitting(false);
     }

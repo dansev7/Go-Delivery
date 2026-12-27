@@ -3,7 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
-require('dotenv').config();
+const { ensureEnvFile } = require('./config/env');
+ensureEnvFile();
 const MigrationRunner = require('./migrate');
 
 const DB_NAME = process.env.DB_NAME || 'Food_Delivery';
@@ -54,6 +55,7 @@ async function main() {
     if (!state.has_001) await runner.runMigration('001_create_saas_multitenant_schema.sql');
     if (!state.has_002) await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
     await runner.runMigration('004_default_tenant_on_insert.sql'); // re-runnable
+    await runner.runMigration('005_order_payment_reference.sql'); // re-runnable
   } finally {
     await runner.close();
   }
@@ -63,6 +65,6 @@ async function main() {
 main().catch((error) => {
   console.error(`\nDatabase setup failed: ${error.message || error.code}`);
   if (error.code === 'ECONNREFUSED') console.error('PostgreSQL is not running, or DB_HOST/DB_PORT in Final_Backend/.env is wrong.');
-  if (error.code === '28P01') console.error('Wrong password: set DB_PASSWORD in Final_Backend/.env to your own PostgreSQL password.');
+  if (error.code === '28P01' || !process.env.DB_PASSWORD) console.error('Wrong or missing password: set DB_PASSWORD in Final_Backend/.env to your own PostgreSQL password.');
   process.exit(1);
 });

@@ -17,7 +17,12 @@ Run every command below from the repository root. They work in PowerShell, macOS
 You need Node.js 18 or newer (tested with 22), PostgreSQL 12 or newer (tested with 16), and Android Studio if you want an emulator.
 
 1. Make sure PostgreSQL is running (see below).
-2. Set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. If it contains `#`, put it in double quotes. Don't commit that change: `git update-index --skip-worktree Final_Backend/.env` makes Git ignore it.
+2. Create your settings file, then set `DB_PASSWORD` in `Final_Backend/.env` to your own PostgreSQL password. If it contains `#`, put it in double quotes. Git ignores this file, so your passwords stay on your computer.
+
+```bash
+cp Final_Backend/.env.example Final_Backend/.env
+```
+
 3. Install everything, prepare the database and create the test accounts:
 
 ```bash
@@ -25,6 +30,14 @@ node scripts/setup.mjs
 ```
 
 It is safe to run again: existing data is kept.
+
+### Accounts
+
+Anyone can sign up as a customer in the app. Restaurant managers and riders are created by an admin, in the admin dashboard under *User Management*. To create your own admin:
+
+```bash
+npm --prefix Final_Backend run create-admin -- you@example.com YourPassword1 "Your Name"
+```
 
 ### Test accounts
 
@@ -77,6 +90,12 @@ node scripts/dev.mjs rider
 
 **Stop:** press `Ctrl+C` in each terminal. PostgreSQL can stay running.
 
+**Run the security tests** (needs PostgreSQL; uses its own temporary database):
+
+```bash
+npm --prefix Final_Backend test
+```
+
 **Check that everything still talks to each other** (backend must be running; this creates a test order and review):
 
 ```bash
@@ -118,7 +137,7 @@ An iPhone can't install the older Expo Go, so use Android for now.
 
 ## Payments (Chapa)
 
-The customer app creates an order only after Chapa's payment page reports success. This needs internet access and a **test** secret key from your own Chapa dashboard, in `Final_Backend/.env`:
+The customer app creates the order first, then opens Chapa's payment page. The backend asks Chapa whether the payment went through before marking the order as paid, and a restaurant can only confirm paid orders. This needs internet access and a **test** secret key from your own Chapa dashboard, in `Final_Backend/.env`:
 
 ```
 CHAPA_URL=https://api.chapa.co/v1
@@ -140,7 +159,9 @@ This guide covers Expo Go. A standalone APK needs changes that aren't made yet:
 
 | Message or symptom | Cause |
 |---|---|
-| `Wrong password` or `28P01` | `DB_PASSWORD` in `Final_Backend/.env` isn't your PostgreSQL password |
+| `Wrong or missing password` or `28P01` | `DB_PASSWORD` in `Final_Backend/.env` isn't your PostgreSQL password |
+| `JWT_SECRET is missing or unsafe` | Run `npm --prefix Final_Backend run setup-db`, which generates a new one |
+| `Too many attempts` when signing in | 10 wrong passwords in 15 minutes; restart the backend to clear it |
 | `ECONNREFUSED` on 5432 | PostgreSQL isn't running |
 | `EADDRINUSE` or "Port 5174 is already in use" | The app, or another project, is already using that port. The dashboard ports are set at the top of `scripts/dev.mjs` |
 | Mobile app shows `Network Error` | Backend stopped, wrong address, or firewall |
