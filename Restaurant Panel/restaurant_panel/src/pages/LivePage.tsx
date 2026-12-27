@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Bike, Check, Clock3, CookingPot, ReceiptText, Timer, Wallet } from 'lucide-react';
+import { Bell, BellOff, Bike, Check, Clock3, CookingPot, ReceiptText, Timer, Wallet } from 'lucide-react';
 import { errorText } from '@shared/api';
 import { Button, Card, Empty, Head, SunDisc, Tag, useToast, type Icon } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../mobile-shared/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay, timeText } from '../../../../mobile-shared/time';
 import { getSales, setStatus, type Order } from '../lib/data';
+import { setSound, useSound } from '../lib/bell';
 import { useKitchen, useRestaurant } from '../lib/kitchen';
 import { lengthText, number, span, stateOf } from '@shared/orders';
 import { OrderDialog } from './OrderDialog';
@@ -71,6 +72,7 @@ export default function LivePage() {
   const { data: sales } = useLoad(() => getSales(7), '', 60000);
   const now = useNow();
   const toast = useToast();
+  const sound = useSound();
   const [openId, setOpenId] = useState<number>();
   const [busy, setBusy] = useState<number>();
 
@@ -108,6 +110,7 @@ export default function LivePage() {
     <>
       <Head title="Orders" text={[waiting.length && `${waiting.length} new`, `${jobs.length} under way`, late && `${late} late`].filter(Boolean).join(', ')}>
         {error && <Tag tone="bad">Not up to date: {error}</Tag>}
+        <Button kind={sound ? 'line' : 'sun'} icon={sound ? Bell : BellOff} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'Sound on' : 'Turn on sound'}</Button>
         {hours && <Tag tone={isOpen ? 'good' : 'quiet'} icon={Clock3}>{isOpen ? `Open until ${clockText(hours.to)} ${partOfDay(hours.to)}` : `Closed, opens at ${clockText(hours.from)} ${partOfDay(hours.from)}`}</Tag>}
       </Head>
       <div className="stack">

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorText } from './api';
 
-/** Loads data when `key` changes, and again every `every` milliseconds while the page is visible */
-export function useLoad<T>(load: () => Promise<T>, key: string | number = '', every = 0) {
+/** Loads data when `key` changes, and again every `every` milliseconds while the page is visible, or always with `inBackground` */
+export function useLoad<T>(load: () => Promise<T>, key: string | number = '', every = 0, inBackground = false) {
   const [state, setState] = useState<{ key: string | number; data?: T; error?: string }>({ key });
   const latest = useRef(load);
   const run = useRef(0);
@@ -21,11 +21,11 @@ export function useLoad<T>(load: () => Promise<T>, key: string | number = '', ev
   useEffect(() => {
     const runs = run;
     void reload();
-    const again = () => { if (!document.hidden) void reload(); };
+    const again = () => { if (inBackground || !document.hidden) void reload(); };
     const timer = every ? setInterval(again, every) : undefined;
     if (every) document.addEventListener('visibilitychange', again);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', again); runs.current++; };
-  }, [reload, every]);
+  }, [reload, every, inBackground]);
 
   return { data: state.key === key ? state.data : undefined, error: state.key === key ? state.error : undefined, reload };
 }

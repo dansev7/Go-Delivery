@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useLoad } from '@shared/useLoad';
 import { Waiting } from '@shared/ui';
+import { useRinging } from './bell';
 import { getActive, getRestaurant, type Order, type Restaurant } from './data';
 
 type Kitchen = { restaurant: Restaurant | null; orders: Order[]; error?: string; reload: () => Promise<void> };
@@ -14,10 +15,11 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   const { data, error, reload } = useLoad(async () => {
     const restaurant = await getRestaurant();
     return { restaurant, orders: restaurant ? await getActive(restaurant.restaurant_id) : [] };
-  }, '', 10000);
+  }, '', 10000, true);
   const kitchen = useMemo(() => data && { ...data, error, reload }, [data, error, reload]);
 
   const waiting = data?.orders.filter((o) => o.order_status === 'pending').length ?? 0;
+  useRinging(data?.orders.filter((o) => o.order_status === 'pending').map((o) => o.order_id).join() ?? '');
   useEffect(() => {
     // Seen from another tab too
     const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');

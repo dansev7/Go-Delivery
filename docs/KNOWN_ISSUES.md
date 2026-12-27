@@ -10,7 +10,6 @@
 | Two moderate advisories in nodemon | Affects development only | Replace with `node --watch` |
 | Photos in `client/assets` have unknown licences, some show real brands | Must not ship publicly | Replace before release |
 | Rider terms still say "[Your Country]" and "[Your City]" | The text is not legally complete | Owner to fill in, ideally with a lawyer |
-| The About page says the company serves Gondar | Test data and the map start in Addis Ababa | Owner to confirm the city |
 | Road routes come from OSRM's public demo server | No guarantee it stays available, and not meant for business use | Host OSRM or choose a paid provider before release |
 | Google Maps needs a key in an installed Android app | The map works in Expo Go but is blank in a release build | Add a key when building for the store |
 | Mobile apps were tested in a browser and as Android bundles, not on a phone | Maps, dragging and payment pages can differ | Check on a real phone |

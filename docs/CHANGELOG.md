@@ -29,6 +29,8 @@
 - The unused multi-company module is off unless `ENABLE_SAAS=true`.
 
 ### Fixed
+- The restaurant dashboard keeps looking for orders while its tab is in the background, and rings until a new order is answered.
+- The About page names Addis Ababa as the city served.
 - An expired login returns to the sign-in page (mobile apps).
 - The contact pages call and email support. Before, the customer button did nothing and the rider form only pretended to send.
 - Search finds kinds of food and places, not only names.
