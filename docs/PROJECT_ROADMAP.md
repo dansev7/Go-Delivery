@@ -6,9 +6,9 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 |---|---|---|---|
 | 1 | Audit, strategy, dependency security | done | Documents match the code; dashboards have no known vulnerabilities |
 | 2 | Order lifecycle and data reliability | done | Riders can take cooking orders, times are recorded, ratings update, paid orders cannot be deleted; all covered by tests |
-| 3 | Shared mobile design system | **now** | Theme, API client and components used by both apps |
-| 4 | Customer app redesign | next | Every screen below works with real data, old screens removed |
-| 5 | Rider app redesign | next | Same |
+| 3 | Shared mobile design system | done | Theme, API client and components used by both apps |
+| 4 | Customer app redesign | built, needs a check on a phone | Every screen below works with real data, old screens removed |
+| 5 | Rider app redesign | **now** | Same |
 | 6 | Restaurant dashboard redesign | later | Same, React 19, no MUI |
 | 7 | Admin dashboard redesign | later | Same |
 | 8 | Live updates and notifications | later | An order change reaches the other apps without reloading |

@@ -13,7 +13,9 @@ Checked 27 December 2026 with `npm outdated`, `npm audit` and the official Node.
 | ESLint | 9 | 10 | Supported | Low | After the dashboards |
 | Expo SDK | 58.1 | 58.1 | Current; 3 moderate advisories in build tools | None | Follow Expo |
 | React Native | 0.88 | 0.89 | The version Expo 58 requires | None | Moves with Expo |
-| NativeWind | 4.2 | 4.2 | Ties the apps to Tailwind 3 | Medium | Remove during the redesign |
+| NativeWind | 4.2 | 4.2 | Ties the apps to Tailwind 3 | Medium | Removed from the customer app; rider next |
+| TypeScript | 6.0 | 7.1 | The version Expo 58 recommends | None | Moves with Expo |
+| react-native-svg, lucide-react-native | 15.16, 1.96 | current for Expo 58 | No advisories | None | |
 | react-native-webview | 14.0 | 17.2 | The version Expo 58 requires | None | Moves with Expo |
 | PostgreSQL | 16 | n/a here | Supported until November 2028 | Low | None |
 | pg | 8.23 | 8.23 | Current | None | |
