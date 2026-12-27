@@ -5,7 +5,8 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
-const { v4: uuidv4 } = require('uuid');
+const { jwtSecret } = require('../config/env');
+const { randomUUID } = require('node:crypto');
 
 /**
  * Create a new tenant (Tenant Onboarding)
@@ -112,7 +113,7 @@ const createTenant = async (req, res) => {
       await client.query('BEGIN');
 
       // Create tenant
-      const tenantId = uuidv4();
+      const tenantId = randomUUID();
       const tenantResult = await client.query(`
         INSERT INTO Tenants (
           tenant_id, name, subdomain, custom_domain, status,
@@ -243,7 +244,7 @@ const createTenant = async (req, res) => {
           role: adminUser.role,
           tenantId: tenantId
         },
-        process.env.JWT_SECRET || 'jwt_secret_key_for_food_delivery_app_2024',
+        jwtSecret(),
         { expiresIn: '24h' }
       );
 

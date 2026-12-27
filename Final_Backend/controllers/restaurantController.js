@@ -1,15 +1,26 @@
 const restaurantQueries = require('../queries/restaurantQueries');
 
+// Returns what is wrong with the details of a restaurant, or null. Only looks at what was sent.
+const invalidDetails = ({ name, average_delivery_time: minutes, latitude, longitude }) => {
+  const outside = (value, limit) => !Number.isFinite(value) || Math.abs(value) > limit;
+  if (name !== undefined && !String(name ?? '').trim()) return 'The restaurant needs a name';
+  if (![undefined, null, ''].includes(minutes) && !(Number.isInteger(Number(minutes)) && minutes >= 5 && minutes <= 180)) {
+    return 'The delivery time must be between 5 and 180 minutes';
+  }
+  if ((latitude ?? null) === null && (longitude ?? null) === null) return null;
+  return outside(latitude, 90) || outside(longitude, 180) ? 'The map position is not valid' : null;
+};
+
 const createRestaurant = async (req, res) => {
   try {
+    const problem = invalidDetails({ ...req.body, name: req.body.name ?? '' });
+    if (problem) return res.status(400).json({ message: problem });
     const { name, location, phone_number, image, logo, opening_hours, average_delivery_time, category } = req.body;
     const managerId = req.user.userId; // Manager ID from the authenticated user
-    console.log("Manager Id : ", managerId);
 
-    // Check if the user has the role of restaurant_manager
-    // if (req.user.role !== 'restaurant_manager') {
-    //   return res.status(403).json({ message: 'Access denied. User is not a restaurant manager.' });
-    // }
+    if (await restaurantQueries.getRestaurantByManager(managerId)) {
+      return res.status(409).json({ message: 'You already have a restaurant' });
+    }
 
     const newRestaurant = await restaurantQueries.createRestaurant(
       name,
@@ -20,12 +31,14 @@ const createRestaurant = async (req, res) => {
       opening_hours,
       average_delivery_time,
       managerId,
-      category
+      category,
+      req.body.latitude,
+      req.body.longitude
     );
 
     res.status(201).json(newRestaurant);
   } catch (error) {
-    console.log("Error : ", error.message);
+    console.error('createRestaurant:', error.message);
     res.status(500).json({ message: 'Error creating restaurant', error });
   }
 };
@@ -33,14 +46,13 @@ const createRestaurant = async (req, res) => {
 const getRestaurant = async (req, res) => {
   try {
     const restaurantId = req.params.id;
-    console.log("Restaurant Id on get Restaurant : ", restaurantId);
     const restaurant = await restaurantQueries.getRestaurantById(restaurantId);
     if (!restaurant) {
       return res.status(404).json({ message: 'Restaurant not found' });
     }
     res.json(restaurant);
   } catch (error) {
-    console.log("Error : ", error.message);
+    console.error('getRestaurant:', error.message);
     res.status(500).json({ message: 'Error fetching restaurant', error });
   }
 };
@@ -49,23 +61,26 @@ const updateRestaurant = async (req, res) => {
   try {
     const restaurantId = req.params.id;
     const role = req.user.role;
-    console.log("Restaurant Id : ", restaurantId);
     const updates = req.body;
-    console.log("Updates Field : ", updates);
+    const problem = invalidDetails(updates);
+    if (problem) return res.status(400).json({ message: problem });
+    if (updates.average_delivery_time === '') updates.average_delivery_time = null;
     let updatedRestaurant;
-    // console.log("Updates : ", updates);
     if(role === 'admin'){
       updatedRestaurant = await restaurantQueries.updateRestaurantAdmin(restaurantId, updates);
     } else if (role === 'restaurant_manager') {
+      // For managers the id in the URL is their own user id
+      if (Number(restaurantId) !== req.user.userId) {
+        return res.status(403).json({ message: 'You can only edit your own restaurant' });
+      }
       updatedRestaurant = await restaurantQueries.updateRestaurant(restaurantId, updates);
     }
     if (!updatedRestaurant) {
-      console.log("Restaurant Not found")
       return res.status(404).json({ message: 'Restaurant not found' });
     }
     res.json(updatedRestaurant);
   } catch (error) {
-    console.log("Errror updating restaurant : ", error.message);
+    console.error('updateRestaurant:', error.message);
     res.status(500).json({ message: 'Error updating restaurant', error });
   }
 };
@@ -79,6 +94,7 @@ const deleteRestaurant = async (req, res) => {
     }
     res.json({ message: 'Restaurant deleted successfully' });
   } catch (error) {
+    console.error('deleteRestaurant:', error.message);
     res.status(500).json({ message: 'Error deleting restaurant', error });
   }
 };
@@ -86,103 +102,31 @@ const deleteRestaurant = async (req, res) => {
 // Updated to fetch all restaurants for admin
 const listRestaurants = async (req, res) => {
   try {
-    const role = req.user.role;
-    console.log("Role : ", role);
-    let restaurants;
-
-    if (role === 'admin') {
-      // Fetch all restaurants if the user is an admin
-      restaurants = await restaurantQueries.listAllRestaurants();
-    } else if (role === 'restaurant_manager') {
-      // Fetch only the manager's restaurants if the user is a restaurant manager
-      const managerId = req.user.userId;
-      console.log("Manager Id: ", managerId);
-      restaurants = await restaurantQueries.listAllRestaurants(managerId);
-    } else if ( role === 'customer') {
-      restaurants = await restaurantQueries.listAllRestaurants();
-      // console.log("Restaurants : ", restaurants);
-    } else{
-      return res.status(403).json({ message: 'Access denied.' });
-    }
-
-    res.json(restaurants);
+    // Managers get their own restaurant, everyone else all of them
+    const managerId = req.user.role === 'restaurant_manager' ? req.user.userId : null;
+    res.json(await restaurantQueries.listRestaurants(managerId));
   } catch (error) {
-    console.log("Error listing restaurants: ", error.message);
-    res.status(500).json({ message: 'Error fetching restaurants', error });
+    console.error('Error listing restaurants:', error.message);
+    res.status(500).json({ message: 'Error fetching restaurants' });
   }
 };
 
-// Update restaurant rating after a review is added
-const addReview = async (req, res) => {
+
+
+// Sales figures of the manager's own restaurant
+const SALES_DAYS = [7, 30, 90];
+const getSales = async (req, res) => {
   try {
-    const { restaurantId, menuItemId, deliveryPersonId, rating, review } = req.body;
-    const userId = req.user.userId;
-
-    // Add review to RatingsAndReviews
-    const result = await query(
-      'INSERT INTO RatingsAndReviews (user_id, restaurant_id, menu_item_id, delivery_person_id, rating, review) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
-      [userId, restaurantId, menuItemId, deliveryPersonId, rating, review]
-    );
-
-    // Update restaurant rating
-    await restaurantQueries.updateRestaurantRating(restaurantId);
-
-    res.status(201).json(result.rows[0]);
+    const days = Number(req.query.days ?? 30);
+    if (!SALES_DAYS.includes(days)) return res.status(400).json({ message: `days must be one of ${SALES_DAYS.join(', ')}` });
+    const restaurant = await restaurantQueries.getRestaurantByManager(req.user.userId);
+    if (!restaurant) return res.status(404).json({ message: 'You have no restaurant yet' });
+    res.json(await restaurantQueries.getSales(restaurant.restaurant_id, days));
   } catch (error) {
-    res.status(500).json({ message: 'Error adding review', error });
+    console.error('getSales:', error.message);
+    res.status(500).json({ message: 'Error fetching sales' });
   }
 };
-
-
-
-// Fetch dashboard data for a specific restaurant
-const getRestaurantDashboard = async (req, res) => {
-  try {
-    const managerId = req.user.userId; // Assuming the manager is authenticated
-    console.log("ManagerId on the dashboard side: ", managerId);
-
-    // Check if the manager has a restaurant
-    const restaurant = await restaurantQueries.getRestaurantByManager(managerId);
-
-    if (!restaurant) {
-      return res.status(200).json({
-        isNewManager: true,  // Flag to indicate a new manager without a restaurant
-        totalOrders: 0,
-        pendingOrders: 0,
-        completedOrders: 0,
-        cancelledOrders: 0,
-        totalRevenue: 0,
-        popularFood: [],
-        ordersByMonth: []
-      });
-    }
-
-    // Fetch restaurant dashboard statistics if the restaurant exists
-    const totalOrders = await restaurantQueries.getTotalOrders(managerId);
-    const pendingOrders = await restaurantQueries.getPendingOrders(managerId);
-    const completedOrders = await restaurantQueries.getCompletedOrders(managerId);
-    const cancelledOrders = await restaurantQueries.getCancelledOrders(managerId);
-    const totalRevenue = parseFloat(await restaurantQueries.getTotalRevenue(managerId)) || 0;
-    const popularFood = await restaurantQueries.getPopularFoodByRating(managerId);
-    const ordersByMonth = await restaurantQueries.getOrdersByMonth(managerId);
-
-    return res.status(200).json({
-      isNewManager: false,  // Manager has a restaurant, load the dashboard normally
-      restaurant,
-      totalOrders,
-      pendingOrders,
-      completedOrders,
-      cancelledOrders,
-      totalRevenue,
-      popularFood,
-      ordersByMonth
-    });
-  } catch (error) {
-    console.error("Error fetching restaurant dashboard data: ", error);
-    return res.status(500).json({ error: "Internal Server Error", message: error.message });
-  }
-};
-
 
 module.exports = {
   createRestaurant,
@@ -190,6 +134,5 @@ module.exports = {
   updateRestaurant,
   deleteRestaurant,
   listRestaurants,
-  addReview,
-  getRestaurantDashboard
+  getSales
 };

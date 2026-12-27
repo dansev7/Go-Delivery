@@ -18,3 +18,10 @@ web-build/
 
 expo-env.d.ts
 # @end expo-cli
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded images
+uploads/

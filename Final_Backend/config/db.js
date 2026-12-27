@@ -1,15 +1,9 @@
 // db.js
 const { Pool } = require('pg');
-require('dotenv').config();
+const dbConfig = require('./dbConfig');
 
 // Create a new pool instance with environment variables
-const pool = new Pool({
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  database: process.env.DB_NAME || 'Food_Delivery',
-  password: process.env.DB_PASSWORD || 'danaye7',
-  port: process.env.DB_PORT || 5432,
-});
+const pool = new Pool(dbConfig);
 
 // Function to execute queries
 const query = (text, params) => pool.query(text, params);

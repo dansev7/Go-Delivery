@@ -1,0 +1,33 @@
+import { createAccount } from '@shared/account';
+import { createApi } from '@shared/api';
+
+export const TOKEN_KEY = 'token';
+const api = createApi(TOKEN_KEY);
+export const account = createAccount(api);
+
+export type Delivery = {
+  order_id: number; order_status: 'confirmed' | 'preparing' | 'on_the_way' | 'delivered'; delivery_address: string; delivery_fee: string;
+  promised_at: string | null; picked_up_at: string | null; delivered_at: string;
+  restaurant_name: string; restaurant_location: string; restaurant_phone: string | null; restaurant_image: string | null;
+  latitude: number | null; longitude: number | null; item_count: number; item_summary: string | null; customer_name: string;
+};
+/** The customer's phone number comes only with orders this rider has accepted */
+export type MyDelivery = Delivery & { phone_number: string | null };
+export type Earnings = {
+  today_earnings: string; week_earnings: string; month_earnings: string; all_time_earnings: string;
+  today_deliveries: number; all_time_deliveries: number; days: { date: string; deliveries: number; earnings: string }[];
+};
+export type Rider = { rider_id: number; status: 'available' | 'busy' | 'offline'; vehicle_type: string | null; location: string | null };
+export type Pin = { restaurant_id: number; title: string; location: string; latitude: number; longitude: number };
+
+const get = async <R>(url: string) => (await api.get<R>(url)).data;
+
+export const getAvailable = () => get<Delivery[]>('/riders/available-orders');
+export const getAccepted = () => get<MyDelivery[]>('/riders/accepted-orders');
+export const getDelivered = () => get<MyDelivery[]>('/riders/delivered-orders');
+export const accept = (orderId: number) => api.put(`/riders/accept-order/${orderId}`);
+export const markDelivered = (orderId: number) => api.put(`/riders/mark-delivered/${orderId}`);
+export const getEarnings = (riderId: number) => get<Earnings>(`/earnings/${riderId}`);
+export const getRider = async (riderId: number) => (await get<{ data: Rider }>(`/riders/${riderId}`)).data;
+export const setDuty = (riderId: number, on: boolean) => api.put(`/riders/status/${riderId}`, { status: on ? 'available' : 'offline' });
+export const getPins = () => get<Pin[]>('/branches');

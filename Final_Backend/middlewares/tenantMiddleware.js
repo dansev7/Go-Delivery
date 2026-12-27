@@ -3,7 +3,6 @@
 // This middleware handles tenant discovery and isolation for the SaaS platform
 
 const { query } = require('../config/db');
-const { v4: uuidv4 } = require('uuid');
 
 /**
  * Tenant Discovery Strategy
@@ -11,7 +10,7 @@ const { v4: uuidv4 } = require('uuid');
  * 2. Check custom domain (e.g., orders.pizzahut.com) 
  * 3. Check X-Tenant-ID header
  * 4. Check tenant_id in JWT token
- * 5. Fall back to default tenant for backward compatibility
+ * 5. Fall back to the default tenant, which the customer, rider and dashboard apps use
  */
 
 class TenantContextError extends Error {
@@ -160,25 +159,13 @@ const tenantContext = async (req, res, next) => {
       tenant = await resolveTenant(identifier);
     }
 
-    // Fall back to default tenant for backward compatibility (development only)
-    if (!tenant && process.env.NODE_ENV !== 'production') {
+    // The four apps don't belong to a specific tenant: they use the default one
+    if (!tenant) {
       const defaultTenantResult = await query(
         'SELECT * FROM Tenants WHERE subdomain = $1',
         ['default']
       );
       tenant = defaultTenantResult.rows[0];
-    }
-
-    // If no tenant found and we're in production, reject the request
-    if (!tenant && process.env.NODE_ENV === 'production') {
-      return res.status(404).json({
-        success: false,
-        error: {
-          code: 'TENANT_NOT_FOUND',
-          message: 'Tenant not found or inactive',
-          statusCode: 404
-        }
-      });
     }
 
     // Set tenant context

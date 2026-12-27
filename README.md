@@ -1,109 +1,41 @@
-🛵 **Go Food Delivery System**
-==============================
+# Go Delivery
 
-A comprehensive, full-stack food delivery ecosystem featuring mobile applications for customers and riders, along with a powerful web management portal for restaurants and administrators.
+A food delivery platform for Addis Ababa: two mobile apps, two web dashboards and one API.
 
-📱 Project Overview
--------------------
+| App | For | Built with |
+|---|---|---|
+| Customer app | Browse restaurants, order, pay with Chapa, follow the order, review dishes | Expo, React Native |
+| Rider app | See nearby restaurants on a map, accept deliveries, track earnings | Expo, React Native, react-native-maps |
+| Restaurant dashboard | Accept orders, manage the menu, read reviews and sales | React, Vite |
+| Admin dashboard | Manage restaurants, riders, users, categories and orders | React, Vite |
+| API | Everything above | Node.js, Express, PostgreSQL |
 
-**Go Food Delivery System** is designed to bridge the gap between hungry customers, local restaurants, and delivery partners. The system ensures a seamless flow from order placement to doorstep delivery through real-time data synchronization.
+## Run it
 
-The project consists of three main interfaces:
-
-1.  **Customer App (Mobile):** For browsing menus, ordering food, and tracking deliveries.
-    
-2.  **Rider App (Mobile):** For delivery partners to accept tasks and navigate to locations.
-    
-3.  **Admin & Restaurant Portal (Web):** For managing menus, tracking business analytics, and dispatching orders.
-    
-
-✨ Key Features
---------------
-
-*   📍 **Real-time Order Tracking** – Live GPS tracking of riders using Google Maps integration.
-    
-*   💳 **Secure Payments** – Integrated payment gateways (Stripe/Razorpay) for seamless transactions.
-    
-*   🔔 **Instant Notifications** – Real-time push notifications for order status updates (Placed, Preparing, Out for Delivery).
-    
-*   🗺️ **Map Integration** – Advanced routing for riders and precise location picking for customers.
-    
-*   📊 **Admin Dashboard** – Comprehensive tools for managing users, restaurants, and financial reports.
-    
-*   🏪 **Restaurant Management** – Easy menu updates, toggle item availability, and order management.
-    
-
-## 🛠️ Tools Used
-
-- ⚛️ **React Native** – Cross-platform framework for Customer and Rider mobile apps.
-- 🌐 **React.js** – Modern web framework for the Admin and Restaurant Manager portals.
-- 🟢 **Node.js & Express** – Scalable backend API to handle business logic and routing.
-- 🐘 **PostgreSQL** – Robust relational database for managing users, orders, and complex relationships.
-- 🔄 **Socket.io** – Powering real-time, bidirectional communication for order tracking.
-- 💳 **Chapa API** – Primary payment gateway for local and international transactions.
-
----
-
-🚀 Get Started
---------------
-
-### 1\. Clone and Install Dependencies
+You need Node.js 22.13 or newer and PostgreSQL. Set `DB_PASSWORD` in `Final_Backend/.env` first; [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) explains each step.
 
 ```bash
-# Install Mobile dependencies  cd mobile-app  npm install  # Install Web Portal dependencies  cd web-portal  npm install   
+node scripts/setup.mjs
 ```
-
-### 2\. Configure Environment Variables
-
-Create a .env file in both directories and add your API keys:
-
-*   Maps API Key
-    
-*   Payment Gateway Secret
-    
-*   Backend Service URL
-    
-
-### 3\. Run the Project
-
-**For Mobile:**
 
 ```bash
-npx expo start
+node scripts/dev.mjs web
 ```
 
-**For Web:**
+Admin opens on http://localhost:5174 and Restaurant on http://localhost:5175. For the phone apps, see [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
+
+## Test it
 
 ```bash
-npm start
+npm --prefix Final_Backend test
 ```
 
-🔄 Project Structure
---------------------
+The tests start the real server with its own temporary database and a stand-in for Chapa.
 
-*   **/customer-app** – React Native code for the user-facing application.
-    
-*   **/rider-app** – React Native code optimized for delivery logistics.
-    
-*   **/admin-portal** – React Web dashboard for system-wide control.
-    
-*   **/shared-components** – Reusable UI elements across all platforms.
-    
+## How it is built
 
-📚 Documentation & Support
---------------------------
+- Prices and payment results are decided by the server, never by an app.
+- An order counts as paid only after the server has checked it with Chapa.
+- Each person can reach only their own records.
 
-*   [API Reference](https://www.google.com/search?q=https://github.com/gofood/docs)
-    
-*   [Deployment Guide](https://www.google.com/search?q=https://github.com/gofood/deploy)
-    
-
-🌍 Join the Community
----------------------
-
-*   Follow us on Twitter: [@GoFoodDev](https://www.google.com/search?q=https://twitter.com/gofooddev)
-    
-*   Discord Support: [https://chat.gofood.dev](https://www.google.com/search?q=https://chat.gofood.dev)
-    
-
-© 2026 Go Food Delivery System. All rights reserved.
+More: [architecture](docs/ARCHITECTURE.md), [strategy](docs/ARCHITECTURE_STRATEGY.md), [roadmap](docs/PROJECT_ROADMAP.md), [decisions](docs/TECHNICAL_DECISIONS.md), [audit](docs/PROJECT_AUDIT.md), [known issues](docs/KNOWN_ISSUES.md), [technologies](docs/TECHNOLOGY_INVENTORY.md), [changelog](docs/CHANGELOG.md).

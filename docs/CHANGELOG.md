@@ -1,0 +1,59 @@
+# Changelog
+
+## Unreleased
+
+### Added
+- Notifications for customers and riders while the app is closed. Each app must first be linked to Expo, see NOTIFICATIONS.md.
+- Times for payment, promise, confirmation, pickup, delivery and cancellation of each order.
+- Customers can get their rider's name, phone and vehicle; riders get the pickup address and a summary of the bag.
+- Restaurant positions for the rider's map.
+- Rider earnings for each of the last 7 days.
+- Restaurant dashboard redesigned: orders on a time line from paid to promised, switch a dish to sold out, sales compared with the period before, ratings by dish, and settings with opening hours and map position. It also works on a phone.
+- Admin dashboard redesigned: figures against the period before, a list of orders that need attention (late, not accepted, no rider, refund to make) with who to call, searchable orders and accounts, riders and what they are delivering.
+- `web-shared/`: one theme, sign-in and set of components for both dashboards.
+- Customer app redesigned: every screen, with arrival times first, a day slider on the home page, live order tracking, and standard or Ethiopian clock.
+- Rider app redesigned: live map with restaurants and the road to them, duty switch, slide to deliver, a dark screen after sunset, earnings by day, and history with early or late.
+- Unpaid orders can be paid later from the Orders page.
+- The order survives moving between screens, and a dish can be added from its own page.
+- `mobile-shared/`: one theme, API client and set of components for both mobile apps.
+
+### Changed
+- Both dashboards are TypeScript and React 19, without MUI, Tailwind or Chart.js. Amounts are in birr, not dollars.
+- Changing a restaurant leaves everything that was not sent as it is.
+- Both mobile apps are TypeScript and no longer use NativeWind.
+- Each app accepts only its own kind of account.
+- Riders can take orders that are still being prepared.
+- Riders see a customer's phone number only after accepting the order.
+- A dish can be rated once per customer, after delivery. Ratings on dishes and restaurants follow the reviews.
+- Deleting a dish, restaurant or customer keeps past orders. Paid orders cannot be deleted.
+- Days and weeks are counted in Addis Ababa time (`APP_TIMEZONE`).
+- The unused multi-company module is off unless `ENABLE_SAAS=true`.
+
+### Fixed
+- The dashboards show what a customer paid without the delivery fee, because customers are not charged for it.
+- The restaurant dashboard keeps looking for orders while its tab is in the background, and rings until a new order is answered.
+- The About page names Addis Ababa as the city served.
+- An expired login returns to the sign-in page (mobile apps).
+- The contact pages call and email support. Before, the customer button did nothing and the rider form only pretended to send.
+- Search finds kinds of food and places, not only names.
+- Earnings no longer mix the same week or month of different years.
+- Restaurant managers get only their own restaurant from the restaurant list.
+
+After updating, run `npm --prefix Final_Backend run setup-db` once.
+
+### Security
+- Upgrade Vite 5 to 8 in both dashboards, closing a critical advisory.
+
+### Removed
+- Packages no code used, in the dashboards and the API.
+
+### Documentation
+- Audit, strategy, roadmap, architecture, decisions, known issues and technology inventory. Outdated documents moved to `docs/archive`.
+
+## December 2026
+- Mobile apps upgraded to Expo SDK 58, images stored as files, production mode works.
+- Broken screens repaired in all four apps.
+- Accounts, orders and payments secured, with 28 API tests.
+- One-command setup and local development scripts.
+
+Details: [first phase](archive/PHASE1_CHANGES.md), [second phase](archive/PHASE2_CHANGES.md).

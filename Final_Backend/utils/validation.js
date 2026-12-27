@@ -5,7 +5,8 @@
 const VALIDATION_RULES = {
   EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   PHONE: /^[\+]?[1-9][\d]{0,15}$/,
-  PASSWORD_MIN_LENGTH: 6,
+  PASSWORD_MIN_LENGTH: 8,
+  PASSWORD_MAX_BYTES: 72, // bcrypt ignores anything longer
   NAME_MIN_LENGTH: 2,
   NAME_MAX_LENGTH: 100,
   DESCRIPTION_MAX_LENGTH: 1000,
@@ -53,6 +54,16 @@ const validatePassword = (password, fieldName = 'password') => {
   if (password.length < VALIDATION_RULES.PASSWORD_MIN_LENGTH) {
     throw new ValidationError(
       `${fieldName} must be at least ${VALIDATION_RULES.PASSWORD_MIN_LENGTH} characters long`,
+      fieldName
+    );
+  }
+  if (Buffer.byteLength(password) > VALIDATION_RULES.PASSWORD_MAX_BYTES) {
+    throw new ValidationError(`${fieldName} is too long`, fieldName);
+  }
+  // Same rules the dashboards show next to the password field
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    throw new ValidationError(
+      `${fieldName} must contain a lowercase letter, an uppercase letter and a number`,
       fieldName
     );
   }
