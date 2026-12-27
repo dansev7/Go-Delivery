@@ -27,10 +27,17 @@ const jwtSecret = () => {
   return process.env.JWT_SECRET;
 };
 
+// Several processes may start at once (the tests do), so .env is never half-written
+const writeEnvFile = (content) => {
+  const draft = `${ENV_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(draft, content, { mode: 0o600 });
+  fs.renameSync(draft, ENV_FILE);
+};
+
 // Creates .env when it is missing and replaces an unsafe JWT secret in it.
 const ensureEnvFile = () => {
   if (!fs.existsSync(ENV_FILE)) {
-    fs.copyFileSync(EXAMPLE_FILE, ENV_FILE);
+    writeEnvFile(fs.readFileSync(EXAMPLE_FILE, 'utf8'));
     console.log('Created Final_Backend/.env from .env.example');
   }
   require('dotenv').config({ path: ENV_FILE });
@@ -38,7 +45,7 @@ const ensureEnvFile = () => {
     process.env.JWT_SECRET = crypto.randomBytes(48).toString('hex');
     const line = `JWT_SECRET=${process.env.JWT_SECRET}`;
     const content = fs.readFileSync(ENV_FILE, 'utf8');
-    fs.writeFileSync(ENV_FILE, /^JWT_SECRET=.*$/m.test(content)
+    writeEnvFile(/^JWT_SECRET=.*$/m.test(content)
       ? content.replace(/^JWT_SECRET=.*$/m, line)
       : `${content.trimEnd()}\n${line}\n`);
     console.log('Generated a new JWT_SECRET in Final_Backend/.env (everyone has to sign in again)');
