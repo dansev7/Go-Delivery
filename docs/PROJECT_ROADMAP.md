@@ -1,0 +1,37 @@
+# Roadmap
+
+Status: done, **now**, next, later. A milestone is done when its acceptance line is true and pushed.
+
+| # | Milestone | Status | Accepted when |
+|---|---|---|---|
+| 1 | Audit, strategy, dependency security | done | Documents match the code; dashboards have no known vulnerabilities |
+| 2 | Order lifecycle and data reliability | **now** | Riders can take cooking orders, times are recorded, ratings update, paid orders cannot be deleted; all covered by tests |
+| 3 | Shared mobile design system | next | Theme, API client and components used by both apps |
+| 4 | Customer app redesign | next | Every screen below works with real data, old screens removed |
+| 5 | Rider app redesign | next | Same |
+| 6 | Restaurant dashboard redesign | later | Same, React 19, no MUI |
+| 7 | Admin dashboard redesign | later | Same |
+| 8 | Live updates and notifications | later | An order change reaches the other apps without reloading |
+| 9 | Security and performance pass | later | Lists are paged, load tested, Express 5, newer Node LTS |
+| 10 | Release readiness | later | Real payment tested, licensed photos, backups, deployment guide |
+
+The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
+
+## Milestone 2 tasks
+- [ ] Record accepted, picked up and delivered times
+- [ ] Let riders see and take orders that are being prepared
+- [ ] Give customers their rider's name and phone, and riders the pickup address
+- [ ] Hide customer phone numbers until a rider accepts
+- [ ] Update ratings with each review; only allow reviews of delivered dishes
+- [ ] Stop deletion of paid orders and keep order history
+- [ ] Fix rider earnings across years, remove broken endpoints
+- [ ] Put the SaaS module behind a switch
+
+## Screens to keep when redesigning
+**Customer:** welcome, sign in, sign up, home, search, restaurant, dish, checkout with Chapa, payment success, orders, order detail, review, profile, edit profile, change password, contact, FAQ, about, privacy, terms.
+**Rider:** sign in, map home, available deliveries, accepted deliveries, earnings, history, profile and its pages.
+**Restaurant:** sign in, dashboard, orders, menu, restaurant details, reviews, account.
+**Admin:** sign in, dashboard, restaurants, orders, categories, riders, users, account.
+
+## Needs a business decision
+Refund rules, a commission or fee model, offers and coupons, an email provider, and where to host.
