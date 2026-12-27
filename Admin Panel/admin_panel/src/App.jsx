@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Route, Routes, Navigate, Outlet } from 'react-router-dom';
 import Sidebar from './components/Sidebar/Sidebar';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import RestaurantManagementPage from './pages/RestaurantManagementPage';
-import OrderManagementPage from './pages/OrderManagementPage';
-import CategoryManagementPage from './pages/CategoryManagementPage';
-import RiderManagementPage from './pages/RiderManagementPage';
-import UserManagementPage from './pages/UserManagementPage';
-import ProfilePage from './pages/ProfilePage'
 import SignIn from './pages/SignIn';
+
+// Each page is downloaded when it is first opened
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const RestaurantManagementPage = lazy(() => import('./pages/RestaurantManagementPage'));
+const OrderManagementPage = lazy(() => import('./pages/OrderManagementPage'));
+const CategoryManagementPage = lazy(() => import('./pages/CategoryManagementPage'));
+const RiderManagementPage = lazy(() => import('./pages/RiderManagementPage'));
+const UserManagementPage = lazy(() => import('./pages/UserManagementPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('authToken')));
@@ -29,7 +31,7 @@ const App = () => {
     <Router>
       <Routes>
         <Route path="/sign-in" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
-        <Route path="/admin/*" element={<PrivateRoute element={<div className="flex"><Sidebar /><main className="flex-1 p-6"><Outlet /></main></div>} />}>
+        <Route path="/admin/*" element={<PrivateRoute element={<div className="flex"><Sidebar /><main className="flex-1 p-6"><Suspense fallback={null}><Outlet /></Suspense></main></div>} />}>
           <Route path="dashboard" element={<AdminDashboardPage />} />
           <Route path="restaurants" element={<RestaurantManagementPage />} />
           <Route path="orders" element={<OrderManagementPage />} />

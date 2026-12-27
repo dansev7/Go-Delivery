@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { styled } from 'nativewind';
 import CustomButton from '../../components/CustomeButton';
-import api, { endpoints } from '../../config/api';
+import api, { endpoints, imageUrl } from '../../config/api';
 
 // Styled components using nativewind
 const StyledView = styled(View);
@@ -60,7 +60,7 @@ const ReviewScreen = () => {
       {/* Item Image and Name */}
       <StyledView className="flex-row items-center mb-10">
         <StyledImage
-          source={{ uri: `data:image/jpeg;base64,${itemImage}` }}
+          source={{ uri: imageUrl(itemImage) }}
           className="w-16 h-16 rounded-lg mr-4"
         />
         <StyledText className="text-lg font-bold">{itemName}</StyledText>

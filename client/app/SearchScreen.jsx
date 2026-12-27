@@ -5,6 +5,7 @@ import Icon from 'react-native-vector-icons/FontAwesome';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
+import { imageUrl } from '../config/api';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -105,7 +106,7 @@ export default function SearchScreen() {
               onPress={() => handlePressRestaurant(item)}
             >
               <Image
-                source={{ uri: `data:image/jpeg;base64,${item.logo}` }}
+                source={{ uri: imageUrl(item.logo) }}
                 className="w-28 h-28 rounded-lg mr-3"
               />
               <StyledView>

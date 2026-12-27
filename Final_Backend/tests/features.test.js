@@ -1,7 +1,7 @@
 // Checks the everyday features of the four apps. Usage: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { start, stop, call, login, register, placeOrder, confirmedOrder, users } = require('./helpers');
+const { start, stop, call, login, register, placeOrder, confirmedOrder, users, env, API } = require('./helpers');
 
 let restaurant, otherRestaurant, items;
 before(async () => { ({ restaurant, otherRestaurant, items } = await start()); });
@@ -104,4 +104,42 @@ test('my orders are listed newest first', async () => {
   const { order_id } = await placeOrder();
   const { data } = await call('GET', `/order-items/customers/${users.customer.id}`, { as: 'customer' });
   assert.equal(data[0].order_id, order_id);
+});
+
+test('images are stored as files, checked by content and served with caching', async () => {
+  const [item] = items;
+  assert.match(item.image, /^\/uploads\/[0-9a-f]{64}\.jpg$/);
+  const origin = API.replace('/api', '');
+  const response = await fetch(origin + item.image);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/jpeg');
+  assert.match(response.headers.get('cache-control'), /immutable/);
+  const base64 = Buffer.from(await response.arrayBuffer()).toString('base64');
+
+  const update = (image) => call('PUT', `/menu-items/${item.menu_item_id}`, { as: 'manager1', body: { ...item, image } });
+  // The same picture gets the same file, with or without the data: prefix
+  assert.equal((await update(base64)).data.image, item.image);
+  assert.equal((await update(`data:image/png;base64,${base64}`)).data.image, item.image);
+  const fake = Buffer.from('<script>alert(1)</script>'.repeat(20)).toString('base64');
+  assert.equal((await update(`data:image/jpeg;base64,${fake}`)).status, 400);
+  assert.equal((await fetch(`${origin}/uploads/..%2f.env`)).status, 404);
+});
+
+test('images saved in the database by older versions are moved to files', async () => {
+  const { Client } = require('pg');
+  const { moveImagesToFiles } = require('../utils/images');
+  const client = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME });
+  await client.connect();
+  try {
+    const { data } = await call('GET', '/restaurants', { as: 'customer' });
+    const { restaurant_id, image } = data[0];
+    const file = await fetch(API.replace('/api', '') + image);
+    await client.query('UPDATE Restaurants SET image = $1 WHERE restaurant_id = $2', [Buffer.from(await file.arrayBuffer()).toString('base64'), restaurant_id]);
+    assert.equal(await moveImagesToFiles(client), 1);
+    assert.equal(await moveImagesToFiles(client), 0);
+    const { rows } = await client.query('SELECT image FROM Restaurants WHERE restaurant_id = $1', [restaurant_id]);
+    assert.equal(rows[0].image, image);
+  } finally {
+    await client.end();
+  }
 });

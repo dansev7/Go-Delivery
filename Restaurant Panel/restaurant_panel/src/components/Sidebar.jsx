@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Home as HomeIcon, Restaurant as RestaurantIcon, LocalDining as OrderIcon, Menu as MenuIcon, RateReview as ReviewIcon, Person as UserIcon } from '@mui/icons-material';
 

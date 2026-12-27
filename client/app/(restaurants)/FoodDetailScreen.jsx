@@ -4,6 +4,7 @@ import { styled } from 'nativewind';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { imageUrl } from '../../config/api';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -58,7 +59,7 @@ export default function FoodDetailScreen() {
     <StyledView className="flex-1 bg-white">
       {/* Food Image */}
       <StyledImageBackground
-        source={{ uri: `data:image/jpeg;base64,${image}` }}
+        source={{ uri: imageUrl(image) }}
         className="w-full h-64 justify-end items-start"
       >
         {/* Back Button Positioned on Top of the Image */}

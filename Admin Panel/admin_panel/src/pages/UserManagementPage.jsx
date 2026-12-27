@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import api, { endpoints } from '../config/api';
+import { useState, useEffect } from 'react';
+import api, { endpoints, imageUrl } from '../config/api';
 import {
   Dialog,
   DialogActions,
@@ -42,7 +42,7 @@ const UserManagement = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await api.get(endpoints.admin.users);
+      const response = await api.get(endpoints.admin.users, { params: { limit: 500 } });
       setUsers(response.data.data.users);
     } catch (error) {
       console.error('Error fetching users: ', error);
@@ -318,7 +318,7 @@ const UserManagement = () => {
                 <Typography variant="body1">{showPassword ? selectedUser.password : '********'}</Typography>
               </Grid>
               <Grid item xs={12}>
-                <img src={selectedUser.profile_picture} alt="Profile" width="100" />
+                <img src={imageUrl(selectedUser.profile_picture)} alt="Profile" width="100" />
               </Grid>
               <Grid item xs={12}>
                 <Typography variant="subtitle1">Comments:</Typography>

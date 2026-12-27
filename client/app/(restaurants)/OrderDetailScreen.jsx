@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { styled } from 'nativewind';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as SecureStore from 'expo-secure-store';
+import { imageUrl } from '../../config/api';
 
 // Styled components using nativewind
 const StyledView = styled(View);
@@ -97,7 +98,7 @@ const OrderDetailScreen = () => {
         {/* <StyledText className="mt-6 text-center text-2xl font-bold mb-4">Order Details</StyledText> */}
 
         <StyledImage
-          source={{ uri: `data:image/jpeg;base64,${restaurant_image}` }}
+          source={{ uri: imageUrl(restaurant_image) }}
           className="w-full h-60 rounded-lg mb-4"
         />
 
@@ -116,7 +117,7 @@ const OrderDetailScreen = () => {
         {orderItems.map(item => (
           <StyledView key={item.order_item_id} className="mb-4 flex-row items-center">
             <StyledImage
-              source={{ uri: `data:image/jpeg;base64,${item.image}` }}
+              source={{ uri: imageUrl(item.image) }}
               className="w-16 h-16 rounded-lg mr-4"
             />
             <StyledView>

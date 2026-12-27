@@ -5,13 +5,14 @@ const {authMiddleware} = require('../middlewares/authMiddleware');
 const { adminOnly, restaurantManagerOnly, adminOrRestaurantManager, checkRole } = require('../middlewares/roleMiddleware');
 
 const { numericParams } = require('../utils/access');
+const { storeImages } = require('../utils/images');
 const router = express.Router();
 
 // All routes require authentication
 router.use(authMiddleware);
 
 // Create a new restaurant (restaurant managers only)
-router.post('/', restaurantManagerOnly(), restaurantController.createRestaurant);
+router.post('/', restaurantManagerOnly(), storeImages('image', 'logo'), restaurantController.createRestaurant);
 
 // Get restaurant Dashboard details (restaurant managers only)
 router.get('/dashboard', restaurantManagerOnly(), restaurantController.getRestaurantDashboard);
@@ -20,7 +21,7 @@ router.get('/dashboard', restaurantManagerOnly(), restaurantController.getRestau
 router.get('/:id', numericParams('id'), adminOrRestaurantManager(), restaurantController.getRestaurant);
 
 // Update restaurant details (admin or restaurant manager)
-router.put('/:id', numericParams('id'), adminOrRestaurantManager(), restaurantController.updateRestaurant);
+router.put('/:id', numericParams('id'), adminOrRestaurantManager(), storeImages('image', 'logo'), restaurantController.updateRestaurant);
 
 // Delete a restaurant by ID (admin only)
 router.delete('/:id', numericParams('id'), adminOnly(), restaurantController.deleteRestaurant);

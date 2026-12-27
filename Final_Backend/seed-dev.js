@@ -7,12 +7,13 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const { query, pool } = require('./config/db');
+const { saveImage } = require('./utils/images');
 
 const PASSWORD = 'Test1234';
 const DEFAULT_TENANT = '00000000-0000-0000-0000-000000000001';
 const IMAGES = path.join(__dirname, '..', 'client', 'assets', 'images');
 
-const image = (file) => fs.readFileSync(path.join(IMAGES, file)).toString('base64');
+const image = (file) => saveImage(fs.readFileSync(path.join(IMAGES, file)).toString('base64'));
 
 const USERS = [
   // is_platform_admin lets this admin see and manage users of every tenant
@@ -77,14 +78,14 @@ async function seedUser(user, hash) {
 async function seedCategory([name, file]) {
   // The schema inserts categories whose image is a file name, not image data
   const updated = await query(
-    `UPDATE Categories SET image = $2 WHERE name = $1 AND (image IS NULL OR length(image) < 100)`,
-    [name, image(file)]
+    `UPDATE Categories SET image = $2 WHERE name = $1 AND (image IS NULL OR image NOT LIKE '/uploads/%')`,
+    [name, await image(file)]
   );
   if (updated.rowCount === 0) {
     await query(
       `INSERT INTO Categories (name, image)
        SELECT $1::varchar, $2 WHERE NOT EXISTS (SELECT 1 FROM Categories WHERE name = $1::varchar)`,
-      [name, image(file)]
+      [name, await image(file)]
     );
   }
 }
@@ -96,13 +97,13 @@ async function seedRestaurant(r, managerId) {
   const { rows } = await query(
     `INSERT INTO Restaurants (name, location, phone_number, image, logo, opening_hours, average_delivery_time, manager_id, category)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING restaurant_id`,
-    [r.name, r.location, r.phone, image(r.image), image(r.logo), JSON.stringify('Mon-Sun 09:00-22:00'), r.minutes, managerId, r.category]
+    [r.name, r.location, r.phone, await image(r.image), await image(r.logo), JSON.stringify('Mon-Sun 09:00-22:00'), r.minutes, managerId, r.category]
   );
   for (const [name, price, description, file] of r.menu) {
     await query(
       `INSERT INTO MenuItems (name, price, restaurant_id, description, image, category, availability_status)
        VALUES ($1, $2, $3, $4, $5, $6, true)`,
-      [name, price, rows[0].restaurant_id, description, image(file), r.category]
+      [name, price, rows[0].restaurant_id, description, await image(file), r.category]
     );
   }
 }

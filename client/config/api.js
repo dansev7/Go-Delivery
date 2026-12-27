@@ -5,6 +5,10 @@ import { Alert } from 'react-native';
 // Base API URL from environment variables
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000/api';
 
+// Address of an uploaded image, for <Image source={{ uri }} />
+export const imageUrl = (image) =>
+  image?.startsWith('/uploads/') ? BASE_URL.replace(/\/api\/?$/, '') + image : undefined;
+
 // Create axios instance with default configuration
 const api = axios.create({
   baseURL: BASE_URL,

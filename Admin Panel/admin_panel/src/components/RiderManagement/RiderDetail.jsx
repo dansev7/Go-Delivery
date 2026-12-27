@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Dialog, DialogTitle, DialogContent, Typography, CircularProgress, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import axios from 'axios';
+import { BASE_URL } from '../../config/api';
 
 function RiderDetail({ riderId, open, onClose }) {
   const [riderDetails, setRiderDetails] = useState(null);
@@ -18,7 +19,7 @@ function RiderDetail({ riderId, open, onClose }) {
       setLoading(true);
       const token = localStorage.getItem('authToken');
 
-      const response = await axios.get(`http://localhost:5000/api/riders/${riderId}`, {
+      const response = await axios.get(`${BASE_URL}/riders/${riderId}`, {
         headers: {
           Authorization: `${token}`,
         },

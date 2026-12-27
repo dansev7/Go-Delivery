@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, Title, Tooltip, Legend, LineElement, PointElement, ArcElement, CategoryScale, LinearScale } from 'chart.js';
 import api, { endpoints } from '../config/api';
@@ -60,7 +60,7 @@ const Dashboard = () => {
           Welcome to the Restaurant Management Panel! Please create your restaurant profile to get started.
         </Alert>
         <div className="bg-white shadow-md rounded p-6">
-          <p>You haven't set up your restaurant yet. Please go to Restaurant Management to create your restaurant profile.</p>
+          <p>You haven&apos;t set up your restaurant yet. Please go to Restaurant Management to create your restaurant profile.</p>
         </div>
       </div>
     );

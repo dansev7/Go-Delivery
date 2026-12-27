@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
   IconButton, Dialog, DialogActions, DialogContent, DialogTitle, Button, Typography, MenuItem, Select, Alert
 } from '@mui/material';
-import { Edit as EditIcon, Visibility as EyeIcon } from '@mui/icons-material';
+import { Visibility as EyeIcon } from '@mui/icons-material';
+import { BASE_URL } from '../../config/api';
 
 const ORDER_STATUSES = [
   ['pending', 'Pending'],
@@ -29,7 +30,7 @@ const OrderManagement = () => {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem('authToken');
-        const response = await axios.get('http://localhost:5000/api/orders', {
+        const response = await axios.get(`${BASE_URL}/orders`, {
           headers: {
             Authorization: `${token}`,
           },
@@ -63,7 +64,7 @@ const OrderManagement = () => {
   const handleStatusChange = async (orderId, newStatus) => {
     try {
       const token = localStorage.getItem('authToken');
-      const response = await axios.put(`http://localhost:5000/api/orders/${orderId}/status`, 
+      const response = await axios.put(`${BASE_URL}/orders/${orderId}/status`, 
         { order_status: newStatus },
         {
           headers: { Authorization: `${token}` }
@@ -131,9 +132,6 @@ const OrderManagement = () => {
                   <IconButton onClick={() => handleOpenDialog(order)}>
                     <EyeIcon />
                   </IconButton>
-                  {/* <IconButton onClick={() => handleStatusChange(order.order_id, 'delivered')}>
-                    <EditIcon />
-                  </IconButton> */}
                 </TableCell>
               </TableRow>
             ))}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Button,
   Dialog,
@@ -10,7 +10,7 @@ import {
   Box,
   Typography,
 } from '@mui/material';
-import api, { endpoints } from '../config/api';
+import api, { endpoints, imageUrl } from '../config/api';
 
 // Helper function to format opening hours
 const formatOpeningHours = (openingHours) => {
@@ -76,8 +76,8 @@ const RestaurantManagementPage = () => {
             logo: response.data.logo || '',   // Preserve previous values
             category: response.data.category || '',
           });
-          setImagePreview(response.data.image ? `data:image/jpeg;base64,${response.data.image}` : '');
-          setLogoPreview(response.data.logo ? `data:image/jpeg;base64,${response.data.logo}` : '');
+          setImagePreview(imageUrl(response.data.image) || '');
+          setLogoPreview(imageUrl(response.data.logo) || '');
         } else {
           // No restaurant exists, clear form
           setRestaurant({});
@@ -135,7 +135,7 @@ const RestaurantManagementPage = () => {
         }
         setFormData({
           ...formData,
-          [e.target.name]: reader.result.split(',')[1], // Extract base64 part
+          [e.target.name]: reader.result, // Extract base64 part
         });
       };
       reader.readAsDataURL(file);
@@ -164,8 +164,8 @@ const RestaurantManagementPage = () => {
       const response = await api.get(endpoints.restaurants.get(managerId));
 
       setRestaurant(response.data);
-      setImagePreview(response.data.image ? `data:image/jpeg;base64,${response.data.image}` : '');
-      setLogoPreview(response.data.logo ? `data:image/jpeg;base64,${response.data.logo}` : '');
+      setImagePreview(imageUrl(response.data.image) || '');
+      setLogoPreview(imageUrl(response.data.logo) || '');
       setSuccessDialogOpen(true);
       setEditDialogOpen(false);
       setIsAdding(false); // Reset to editing mode

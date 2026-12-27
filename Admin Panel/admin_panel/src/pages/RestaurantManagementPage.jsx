@@ -1,4 +1,3 @@
-import React from 'react';
 import RestaurantList from '../components/RestaurantManagement/RestauranList';
 import { Route, Routes } from 'react-router-dom';
 

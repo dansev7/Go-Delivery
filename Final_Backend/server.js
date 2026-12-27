@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
-const multer = require('multer');
 const { jwtSecret } = require('./config/env');
 jwtSecret(); // refuse to start with a missing or leaked secret
 
@@ -25,16 +24,11 @@ const branchRoutes = require('./routes/branchRoutes');
 const tenantRoutes = require('./routes/tenantRoutes');
 const billingRoutes = require('./routes/billingRoutes');
 
+const { UPLOAD_DIR } = require('./utils/images');
+
 // Import middleware
 const errorHandler = require('./middlewares/errorHandler');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
-
-// Configure Multer with limits
-const upload = multer({
-  limits: {
-    fileSize: parseInt(process.env.MAX_FILE_SIZE) || 50 * 1024 * 1024 // 50 MB limit
-  }
-});
 
 const app = express();
 app.disable('x-powered-by');
@@ -70,13 +64,23 @@ app.use('/api', (req, res, next) => {
     '/api/billing/verify'
   ];
   
-  if (skipTenantRoutes.some(route => req.path.startsWith(route))) {
+  if (skipTenantRoutes.some(route => req.originalUrl.startsWith(route))) {
     return next();
   }
   
   // Apply tenant context for other routes
   tenantContext(req, res, next);
 });
+
+// Uploaded images. The name is a hash of the content, so a file never changes.
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  immutable: true,
+  maxAge: '1y',
+  setHeaders: (res) => res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  }),
+}));
 
 // Health check endpoint
 app.get('/health', (req, res) => {

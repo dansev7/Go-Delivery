@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Bar } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -10,6 +10,7 @@ import {
   Legend,
 } from 'chart.js';
 import axios from 'axios';
+import { BASE_URL, imageUrl } from '../config/api';
 
 // Register the required components with ChartJS
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -30,7 +31,7 @@ const ReviewPage = () => {
       }
       try {
         setLoading(true);
-        const response = await axios.get('http://localhost:5000/api/reviews', {
+        const response = await axios.get(`${BASE_URL}/reviews`, {
           params: { restaurant_id: localStorage.getItem('restaurantId') },
           headers: { Authorization: `${localStorage.getItem('authToken')}` },
         }); // Update with your actual endpoint
@@ -130,7 +131,7 @@ const ReviewPage = () => {
                 <div className="flex items-center mb-4">
                   {review.customer_picture && (
                     <img
-                      src={review.customer_picture}
+                      src={imageUrl(review.customer_picture)}
                       alt={review.customer_name}
                       className="w-12 h-12 rounded-full mr-4"
                     />
@@ -145,7 +146,7 @@ const ReviewPage = () => {
                 <div className="flex items-center">
                   {review.food_image && (
                     <img
-                      src={`data:image/jpeg;base64,${review.food_image}`}
+                      src={imageUrl(review.food_image)}
                       alt={review.food_name}
                       className="w-16 h-16 rounded-lg mr-4"
                     />

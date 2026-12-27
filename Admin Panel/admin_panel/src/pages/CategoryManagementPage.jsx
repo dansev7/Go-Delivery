@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import {
   Typography,
@@ -19,6 +19,7 @@ import {
   Alert
 } from '@mui/material';
 import { Visibility as EyeIcon, Edit as EditIcon, Delete as TrashIcon, Add as AddIcon } from '@mui/icons-material';
+import { BASE_URL, imageUrl } from '../config/api';
 
 const CategoryManagementPage = () => {
   const [categories, setCategories] = useState([]);
@@ -38,7 +39,7 @@ const CategoryManagementPage = () => {
     const fetchCategories = async () => {
       try {
         const token = localStorage.getItem('authToken');
-        const response = await axios.get('http://localhost:5000/api/categories', {
+        const response = await axios.get(`${BASE_URL}/categories`, {
           headers: { Authorization: `${token}` },
         });
         setCategories(response.data);
@@ -78,7 +79,7 @@ const CategoryManagementPage = () => {
   const handleDelete = async () => {
     try {
       const token = localStorage.getItem('authToken');
-      await axios.delete(`http://localhost:5000/api/categories/${currentCategory.category_id}`, {
+      await axios.delete(`${BASE_URL}/categories/${currentCategory.category_id}`, {
         headers: {
           Authorization: `${token}`,
         },
@@ -110,7 +111,7 @@ const CategoryManagementPage = () => {
     const file = e.target.files[0];
     const reader = new FileReader();
     reader.onloadend = () => {
-      const base64Data = reader.result.split(',')[1]; // Extract base64 data
+      const base64Data = reader.result; // Extract base64 data
       setCategoryForm({
         ...categoryForm,
         [e.target.name]: base64Data, // Save Base64 data to form state
@@ -126,18 +127,18 @@ const CategoryManagementPage = () => {
     try {
       const token = localStorage.getItem('authToken');
       if (formMode === 'edit') {
-        await axios.put(`http://localhost:5000/api/categories/update/${categoryForm.category_id}`, categoryForm, {
+        await axios.put(`${BASE_URL}/categories/update/${categoryForm.category_id}`, categoryForm, {
           headers: { Authorization: `${token}` },
         });
       } else {
-        await axios.post('http://localhost:5000/api/categories', categoryForm, {
+        await axios.post(`${BASE_URL}/categories`, categoryForm, {
           headers: { Authorization: `${token}` },
         });
       }
       setOpenFormDialog(false);
       setCurrentCategory(null);
       // Fetch updated categories list after submitting
-      const response = await axios.get('http://localhost:5000/api/categories', {
+      const response = await axios.get(`${BASE_URL}/categories`, {
         headers: { Authorization: `${token}` },
       });
       setCategories(response.data);
@@ -176,7 +177,7 @@ const CategoryManagementPage = () => {
               <TableRow key={category.category_id}>
                 <TableCell align="center" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <img
-                    src={`data:image/png;base64,${category.image}`}
+                    src={imageUrl(category.image)}
                     alt={`${category.name} image`}
                     style={{
                       width: 96,
@@ -236,7 +237,7 @@ const CategoryManagementPage = () => {
             </Button>
             {categoryForm.image && (
               <img
-                src={`data:image/png;base64,${categoryForm.image}`}
+                src={imageUrl(categoryForm.image)}
                 alt="Preview"
                 style={{ width: '100%', marginTop: 10 }}
               />
@@ -260,7 +261,7 @@ const CategoryManagementPage = () => {
           {currentCategory && (
             <div>
               <img
-                src={`data:image/png;base64,${currentCategory.image}`}
+                src={imageUrl(currentCategory.image)}
                 alt={`${currentCategory.name} image`}
                 style={{ width: '100%', height: 150, objectFit: 'cover' }}
               />

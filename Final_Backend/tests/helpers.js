@@ -2,7 +2,9 @@
 // Needs PostgreSQL running and uses the login in .env.
 const assert = require('node:assert/strict');
 const { spawn, execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { Client } = require('pg');
 const { ensureEnvFile } = require('../config/env');
@@ -15,11 +17,14 @@ const PORT = 20000 + (process.pid % 10000) * 3;
 const CHAPA_PORT = PORT + 1;
 const API = `http://localhost:${PORT}/api`;
 const PASSWORD = 'Test1234';
+const UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'go-delivery-uploads-'));
+process.env.UPLOAD_DIR = UPLOAD_DIR; // for code the tests call directly
 const env = {
   ...process.env,
   DB_NAME,
   PORT,
-  NODE_ENV: 'test',
+  NODE_ENV: 'production', // stricter than development, and what users get
+  UPLOAD_DIR,
   CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
   CHAPA_AUTH: 'test-key',
   CHAPA_WEBHOOK_SECRET: '',
@@ -93,7 +98,7 @@ const start = async () => {
   }).listen(CHAPA_PORT);
 
   execFileSync(process.execPath, ['setup-db.js'], { cwd: ROOT, env, stdio: 'pipe' });
-  execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env, stdio: 'pipe' });
+  execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env: { ...env, NODE_ENV: 'test' }, stdio: 'pipe' });
   server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
   server.stdout.on('data', (chunk) => { log += chunk; });
   server.stderr.on('data', (chunk) => { log += chunk; });
@@ -120,7 +125,8 @@ const stop = async () => {
     server.kill();
     await new Promise((resolve) => { server.once('exit', resolve); });
   }
+  fs.rmSync(UPLOAD_DIR, { recursive: true, force: true });
   await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
 };
 
-module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, ROOT, PASSWORD };
+module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, users, chapa, serverLog, env, API, ROOT, PASSWORD };

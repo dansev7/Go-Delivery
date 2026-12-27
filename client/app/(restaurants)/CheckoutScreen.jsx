@@ -6,6 +6,7 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { imageUrl } from '../../config/api';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -107,7 +108,7 @@ export default function CheckoutScreen() {
 
   const renderItem = ({ item }) => (
     <StyledView className="flex-row items-center border-b border-gray-200 rounded-lg p-3">
-      <Image source={{ uri: `data:image/jpeg;base64,${item.image}` }} className="w-24 h-24 rounded-lg mr-3" />
+      <Image source={{ uri: imageUrl(item.image) }} className="w-24 h-24 rounded-lg mr-3" />
       <StyledText className="text-lg font-bold flex-1">{item.name}</StyledText>
       <StyledText className="text-lg text-gray-600">x{item.quantity}</StyledText>
       <StyledText className="text-lg font-bold ml-4">{item.price * item.quantity} Br</StyledText>

@@ -1,7 +1,13 @@
 import axios from 'axios';
 
 // Base API URL - can be configured for different environments
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+// Address of an uploaded image. A newly chosen photo is still a data: URL.
+export const imageUrl = (image) => {
+  if (image?.startsWith('data:')) return image;
+  return image?.startsWith('/uploads/') ? BASE_URL.replace(/\/api\/?$/, '') + image : undefined;
+};
 
 // Create axios instance with default configuration
 const api = axios.create({

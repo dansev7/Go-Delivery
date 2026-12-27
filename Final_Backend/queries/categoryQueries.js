@@ -20,7 +20,7 @@ const addCategory = async (name, image) => {
 // Update a category
 const updateCategory = async (category_id, name, image) => {
     const result = await query(
-        'UPDATE Categories SET name = $1, image = $2, updated_at = CURRENT_TIMESTAMP WHERE category_id = $3 RETURNING *',
+        'UPDATE Categories SET name = $1, image = COALESCE($2, image), updated_at = CURRENT_TIMESTAMP WHERE category_id = $3 RETURNING *',
         [name, image, category_id]
     );
     return result.rows[0];

@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Button, Container, Typography, Paper } from '@mui/material';
 import RiderList from '../components/RiderManagement/RiderList';
 import RiderDialog from '../components/RiderManagement/RiderDialog';
+import { BASE_URL } from '../config/api';
 import RiderDetail from '../components/RiderManagement/RiderDetail'; // Import the RiderDetail component
 
 function RiderManagementPage() {
@@ -18,7 +19,7 @@ function RiderManagementPage() {
   useEffect(() => {
     const fetchRiders = async () => {
       try {
-        const response = await axios.get('http://localhost:5000/api/riders/all-riders', {
+        const response = await axios.get(`${BASE_URL}/riders/all-riders`, {
           headers: {
             Authorization: `${token}`,
           },
@@ -55,7 +56,7 @@ function RiderManagementPage() {
   const handleDeleteRider = async (id) => {
     if (!window.confirm('Delete this rider and their account?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/riders/${id}`, {
+      await axios.delete(`${BASE_URL}/riders/${id}`, {
         headers: {
           Authorization: `${token}`,
         },

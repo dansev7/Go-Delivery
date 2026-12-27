@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons'; 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
+import { imageUrl } from '../../config/api';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -112,7 +113,7 @@ export default function MenuScreen() {
   return (
     <StyledView className="flex-1">
       <StyledImageBackground
-        source={{ uri: `data:image/jpeg;base64,${image}` }}
+        source={{ uri: imageUrl(image) }}
         className="w-full h-64 justify-end items-start"
         style={{ borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden' }}
       >
@@ -142,7 +143,7 @@ export default function MenuScreen() {
               className="flex-row items-center border-b border-gray-200 rounded-lg p-3"
               onPress={() => handleFoodItemClick(item)}
             >
-              <Image source={{ uri: `data:image/jpeg;base64,${item.image}` }} className="w-24 h-24 rounded-lg mr-3" />
+              <Image source={{ uri: imageUrl(item.image) }} className="w-24 h-24 rounded-lg mr-3" />
               <StyledView className="flex-1">
                 <StyledText className="text-lg font-bold">{item.name}</StyledText>
                 <StyledText className="text-sm text-gray-600 mb-2">{name}</StyledText>

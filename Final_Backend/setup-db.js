@@ -7,16 +7,11 @@ const { ensureEnvFile } = require('./config/env');
 ensureEnvFile();
 const MigrationRunner = require('./migrate');
 
-const DB_NAME = process.env.DB_NAME || 'Food_Delivery';
-const connection = {
-  user: process.env.DB_USER || 'postgres',
-  host: process.env.DB_HOST || 'localhost',
-  password: process.env.DB_PASSWORD,
-  port: process.env.DB_PORT || 5432,
-};
+const dbConfig = require('./config/dbConfig');
+const { moveImagesToFiles } = require('./utils/images');
 
-async function withClient(database, fn) {
-  const client = new Client({ ...connection, database });
+async function withClient(config, fn) {
+  const client = new Client(config);
   await client.connect();
   try {
     return await fn(client);
@@ -26,7 +21,9 @@ async function withClient(database, fn) {
 }
 
 async function main() {
-  await withClient('postgres', async (client) => {
+  // A hosted database (DATABASE_URL) already exists
+  const DB_NAME = dbConfig.database;
+  if (DB_NAME) await withClient({ ...dbConfig, database: 'postgres' }, async (client) => {
     const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [DB_NAME]);
     if (rowCount === 0) {
       await client.query(`CREATE DATABASE "${DB_NAME.replace(/"/g, '""')}"`);
@@ -34,7 +31,7 @@ async function main() {
     }
   });
 
-  const state = await withClient(DB_NAME, async (client) => {
+  const state = await withClient(dbConfig, async (client) => {
     const { rows } = await client.query(`
       SELECT to_regclass('public.users') IS NOT NULL AS has_schema,
              to_regclass('public.tenants') IS NOT NULL AS has_001,
@@ -60,12 +57,14 @@ async function main() {
   } finally {
     await runner.close();
   }
-  console.log(`\nDatabase ${DB_NAME} is ready`);
+  const moved = await withClient(dbConfig, moveImagesToFiles);
+  if (moved) console.log(`Moved ${moved} images out of the database into files`);
+  console.log(`\nDatabase ${DB_NAME || ''} is ready`);
 }
 
 main().catch((error) => {
   console.error(`\nDatabase setup failed: ${error.message || error.code}`);
   if (error.code === 'ECONNREFUSED') console.error('PostgreSQL is not running, or DB_HOST/DB_PORT in Final_Backend/.env is wrong.');
-  if (error.code === '28P01' || !process.env.DB_PASSWORD) console.error('Wrong or missing password: set DB_PASSWORD in Final_Backend/.env to your own PostgreSQL password.');
+  if (error.code === '28P01' || (!process.env.DATABASE_URL && !process.env.DB_PASSWORD)) console.error('Wrong or missing password: set DB_PASSWORD in Final_Backend/.env to your own PostgreSQL password.');
   process.exit(1);
 });

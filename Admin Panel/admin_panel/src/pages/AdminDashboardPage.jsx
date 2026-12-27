@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import { useEffect, useState } from 'react';
+import { Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, Title, Tooltip, Legend, LineElement, PointElement, ArcElement, CategoryScale, LinearScale } from 'chart.js';
 import api, { endpoints } from '../config/api';
 import { CircularProgress, Alert, Box } from '@mui/material';

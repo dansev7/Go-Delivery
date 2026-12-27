@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { styled } from 'nativewind';
+import { imageUrl } from '../../config/api';
 
 // Styled components using nativewind
 const StyledView = styled(View);
@@ -94,7 +95,7 @@ const OrderScreen = () => {
             className="mb-4 flex-row items-center border-b border-gray-300"
           >
             <StyledImage
-              source={{ uri: `data:image/jpeg;base64,${order.restaurant_image}` }}
+              source={{ uri: imageUrl(order.restaurant_image) }}
               className="w-14 h-14 rounded-lg mr-3"
             />
             <StyledView className="flex-1 justify-between flex-row">

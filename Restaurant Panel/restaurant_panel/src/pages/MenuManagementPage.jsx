@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button, IconButton, MenuItem, TextField, Typography } from '@mui/material';
 import { Add, Edit, Delete, Visibility } from '@mui/icons-material';
 import axios from 'axios';
+import { BASE_URL, imageUrl } from '../config/api';
 
 const MenuManagement = () => {
   const [menuItems, setMenuItems] = useState([]);
@@ -28,7 +29,7 @@ const MenuManagement = () => {
     try {
       const restaurantId = localStorage.getItem('restaurantId');
       console.log("Restaurant Id on menuManagement : ", restaurantId)
-      const response = await axios.get(`http://localhost:5000/api/menu-items/restaurants/${restaurantId}`, {
+      const response = await axios.get(`${BASE_URL}/menu-items/restaurants/${restaurantId}`, {
         headers: {Authorization: `${token}`}
       });
       setMenuItems(response.data);
@@ -50,7 +51,7 @@ const MenuManagement = () => {
       imageFile: null,
       imagePreview: '',
     });
-    setImagePreview(item?.image ? `data:image/jpeg;base64,${item.image}` : ''); // Set image preview if editing/viewing an item
+    setImagePreview(imageUrl(item?.image) || ''); // Set image preview if editing/viewing an item
     setOpenDialog(true);
   };
 
@@ -86,7 +87,7 @@ const MenuManagement = () => {
   const handleFormSubmit = async () => {
     const restaurantId = localStorage.getItem('restaurantId');
     // Only set when a new photo was chosen; otherwise the server keeps the current one
-    const base64Image = formValues.imagePreview?.split(',')[1];
+    const base64Image = formValues.imagePreview || undefined;
 
     const requestData = {
       name: formValues.name,
@@ -99,13 +100,13 @@ const MenuManagement = () => {
 
     try {
       if (dialogType === 'add') {
-          await axios.post(`http://localhost:5000/api/menu-items/${restaurantId}`, requestData, {
+          await axios.post(`${BASE_URL}/menu-items/${restaurantId}`, requestData, {
               headers: {
                   Authorization: token  // Directly include the token
               }
           });
       } else if (dialogType === 'edit') {
-          await axios.put(`http://localhost:5000/api/menu-items/${selectedMenuItem.menu_item_id}`, requestData, {
+          await axios.put(`${BASE_URL}/menu-items/${selectedMenuItem.menu_item_id}`, requestData, {
               headers: {
                   Authorization: token  // Directly include the token
               }
@@ -120,7 +121,7 @@ const MenuManagement = () => {
 
   const handleDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/menu-items/${selectedMenuItem.menu_item_id}`, {
+      await axios.delete(`${BASE_URL}/menu-items/${selectedMenuItem.menu_item_id}`, {
         headers: {Authorization: token}
       });
       fetchMenuItems();
@@ -144,7 +145,7 @@ const MenuManagement = () => {
     <div key={item.menu_item_id} className="p-4 border rounded shadow-sm">
         <Typography variant="h6">{item.name}</Typography>
         <div className="flex items-center mt-2">
-            <img src={`data:image/jpeg;base64,${item.image}`} alt={item.name} className="w-20 h-20 object-cover" />
+            <img src={imageUrl(item.image)} alt={item.name} className="w-20 h-20 object-cover" />
             <p className="font-bold text-lg ml-4">{item.price} Birr</p> {/* Side by side with the image */}
         </div>
         <p>{item.description}</p>
@@ -165,7 +166,7 @@ const MenuManagement = () => {
           {dialogType === 'view' ? (
             <div>
               <Typography variant="h6">{formValues.name}</Typography>
-              <img src={`data:image/jpeg;base64,${formValues.image}`} alt={formValues.name} className="w-32 h-32 object-cover mt-2" /> {/* Image in dialog */}
+              <img src={imageUrl(formValues.image)} alt={formValues.name} className="w-32 h-32 object-cover mt-2" /> {/* Image in dialog */}
               <p>{formValues.description}</p>
               <p>Price: {formValues.price}</p>
               <p>Category: {formValues.category}</p>

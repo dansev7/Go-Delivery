@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Button,
   Dialog,
@@ -23,6 +23,7 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 import { Delete as DeleteIcon, Visibility as ViewIcon } from '@mui/icons-material';
+import { BASE_URL } from '../config/api';
 
 const ORDER_STATUSES = [
   ['pending', 'Pending'],
@@ -57,7 +58,7 @@ const OrderManagementPage = () => {
     try {
       const restaurantId = localStorage.getItem('restaurantId');
       console.log("Restaurant Id : ", restaurantId);
-      const response = await axios.get(`http://localhost:5000/api/orders/restaurant/${restaurantId}`, {
+      const response = await axios.get(`${BASE_URL}/orders/restaurant/${restaurantId}`, {
         headers: { Authorization: `${token}` }
       });
       setOrders(response.data);
@@ -90,7 +91,7 @@ const OrderManagementPage = () => {
 
   const handleStatusChange = async (orderId, newStatus) => {
     try {
-      await axios.put(`http://localhost:5000/api/orders/${orderId}/status`, 
+      await axios.put(`${BASE_URL}/orders/${orderId}/status`, 
         { order_status: newStatus }, 
         {
           headers: { Authorization: `${token}` }
@@ -104,7 +105,7 @@ const OrderManagementPage = () => {
 
   const handleDeleteOrder = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/orders/${selectedOrder.order_id}`, {
+      await axios.delete(`${BASE_URL}/orders/${selectedOrder.order_id}`, {
         headers: { Authorization: `${token}` }
       });
       handleDialogClose();

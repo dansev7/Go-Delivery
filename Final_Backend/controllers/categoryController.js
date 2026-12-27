@@ -3,7 +3,6 @@ const categoryQueries = require('../queries/categoryQueries');
 // Get all categories
 const getAllCategories = async (req, res) => {
     try {
-        console.log("Getting all categories");
         const categories = await categoryQueries.getCategories();
         res.status(200).json(categories);
     } catch (error) {

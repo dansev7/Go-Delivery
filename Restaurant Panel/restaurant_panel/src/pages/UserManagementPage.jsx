@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Button,
   Dialog,
@@ -20,6 +20,7 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { BASE_URL, imageUrl } from '../config/api';
 
 const UserManagementPage = () => {
   const [userData, setUserData] = useState({});
@@ -41,7 +42,7 @@ const UserManagementPage = () => {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const response = await axios.get(`http://localhost:5000/api/users/profile`, {
+        const response = await axios.get(`${BASE_URL}/users/profile`, {
           headers: {
             Authorization: `${localStorage.getItem('authToken')}`,
           },
@@ -89,7 +90,7 @@ const UserManagementPage = () => {
 
   const handleUpdateUser = async () => {
     try {
-      const response = await axios.put(`http://localhost:5000/api/users/update/${userId}`, editData, {
+      const response = await axios.put(`${BASE_URL}/users/update/${userId}`, editData, {
         headers: {
           Authorization: `${localStorage.getItem('authToken')}`,
         },
@@ -138,7 +139,7 @@ const UserManagementPage = () => {
           </IconButton>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', marginTop: 2 }}>
-          <Avatar src={userData.profile_picture} alt="Profile" sx={{ width: 80, height: 80 }} />
+          <Avatar src={imageUrl(userData.profile_picture)} alt="Profile" sx={{ width: 80, height: 80 }} />
           <Box sx={{ marginLeft: 2 }}>
             <Typography variant="h6">{userData.name}</Typography>
             <Typography>Email: {userData.email}</Typography>
@@ -220,7 +221,7 @@ const UserManagementPage = () => {
             </Button>
           </label>
           {editData.profile_picture && (
-            <Avatar src={editData.profile_picture} alt="Profile" sx={{ width: 80, height: 80, marginTop: 2 }} />
+            <Avatar src={imageUrl(editData.profile_picture)} alt="Profile" sx={{ width: 80, height: 80, marginTop: 2 }} />
           )}
         </DialogContent>
         <DialogActions>

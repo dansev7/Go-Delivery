@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import {
   Typography,
@@ -15,11 +15,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Switch,
   TextField,
   Alert
 } from '@mui/material';
 import { Visibility as EyeIcon, Edit as EditIcon, Delete as TrashIcon, Add as AddIcon } from '@mui/icons-material';
+import { BASE_URL, imageUrl } from '../../config/api';
 
 const RestaurantList = () => {
   const [restaurants, setRestaurants] = useState([]);
@@ -43,7 +43,7 @@ const RestaurantList = () => {
     const fetchRestaurants = async () => {
       try {
         const token = localStorage.getItem('authToken');
-        const response = await axios.get('http://localhost:5000/api/restaurants', {
+        const response = await axios.get(`${BASE_URL}/restaurants`, {
           headers: {
             Authorization: `${token}`,
           },
@@ -57,25 +57,6 @@ const RestaurantList = () => {
 
     fetchRestaurants();
   }, []);
-
-  const handleToggleActivation = async (restaurantId, isActive) => {
-    try {
-      const token = localStorage.getItem('authToken');
-      await axios.put(
-        `http://localhost:5000/api/restaurants/${restaurantId}/activate`,
-        { isActive: !isActive }, // Toggling the active status
-        {
-          headers: { Authorization: `${token}` },
-        }
-      );
-      setRestaurants(restaurants.map(restaurant =>
-        restaurant.restaurant_id === restaurantId ? { ...restaurant, isActive: !isActive } : restaurant
-      ));
-    } catch (error) {
-      console.error('Error updating restaurant activation status:', error);
-      setError('Error updating restaurant status. Please try again later.');
-    }
-  };
 
   const handleOpenFormDialog = (restaurant = null) => {
     if (restaurant) {
@@ -109,7 +90,7 @@ const RestaurantList = () => {
   const handleDelete = async () => {
     try {
       const token = localStorage.getItem('authToken');
-      await axios.delete(`http://localhost:5000/api/restaurants/${currentRestaurant.restaurant_id}`, {
+      await axios.delete(`${BASE_URL}/restaurants/${currentRestaurant.restaurant_id}`, {
         headers: {
           Authorization: `${token}`,
         },
@@ -142,7 +123,7 @@ const RestaurantList = () => {
     const file = e.target.files[0];
     const reader = new FileReader();
     reader.onloadend = () => {
-      const base64Data = reader.result.split(',')[1]; // Extract base64 data
+      const base64Data = reader.result; // Extract base64 data
       setRestaurantForm({
         ...restaurantForm,
         [e.target.name]: base64Data, // Save Base64 data to form state
@@ -158,18 +139,18 @@ const RestaurantList = () => {
     try {
       const token = localStorage.getItem('authToken');
       if (formMode === 'edit') {
-        await axios.put(`http://localhost:5000/api/restaurants/${restaurantForm.restaurant_id}`, restaurantForm, {
+        await axios.put(`${BASE_URL}/restaurants/${restaurantForm.restaurant_id}`, restaurantForm, {
           headers: { Authorization: `${token}` },
         });
       } else {
-        await axios.post('http://localhost:5000/api/restaurants', restaurantForm, {
+        await axios.post(`${BASE_URL}/restaurants`, restaurantForm, {
           headers: { Authorization: `${token}` },
         });
       }
       setOpenFormDialog(false);
       setCurrentRestaurant(null);
       // Fetch updated restaurants list after submitting
-      const response = await axios.get('http://localhost:5000/api/restaurants', {
+      const response = await axios.get(`${BASE_URL}/restaurants`, {
         headers: { Authorization: `${token}` },
       });
       setRestaurants(response.data);
@@ -209,7 +190,7 @@ const RestaurantList = () => {
               <TableRow key={restaurant.restaurant_id}>
                 <TableCell align="center" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                   <img
-                    src={`data:image/png;base64,${restaurant.logo}`}
+                    src={imageUrl(restaurant.logo)}
                     alt={`${restaurant.name} logo`}
                     style={{
                       width: 96,
@@ -303,7 +284,7 @@ const RestaurantList = () => {
             </Button>
             {restaurantForm.logo && (
               <img
-                src={`data:image/png;base64,${restaurantForm.logo}`}
+                src={imageUrl(restaurantForm.logo)}
                 alt="Preview"
                 style={{ width: '100%', marginTop: 10 }}
               />
@@ -327,7 +308,7 @@ const RestaurantList = () => {
           {currentRestaurant && (
             <div>
               <img
-                src={`data:image/png;base64,${currentRestaurant.logo}`}
+                src={imageUrl(currentRestaurant.logo)}
                 alt={`${currentRestaurant.name} logo`}
                 style={{ width: '100%', height: 150, objectFit: 'cover' }}
               />

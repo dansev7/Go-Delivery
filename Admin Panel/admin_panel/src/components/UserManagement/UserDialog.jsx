@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogActions, DialogContent, DialogTitle, Button, TextField } from '@mui/material';
-import api, { endpoints } from '../../config/api';
+import api from '../../config/api';
 
 function UserDialog({ open, onClose, dialogType, user, onUserUpdated }) {
   const [email, setEmail] = useState('');

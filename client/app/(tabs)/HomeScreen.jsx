@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/FontAwesome';
 import * as SecureStore from 'expo-secure-store';
 import { styled } from 'nativewind';
 import * as Location from 'expo-location';
-import api, { endpoints } from '../../config/api';
+import api, { endpoints, imageUrl } from '../../config/api';
 
 const StyledView = styled(View);
 const StyledText = styled(Text);
@@ -120,7 +120,7 @@ export default function HomeScreen() {
                 onPress={() => handleCategoryPress(item.name)}
               >
                 <Image
-                  source={{ uri: `data:image/jpeg;base64,${item.image}` }}
+                  source={{ uri: imageUrl(item.image) }}
                   className="w-16 h-16 rounded-full mb-2"
                 />
                 <StyledText>{item.name}</StyledText>
@@ -140,7 +140,7 @@ export default function HomeScreen() {
               onPress={() => handlePressRestaurant(restaurant)}
             >
               <Image
-                source={{ uri: `data:image/jpeg;base64,${restaurant.logo}` }}
+                source={{ uri: imageUrl(restaurant.logo) }}
                 className="w-28 h-28 rounded-lg mr-3"
               />
               <StyledView>
