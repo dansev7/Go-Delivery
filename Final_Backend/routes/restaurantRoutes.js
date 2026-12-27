@@ -14,9 +14,6 @@ router.use(authMiddleware);
 // Create a new restaurant (restaurant managers only)
 router.post('/', restaurantManagerOnly(), storeImages('image', 'logo'), restaurantController.createRestaurant);
 
-// Get restaurant Dashboard details (restaurant managers only)
-router.get('/dashboard', restaurantManagerOnly(), restaurantController.getRestaurantDashboard);
-
 // Sales figures for the last 7, 30 or 90 days (restaurant managers only)
 router.get('/sales', restaurantManagerOnly(), restaurantController.getSales);
 
@@ -31,7 +28,5 @@ router.delete('/:id', numericParams('id'), adminOnly(), restaurantController.del
 
 // List all restaurants (admin sees all, managers see their own, customers see all)
 router.get('/', checkRole(['admin', 'restaurant_manager', 'customer']), restaurantController.listRestaurants);
-
-// Add a review (customers only)
 
 module.exports = router;

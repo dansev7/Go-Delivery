@@ -64,111 +64,6 @@ const listRestaurants = async (managerId = null) => {
   return result.rows;
 };
 
-
-  
-
-  const getRestaurantIdByManager = async (managerId) => {
-    const result = await query(
-      'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL',
-      [managerId]
-    );
-    
-    if (result.rows.length === 0) {
-      throw new Error('Restaurant not found for this manager');
-    }
-    
-    return result.rows[0].restaurant_id;
-  };
-  
-
-  // Get total orders for a specific restaurant
-  const getTotalOrders = async (managerId) => {
-    const restaurantId = await getRestaurantIdByManager(managerId);
-  
-    const result = await query(
-      'SELECT COUNT(*) FROM Orders WHERE restaurant_id = $1',
-      [restaurantId]
-    );
-    return parseInt(result.rows[0].count, 10);
-  };
-  
-
-// Get pending orders for a specific restaurant
-const getPendingOrders = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-
-  const result = await query(
-    'SELECT COUNT(*) FROM Orders WHERE order_status = $1 AND restaurant_id = $2',
-    ['pending', restaurantId]
-  );
-  return parseInt(result.rows[0].count, 10);
-};
-
-
-// Get completed orders for a specific restaurant
-const getCompletedOrders = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-
-  const result = await query(
-    'SELECT COUNT(*) FROM Orders WHERE order_status = $1 AND restaurant_id = $2',
-    ['delivered', restaurantId]
-  );
-  return parseInt(result.rows[0].count, 10);
-};
-
-// Get Cancelled orders for a specific restaurant
-const getCancelledOrders = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-
-  const result = await query(
-    'SELECT COUNT(*) FROM Orders WHERE order_status = $1 AND restaurant_id = $2',
-    ['cancelled', restaurantId]
-  );
-  return parseInt(result.rows[0].count, 10);
-};
-
-
-// Get total revenue for a specific restaurant
-const getTotalRevenue = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-
-  const result = await query(
-    "SELECT SUM(total_price) FROM Orders WHERE restaurant_id = $1 AND payment_status = 'paid' AND order_status <> 'cancelled'",
-    [restaurantId]
-  );
-  return parseFloat(result.rows[0].sum || 0).toFixed(2); // Default to 0 if no orders found
-};
-
-
-// Get the most popular food items for a specific restaurant (based on order count)
-const getPopularFood = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-  const result = await query(`
-    SELECT mi.name AS name, SUM(oi.quantity)::int AS value
-    FROM OrderItems oi
-    JOIN Orders o ON o.order_id = oi.order_id
-    JOIN MenuItems mi ON oi.menu_item_id = mi.menu_item_id
-    WHERE o.restaurant_id = $1 AND o.order_status <> 'cancelled'
-    GROUP BY mi.menu_item_id, mi.name
-    ORDER BY value DESC
-    LIMIT 5
-  `, [restaurantId]);
-  return result.rows;
-};
-
-// Orders per day for the last 30 days, days without orders included
-const getOrdersByDay = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManager(managerId);
-  const result = await query(`
-    SELECT TO_CHAR(series.day, 'DD Mon') AS day, COUNT(o.order_id)::int AS total_orders
-    FROM GENERATE_SERIES(CURRENT_DATE - 29, CURRENT_DATE, '1 day') AS series(day)
-    LEFT JOIN Orders o ON o.restaurant_id = $1 AND o.order_time::date = series.day::date
-    GROUP BY series.day
-    ORDER BY series.day
-  `, [restaurantId]);
-  return result.rows;
-};
-
 // How the last `days` days went, today included, and the same number of days before for comparison
 const getSales = async (restaurantId, days) => {
   const totals = `
@@ -217,13 +112,6 @@ module.exports = {
   updateRestaurant,
   deleteRestaurant,
   listRestaurants,
-  getTotalOrders,
-  getPendingOrders,
-  getCompletedOrders,
-  getCancelledOrders,
-  getTotalRevenue,
-  getPopularFood,
-  getOrdersByDay,
   getRestaurantByManager,
   getSales,
   updateRestaurantAdmin

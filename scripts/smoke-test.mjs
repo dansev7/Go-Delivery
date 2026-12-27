@@ -62,10 +62,10 @@ await check('admin: rider list', async () => {
   const res = await call('GET', `${API}/riders/all-riders`, { token: as('admin') });
   expect(res.status === 200 && res.data.some((r) => r.rider_id === session.rider.id), res);
 });
-await check('manager: dashboard has restaurant', async () => {
-  const res = await call('GET', `${API}/restaurants/dashboard`, { token: as('manager1') });
-  expect(res.status === 200 && res.data.restaurant, res);
-  restaurant = res.data.restaurant;
+await check('manager: own restaurant', async () => {
+  const res = await call('GET', `${API}/restaurants`, { token: as('manager1') });
+  expect(res.status === 200 && res.data.length === 1, res);
+  [restaurant] = res.data;
   return restaurant.name;
 });
 await check('manager: menu', async () => {

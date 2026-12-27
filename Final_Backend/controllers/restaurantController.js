@@ -113,53 +113,6 @@ const listRestaurants = async (req, res) => {
 
 
 
-// Fetch dashboard data for a specific restaurant
-const getRestaurantDashboard = async (req, res) => {
-  try {
-    const managerId = req.user.userId; // Assuming the manager is authenticated
-
-    // Check if the manager has a restaurant
-    const restaurant = await restaurantQueries.getRestaurantByManager(managerId);
-
-    if (!restaurant) {
-      return res.status(200).json({
-        isNewManager: true,  // Flag to indicate a new manager without a restaurant
-        totalOrders: 0,
-        pendingOrders: 0,
-        completedOrders: 0,
-        cancelledOrders: 0,
-        totalRevenue: 0,
-        popularFood: [],
-        ordersByMonth: []
-      });
-    }
-
-    // Fetch restaurant dashboard statistics if the restaurant exists
-    const totalOrders = await restaurantQueries.getTotalOrders(managerId);
-    const pendingOrders = await restaurantQueries.getPendingOrders(managerId);
-    const completedOrders = await restaurantQueries.getCompletedOrders(managerId);
-    const cancelledOrders = await restaurantQueries.getCancelledOrders(managerId);
-    const totalRevenue = parseFloat(await restaurantQueries.getTotalRevenue(managerId)) || 0;
-    const popularFood = await restaurantQueries.getPopularFood(managerId);
-    const ordersByMonth = await restaurantQueries.getOrdersByDay(managerId);
-
-    return res.status(200).json({
-      isNewManager: false,  // Manager has a restaurant, load the dashboard normally
-      restaurant,
-      totalOrders,
-      pendingOrders,
-      completedOrders,
-      cancelledOrders,
-      totalRevenue,
-      popularFood,
-      ordersByMonth
-    });
-  } catch (error) {
-    console.error("Error fetching restaurant dashboard data: ", error);
-    return res.status(500).json({ error: "Internal Server Error", message: "Failed to load dashboard data" });
-  }
-};
-
 // Sales figures of the manager's own restaurant
 const SALES_DAYS = [7, 30, 90];
 const getSales = async (req, res) => {
@@ -181,6 +134,5 @@ module.exports = {
   updateRestaurant,
   deleteRestaurant,
   listRestaurants,
-  getRestaurantDashboard,
   getSales
 };

@@ -45,14 +45,17 @@ test('the kitchen sees paid orders with their dishes until they arrive', async (
   assert.ok((await orders(`?before=${done.order_id}`)).every((o) => o.order_id < done.order_id));
 });
 
-test('sales count paid orders only', async () => {
+test('sales leave out unpaid and cancelled orders', async () => {
   const sales = async () => (await call('GET', '/restaurants/sales?days=7', { as })).data;
   const before = await sales();
   await placeOrder();
   assert.deepEqual(await sales(), before);
+  const cancelled = await confirmedOrder();
+  await call('PUT', `/orders/${cancelled.order_id}/status`, { as, body: { order_status: 'cancelled' } });
   const { total_price } = await deliveredOrder();
   const after = await sales();
   assert.equal(after.orders, before.orders + 1);
+  assert.equal(after.cancelled, before.cancelled + 1);
   assert.equal(Number(after.revenue), Number(before.revenue) + Number(total_price));
   assert.equal(after.days.length, 7);
   assert.equal(after.days.at(-1).orders, after.orders);
