@@ -2,6 +2,7 @@ const riderQueries = require('../queries/riderQueries');
 const orderQueries = require('../queries/orderQueries');
 const userQueries = require('../queries/userQueries');
 const { query } = require('../config/db');
+const { orderMoved } = require('../utils/push');
 const {
   validateVehicleType,
   validateRiderStatus,
@@ -410,6 +411,7 @@ const acceptOrder = async (req, res) => {
       return res.status(409).json({ message: 'Order is either not available or has already been assigned' });
     }
 
+    orderMoved(order);
     const { rows: [restaurant] } = await query(
       `SELECT r.name, u.phone_number
        FROM Restaurants r JOIN Users u ON r.manager_id = u.user_id
@@ -443,6 +445,7 @@ const completeOrder = async (req, res) => {
       return res.status(400).json({ message: 'Order is not assigned to you or has not been accepted' });
     }
 
+    orderMoved(result.rows[0], 'on_the_way');
     res.status(200).json({ message: 'Order completed successfully' });
   } catch (error) {
     console.error('Error completing order:', error);

@@ -1,5 +1,6 @@
 // controllers/orderController.js
 const orderQueries = require('../queries/orderQueries');
+const { orderMoved } = require('../utils/push');
 const { isAdmin, managesRestaurant, canAccessOrder, forbidden } = require('../utils/access');
 
 const ORDER_STATUSES = ['pending', 'confirmed', 'preparing', 'on_the_way', 'delivered', 'cancelled'];
@@ -45,6 +46,7 @@ const assignRider = async (req, res) => {
     if (!updatedOrder) {
       return res.status(409).json({ message: 'Order is not available or has already been taken' });
     }
+    orderMoved(updatedOrder);
     res.json(updatedOrder);
   } catch (error) {
     console.error('Error assigning rider:', error.message);
@@ -124,6 +126,7 @@ const updateOrderStatus = async (req, res) => {
     if (!updatedOrder) {
       return res.status(409).json({ message: `This order is already ${order.order_status} and can no longer be changed` });
     }
+    orderMoved(updatedOrder, order.order_status);
     res.json(updatedOrder);
   } catch (error) {
     console.error('Error updating order status:', error.message);
@@ -236,6 +239,7 @@ const updateOrderStatusRider = async (req, res) => {
       return res.status(404).json({ error: 'Order not found or not assigned to the rider' });
     }
 
+    orderMoved(result.rows[0], 'on_the_way');
     res.status(200).json({
       success: true,
       message: `Order status updated to ${newStatus}`,

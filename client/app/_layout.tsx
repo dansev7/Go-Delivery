@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, type Href } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { color, fontFiles } from '@shared/theme';
 import { account, TOKEN_KEY } from '../lib/api';
 import { CartProvider } from '../lib/cart';
+import { Notifications } from '@shared/notifications';
 import { SessionProvider } from '@shared/session';
 
 SplashScreen.preventAutoHideAsync();
 
 const OLD_KEYS = ['userEmail', 'firstName', 'lastName', 'userId', 'phoneNumber', 'restaurantId'];
+const openOrder = (orderId: number): Href => ({ pathname: '/OrderDetailScreen', params: { orderId } });
 
 export default function Layout() {
   const [loaded, error] = useFonts(fontFiles);
@@ -22,6 +24,7 @@ export default function Layout() {
   return (
     <SessionProvider account={account} tokenKey={TOKEN_KEY} role="customer" oldKeys={OLD_KEYS}>
       <CartProvider>
+        <Notifications account={account} open={openOrder} />
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ground } }} />
       </CartProvider>

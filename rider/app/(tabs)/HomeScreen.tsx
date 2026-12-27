@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { errorText } from '@shared/api';
 import { Skyline } from '@shared/art';
 import { birr, plural } from '@shared/format';
 import { ChevronRight } from '@shared/icons';
+import { askForNotifications } from '@shared/notifications';
 import { useSession } from '@shared/session';
 import { color, lift } from '@shared/theme';
 import { clockText, minutesOfDay, partOfDay, timeText } from '@shared/time';
@@ -49,6 +50,9 @@ export default function HomeScreen() {
     const [rider, available, accepted, earnings, pins] = await Promise.all([getRider(id), getAvailable(), getAccepted(), getEarnings(id), getPins()]);
     return { id, rider, available, accepted, earnings, pins };
   }, { every: 10000 });
+  const onDuty = data ? data.rider.status !== 'offline' : false;
+  useEffect(() => { if (onDuty) askForNotifications(account); }, [onDuty]);
+
   const pins = useMemo(() => (data?.pins ?? []).map((p) => ({ id: p.restaurant_id, title: p.title, latitude: p.latitude, longitude: p.longitude })), [data?.pins]);
 
   const duty = async (on: boolean) => {

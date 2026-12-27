@@ -9,6 +9,7 @@
 //
 // Mobile options:
 //   --device            use this computer's LAN address (physical phone on the same Wi-Fi)
+//   --installed         open in the installed test app instead of Expo Go (needed for notifications)
 //   --ip 192.168.1.20   same, with an explicit address
 import { spawn } from 'node:child_process';
 import os from 'node:os';
@@ -68,7 +69,7 @@ if (target === 'web') {
   // Expo can fail to detect the LAN address and put 127.0.0.1 in the QR code
   if (host !== '10.0.2.2') env.REACT_NATIVE_PACKAGER_HOSTNAME = host;
   else console.log('This is for the Android emulator. For a phone, add --device');
-  start(target, `npx expo start --go --port ${MOBILE[target]}`, env);
+  start(target, `npx expo start ${options.includes('--installed') ? '--dev-client' : '--go'} --port ${MOBILE[target]}`, env);
 } else {
   console.error('Usage: node scripts/dev.mjs <web|backend|admin|restaurant|client|rider> [--device | --ip <address>]');
   process.exit(1);

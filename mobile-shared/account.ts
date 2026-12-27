@@ -10,6 +10,8 @@ export const createAccount = (api: ReturnType<typeof createApi>) => ({
   getProfile: async () => (await api.get<{ data: { user: User } }>('/users/profile')).data.data.user,
   saveProfile: (user: User) =>
     api.put(`/users/update/${user.user_id}`, { name: user.name.trim(), phone_number: user.phone_number, address: user.address }),
+  addPhone: (token: string) => api.put('/users/push-token', { token }),
+  removePhone: (token: string) => api.delete('/users/push-token', { data: { token } }),
   changePassword: (userId: number, previousPassword: string, newPassword: string) =>
     api.post(`/users/${userId}/change-password`, { previousPassword, newPassword }),
 });

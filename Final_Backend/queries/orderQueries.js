@@ -193,7 +193,7 @@ const updateOrderStatusQuery = async (orderId, riderId, newStatus) => {
     const result = await query(
       `UPDATE Orders 
        SET order_status = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE order_id = $2 AND rider_id = $3 AND order_status = 'on_the_way'`,
+       WHERE order_id = $2 AND rider_id = $3 AND order_status = 'on_the_way' RETURNING *`,
       [newStatus, orderId, riderId]
     );
     return result;

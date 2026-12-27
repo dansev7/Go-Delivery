@@ -27,12 +27,16 @@ const env = {
   UPLOAD_DIR,
   CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
   CHAPA_AUTH: 'test-key',
+  EXPO_PUSH_URL: `http://localhost:${CHAPA_PORT}/push`,
+  EXPO_ACCESS_TOKEN: '',
   CHAPA_WEBHOOK_SECRET: '',
   ENABLE_SAAS: 'true', // off by default, but its rules are still checked
   NO_PROXY: 'localhost',
   no_proxy: 'localhost',
 };
 
+// Notifications the server sent. Tokens in `removed` answer as phones without the app.
+const push = { sent: [], removed: new Set() };
 const chapa = { transactions: new Map() }; // reference -> { amount, status, ... }
 let server, chapaServer, log = '';
 const serverLog = () => log;
@@ -101,6 +105,11 @@ const start = async () => {
         chapa.transactions.set(data.tx_ref, { ...data, status: 'pending' });
         return reply(200, { status: 'success', data: { checkout_url: 'http://checkout.test/pay' } });
       }
+      if (req.url === '/push') {
+        const messages = JSON.parse(body);
+        push.sent.push(...messages);
+        return reply(200, { data: messages.map(({ to }) => (push.removed.has(to) ? { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: 'x' })) });
+      }
       const transaction = chapa.transactions.get(req.url.split('/').pop());
       return transaction ? reply(200, { status: 'success', data: transaction }) : reply(404, { status: 'failed' });
     });
@@ -138,4 +147,4 @@ const stop = async () => {
   await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
 };
 
-module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, serverLog, env, API, ROOT, PASSWORD };
+module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };

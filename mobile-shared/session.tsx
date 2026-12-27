@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { FriendlyError, setOnExpired } from './api';
+import { stopNotifications } from './notifications';
 import type { Account, User } from './account';
 import type { Clock } from './time';
 
@@ -27,7 +28,7 @@ export function SessionProvider({ account, tokenKey, role, oldKeys = [], childre
 
   const reloadUser = useCallback(async () => setUser(await account.getProfile()), [account]);
 
-  const signOut = useCallback(async () => {
+  const forget = useCallback(async () => {
     await Promise.all([tokenKey, ...oldKeys].map((key) => SecureStore.deleteItemAsync(key)));
     setSignedIn(false);
     setUser(null);
@@ -35,7 +36,12 @@ export function SessionProvider({ account, tokenKey, role, oldKeys = [], childre
     router.replace('/SignIn');
   }, [router, tokenKey, oldKeys]);
 
-  useEffect(() => { setOnExpired(signOut); }, [signOut]);
+  const signOut = useCallback(async () => {
+    await stopNotifications(account); // needs the token that `forget` removes
+    await forget();
+  }, [account, forget]);
+
+  useEffect(() => { setOnExpired(forget); }, [forget]);
 
   useEffect(() => {
     (async () => {

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Notifications for customers and riders while the app is closed. Each app must first be linked to Expo, see NOTIFICATIONS.md.
 - Times for payment, promise, confirmation, pickup, delivery and cancellation of each order.
 - Customers can get their rider's name, phone and vehicle; riders get the pickup address and a summary of the bag.
 - Restaurant positions for the rider's map.
@@ -29,6 +30,7 @@
 - The unused multi-company module is off unless `ENABLE_SAAS=true`.
 
 ### Fixed
+- The dashboards show what a customer paid without the delivery fee, because customers are not charged for it.
 - The restaurant dashboard keeps looking for orders while its tab is in the background, and rings until a new order is answered.
 - The About page names Addis Ababa as the city served.
 - An expired login returns to the sign-in page (mobile apps).

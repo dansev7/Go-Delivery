@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,8 @@ import { birr, plural } from '@shared/format';
 import { minutesOfDay, timeText } from '@shared/time';
 import { Button, Card, Photo, Sun, T } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { getOrder } from '../../lib/api';
+import { askForNotifications } from '@shared/notifications';
+import { account, getOrder } from '../../lib/api';
 import { mealAt, momentAt } from '../../lib/day';
 import { useSession } from '@shared/session';
 
@@ -18,6 +20,8 @@ export default function SuccessScreen() {
   const { clock } = useSession();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { data: order } = useLoad(() => getOrder(Number(orderId)));
+  // The moment when somebody wants to know what happens to their food
+  useEffect(() => { askForNotifications(account); }, []);
   const now = minutesOfDay(new Date());
   const moment = momentAt(now);
   const meal = mealAt(now);

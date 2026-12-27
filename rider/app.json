@@ -35,6 +35,14 @@
         {
           "locationWhenInUsePermission": "GO Delivery uses your location to show you on the map."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification.png",
+          "color": "#93357A",
+          "defaultChannel": "orders"
+        }
       ]
     ],
     "platforms": [
