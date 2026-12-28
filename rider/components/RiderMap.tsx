@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { Navigation, Store } from '@shared/icons';
+import { House, Navigation, Store } from '@shared/icons';
 import { color, lift } from '@shared/theme';
 import { T, styles } from '@shared/ui';
-import { roadRoute, type Point } from '../lib/geo';
+import { roadRoute } from '../lib/geo';
+import { type Point } from '@shared/geo';
 
 export const ADDIS_ABABA = { latitude: 9.0108, longitude: 38.7613 };
 const NIGHT = [
@@ -15,7 +16,7 @@ const NIGHT = [
 
 /** The rider, the restaurants around, and the road to one of them */
 export function RiderMap({ me, pins, target, night = false, onPick, bottomSpace = 40 }: {
-  me: Point | null; pins: (Point & { id: number; title: string })[]; target?: number; night?: boolean; onPick?: (id: number) => void; bottomSpace?: number;
+  me: Point | null; pins: (Point & { id: number; title: string; home?: boolean })[]; target?: number; night?: boolean; onPick?: (id: number) => void; bottomSpace?: number;
 }) {
   const map = useRef<MapView>(null);
   const [route, setRoute] = useState<Point[] | null>(null);
@@ -47,7 +48,7 @@ export function RiderMap({ me, pins, target, night = false, onPick, bottomSpace 
         return (
           <Marker key={`${p.id}-${on}`} coordinate={p} title={p.title} anchor={{ x: 0.5, y: 0.5 }} onPress={() => onPick?.(p.id)}>
             <View style={[styles.row, { gap: 7, height: 40, paddingHorizontal: 10, borderRadius: 14, backgroundColor: on ? color.ink : color.card }]}>
-              <Store size={20} color={on ? color.card : color.plum} />
+              {p.home ? <House size={20} color={on ? color.card : color.plum} /> : <Store size={20} color={on ? color.card : color.plum} />}
               {on && <T as="strong" style={{ color: color.card, fontSize: 15 }}>{p.title}</T>}
             </View>
           </Marker>

@@ -101,7 +101,7 @@ export default function HomeScreen() {
         </View>
         {accepted.map((d) => (
           <Pressable key={d.order_id} onPress={() => router.push({ pathname: '/DeliveryScreen', params: { orderId: d.order_id } })} accessibilityRole="button" style={[styles.card, styles.row, { gap: 12, padding: 14, marginTop: 14 }]}>
-            <View style={{ flex: 1 }}><T as="name" numberOfLines={1}>{d.restaurant_name} to {d.customer_name}</T><T as="small">{d.promised_at ? `Due ${timeText(d.promised_at, clock)}` : d.delivery_address}</T></View>
+            <View style={{ flex: 1 }}><T as="name" numberOfLines={1}>{d.restaurant_name} to {d.customer_name}</T><T as="small">{[d.order_status === 'on_the_way' ? 'With you' : d.order_status === 'ready' ? 'Ready to pick up' : 'Still cooking', d.promised_at && `due ${timeText(d.promised_at, clock)}`].filter(Boolean).join(', ')}</T></View>
             <T as="strong">Open</T><ChevronRight size={20} color={color.ink} />
           </Pressable>
         ))}

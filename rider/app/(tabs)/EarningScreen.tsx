@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { birr, plural } from '@shared/format';
 import { useSession } from '@shared/session';
-import { color, font } from '@shared/theme';
+import { Banknote } from '@shared/icons';
+import { color, font, tone } from '@shared/theme';
 import { dayText, timeText } from '@shared/time';
-import { Card, Loading, Notice, Photo, Screen, T, styles } from '@shared/ui';
+import { Card, Loading, Notice, Photo, Screen, T, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { account, getDelivered, getEarnings } from '../../lib/api';
 
@@ -54,6 +55,9 @@ export default function EarningScreen() {
         <Card style={{ flexDirection: 'row', paddingHorizontal: 4 }}>
           {totals.map(([label, n]) => <View key={label} accessible style={{ flex: 1, alignItems: 'center' }}><T as="name" style={{ fontSize: 17 }}>{birr(n)}</T><T as="small" style={{ fontSize: 14 }}>{label}</T></View>)}
         </Card>
+        {Number(earnings.cash_held) > 0 && (
+          <Card style={[styles.row, { gap: 13 }]}><Tile icon={Banknote} bg={tone.soon.bg} fg={tone.soon.fg} /><View style={{ flex: 1 }}><T as="name">{birr(earnings.cash_held)} to hand in</T><T as="small">Cash you collected for the office</T></View></Card>
+        )}
         <View style={[styles.row, { justifyContent: 'space-between', marginTop: 8 }]}>
           <T as="section">Today</T>
           <Pressable onPress={() => router.navigate('/HistoryScreen')} hitSlop={14} accessibilityRole="link"><T as="strong" style={{ color: color.plum }}>All deliveries</T></Pressable>
