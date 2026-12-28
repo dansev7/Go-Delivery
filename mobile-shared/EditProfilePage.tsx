@@ -7,8 +7,8 @@ import { BackButton, Button, Field, Loading, Notice, Screen, T } from './ui';
 import type { Account, User } from './account';
 import { useSession } from './session';
 
-/** `addressLabel` says what the address is used for in this app */
-export function EditProfilePage({ account, addressLabel, addressHint }: { account: Account; addressLabel: string; addressHint: string }) {
+/** `addressLabel` asks for an address too; without it the app keeps addresses elsewhere */
+export function EditProfilePage({ account, addressLabel, addressHint }: { account: Account; addressLabel?: string; addressHint?: string }) {
   const router = useRouter();
   const { reloadUser } = useSession();
   const [form, setForm] = useState<User>();
@@ -41,7 +41,7 @@ export function EditProfilePage({ account, addressLabel, addressHint }: { accoun
         <>
           <Field label="Full name" icon={UserRound} value={form.name} onChangeText={(name) => { setForm({ ...form, name }); setError(''); }} error={error} />
           <Field label="Phone" icon={Phone} value={form.phone_number ?? ''} onChangeText={(phone_number) => setForm({ ...form, phone_number })} keyboardType="phone-pad" />
-          <Field label={addressLabel} icon={MapPin} value={form.address ?? ''} onChangeText={(address) => setForm({ ...form, address })} placeholder={addressHint} multiline />
+          {addressLabel && <Field label={addressLabel} icon={MapPin} value={form.address ?? ''} onChangeText={(address) => setForm({ ...form, address })} placeholder={addressHint} multiline />}
           <Button title="Save" height={60} busy={busy} onPress={save} />
         </>
       )}

@@ -1,14 +1,18 @@
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight } from '@shared/icons';
 import { Skyline } from '@shared/art';
 import { color, shadow } from '@shared/theme';
+import { errorText } from '@shared/api';
 import { birr, plural } from '@shared/format';
 import { dayText, minutesOfDay, partOfDay, timeText } from '@shared/time';
 import { Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { isActive, needsPayment, statusOf } from '../../components/orderStatus';
 import { getOrders, type Order } from '../../lib/api';
+import { useCart } from '../../lib/cart';
+import { sameAgain } from '../../lib/reorder';
 import { mealAt, momentAt } from '../../lib/day';
 import { useSession } from '@shared/session';
 
@@ -17,7 +21,7 @@ function LiveOrder({ order, onPress }: { order: Order; onPress: () => void }) {
   const ordered = minutesOfDay(new Date(order.order_time));
   const moment = momentAt(ordered);
   const ink = moment.dark ? color.card : color.ink;
-  const title = order.order_status === 'on_the_way' ? `Your ${mealAt(ordered)} is on the way` : order.order_status === 'pending' ? 'Waiting for the restaurant' : `Your ${mealAt(ordered)} is being made`;
+  const title = order.order_status === 'on_the_way' ? `Your ${mealAt(ordered)} is on the way` : order.order_status === 'ready' ? `Your ${mealAt(ordered)} is ready for the rider` : order.order_status === 'pending' ? 'Waiting for the restaurant' : `Your ${mealAt(ordered)} is being made`;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${order.restaurant_name}. Follow`} style={[{ height: 216, borderRadius: 28, backgroundColor: moment.sky, overflow: 'hidden', justifyContent: 'flex-end' }, shadow]}>
       <Skyline height={84} fill={moment.dark ? '#5B2A4F' : 'rgba(50,16,42,0.14)'} lit={moment.dark} />
@@ -33,8 +37,25 @@ function LiveOrder({ order, onPress }: { order: Order; onPress: () => void }) {
 
 export default function OrderScreen() {
   const router = useRouter();
+  const cart = useCart();
   const { data, error, refreshing, refresh } = useLoad(getOrders, { every: 10000 });
   const open = (o: Order) => router.push({ pathname: '/OrderDetailScreen', params: { orderId: o.order_id } });
+  const [again, setAgain] = useState<number>();
+  const reorder = async (o: Order) => {
+    setAgain(o.order_id);
+    try {
+      const { place, lines, missing } = await sameAgain(o);
+      if (!lines.length) return Alert.alert('Not on the menu any more', 'Have a look at what they cook now.', [{ text: 'See the menu', onPress: () => router.push({ pathname: '/MenuScreen', params: { restaurantId: o.restaurant_id } }) }, { text: 'Close', style: 'cancel' }]);
+      cart.replace(place, lines, () => {
+        router.push('/CheckoutScreen');
+        if (missing.length) Alert.alert('Some dishes are missing', `${missing.join(', ')} cannot be ordered now, or the options have changed.`);
+      });
+    } catch (e) {
+      Alert.alert('Could not order again', errorText(e, 'Please try again.'));
+    } finally {
+      setAgain(undefined);
+    }
+  };
   const live = (data ?? []).filter(isActive);
   const others = (data ?? []).filter((o) => !isActive(o));
   return (
@@ -62,7 +83,7 @@ export default function OrderScreen() {
                 <View style={{ flex: 1 }}><Tag title={title} kind={kind} /></View>
                 {needsPayment(o)
                   ? <Button title="Pay now" height={46} onPress={() => router.push({ pathname: '/PaymentScreen', params: { orderId: o.order_id } })} />
-                  : <Button title="Order again" kind="soft" height={46} onPress={() => router.push({ pathname: '/MenuScreen', params: { restaurantId: o.restaurant_id } })} />}
+                  : <Button title="Order again" kind="soft" height={46} busy={again === o.order_id} onPress={() => reorder(o)} />}
               </View>
             </Card>
           );

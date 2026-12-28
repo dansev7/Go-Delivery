@@ -8,6 +8,7 @@ import { plural } from '@shared/format';
 import { Button, Card, Choice, LinkRow, Screen, Sun, T, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { getOrders } from '../../lib/api';
+import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
 
 export default function ProfileScreen() {
@@ -18,6 +19,7 @@ export default function ProfileScreen() {
     if (!user) await reloadUser();
     return (await getOrders()).filter((o) => o.order_status === 'delivered');
   });
+  const { address } = usePlaces();
   const facts = [[orders?.length, 'orders'], [orders && new Set(orders.map((o) => o.restaurant_id)).size, 'places']] as const;
   const leave = () => Alert.alert('Sign out?', 'You need your email and password to come back.', [
     { text: 'Stay', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: signOut },
@@ -43,7 +45,7 @@ export default function ProfileScreen() {
           ))}
         </Card>
         <Card style={list}>
-          <LinkRow icon={MapPin} title="Address" value={user?.address || 'Add'} onPress={() => router.push('/EditProfile')} />
+          <LinkRow icon={MapPin} title="Addresses" value={address?.label ?? 'Add'} onPress={() => router.push('/AddressesScreen')} />
           <View style={[styles.linkRow, { minHeight: 68 }]}>
             <Tile icon={Clock3} size={40} /><T as="strong" style={{ flex: 1, fontSize: 17 }}>Clock</T>
             <Choice label="Clock" value={clock} onChange={setClock} options={[{ value: 'standard', title: '1:20 PM' }, { value: 'ethiopian', title: '7:20' }]} />

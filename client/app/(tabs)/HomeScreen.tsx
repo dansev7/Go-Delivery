@@ -9,10 +9,11 @@ import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay } from '@sha
 import { Button, Card, Loading, Notice, Photo, Screen, Sun, T } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { DaySlider } from '../../components/DaySlider';
-import { DEFAULT_MINUTES, RestaurantCard } from '../../components/RestaurantCard';
+import { DEFAULT_MINUTES, RestaurantCard, takesOrders, useOpenRestaurant } from '../../components/RestaurantCard';
 import { categoriesOf, getCategories, getRestaurants } from '../../lib/api';
 import { useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
+import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
 
 const SKY = 430;
@@ -20,7 +21,9 @@ const SKY = 430;
 export default function HomeScreen() {
   const router = useRouter();
   const { top } = useSafeAreaInsets();
-  const { user, clock } = useSession();
+  const { clock } = useSession();
+  const { address, favorites } = usePlaces();
+  const openRestaurant = useOpenRestaurant();
   const cart = useCart();
   const [picked, setPicked] = useState<number | null>(null); // null: now
   const { data, error, refreshing, refresh } = useLoad(async () => {
@@ -31,14 +34,15 @@ export default function HomeScreen() {
   const now = data?.now ?? minutesOfDay(new Date());
   const at = picked ?? now;
   const moment = momentAt(at);
-  const open = useMemo(() => (data?.restaurants ?? []).filter((r) => isOpenAt(r.opening_hours, at)), [data, at]);
+  const open = useMemo(() => (data?.restaurants ?? []).filter((r) => (picked === null ? takesOrders(r, at) : isOpenAt(r.opening_hours, at))), [data, at, picked]);
   // Before opening time, show who starts next instead of an empty page
-  const later = useMemo(() => (open.length ? [] : (data?.restaurants ?? [])
+  const later = useMemo(() => (open.length ? [] : (data?.restaurants ?? []).filter((r) => !r.paused)
     .map((r) => ({ r, from: openingHours(r.opening_hours)?.from ?? 0 }))
     .sort((a, b) => Number(a.from < at) - Number(b.from < at) || a.from - b.from)), [data, open, at]);
   // The soonest any open restaurant can be at the door
   const soonest = open.length ? Math.min(...open.map((r) => r.average_delivery_time || DEFAULT_MINUTES)) : null;
   const shown = picked === null && soonest !== null ? now + soonest : at;
+  const liked = favorites.flatMap((id) => data?.restaurants.find((r) => r.restaurant_id === id) ?? []);
   const ink = moment.dark ? color.card : color.ink;
   const heading = picked !== null ? `${moment.meal} at` : soonest === null ? 'Kitchens open soon' : moment.dark ? 'Still open, at your door by' : `${moment.meal}, at your door by`;
   const arrival = (minutes: number | null) => (picked === null
@@ -65,9 +69,9 @@ export default function HomeScreen() {
       <View style={{ height: SKY + top, backgroundColor: moment.sky, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
         <Image source={moment.plate} accessibilityLabel={moment.alt} resizeMode="contain" style={{ position: 'absolute', width: 430, height: 430, alignSelf: 'center', top: top + 214 }} />
         <View style={{ paddingTop: top + 12, paddingHorizontal: 20 }}>
-          <Pressable onPress={() => router.push('/EditProfile')} accessibilityRole="button" accessibilityLabel={`Deliver to ${user?.address || 'no address yet'}. Change`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, alignSelf: 'flex-start', maxWidth: '85%' }}>
+          <Pressable onPress={() => router.push('/AddressesScreen')} accessibilityRole="button" accessibilityLabel={`Deliver to ${address ? `${address.label}, ${address.address}` : 'no address yet'}. Change`} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, alignSelf: 'flex-start', maxWidth: '85%' }}>
             <MapPin size={20} color={ink} />
-            <T as="strong" numberOfLines={1} style={{ color: ink, fontSize: 17 }}>{user?.address || 'Add your address'}</T>
+            <T as="strong" numberOfLines={1} style={{ color: ink, fontSize: 17 }}>{address ? `${address.label}, ${address.address}` : 'Add your address'}</T>
           </Pressable>
           <T as="hero" style={{ color: ink, width: 230, marginTop: 6 }}>{heading}</T>
         </View>
@@ -104,6 +108,21 @@ export default function HomeScreen() {
                 <Pressable key={c.category_id} onPress={() => router.push({ pathname: '/SearchScreen', params: { category: c.name } })} accessibilityRole="button" accessibilityLabel={c.name} style={{ width: 88, alignItems: 'center' }}>
                   <Photo image={c.image} style={{ width: 88, height: 88, borderRadius: 26 }} />
                   <T as="strong" numberOfLines={1} style={[text.strong, { fontSize: 15, marginTop: 7 }]}>{c.name}</T>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </>
+        )}
+
+        {liked.length > 0 && (
+          <>
+            <T as="section" style={{ marginTop: 26, marginBottom: 12 }}>Your favourites</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+              {liked.map((r) => (
+                <Pressable key={r.restaurant_id} onPress={() => openRestaurant(r)} accessibilityRole="button" accessibilityLabel={r.name} style={{ width: 150 }}>
+                  <Photo image={r.image ?? r.logo} style={{ width: 150, height: 104, borderRadius: 22 }} />
+                  <T as="strong" numberOfLines={1} style={{ marginTop: 7 }}>{r.name}</T>
+                  <T as="small" numberOfLines={1}>{takesOrders(r, now) ? `by ${clockText(now + (r.average_delivery_time || DEFAULT_MINUTES), clock)}` : 'Closed now'}</T>
                 </Pressable>
               ))}
             </ScrollView>

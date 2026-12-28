@@ -1,20 +1,23 @@
-import { Linking, View, useWindowDimensions } from 'react-native';
+import { Alert, Linking, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { Check, House, Bike, Phone, Soup, Store, type LucideIcon } from '@shared/icons';
+import { Banknote, Check, House, Bike, PackageCheck, Phone, Soup, Store, type LucideIcon } from '@shared/icons';
 import { Skyline } from '@shared/art';
-import { color } from '@shared/theme';
+import { errorText } from '@shared/api';
+import { distance, kmText } from '@shared/geo';
+import { color, tone } from '@shared/theme';
 import { birr } from '@shared/format';
 import { dayText, minutesOfDay, partOfDay, timeText } from '@shared/time';
-import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, styles } from '@shared/ui';
+import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { isActive, needsPayment, statusOf } from '../../components/orderStatus';
-import { getOrder, getOrderItems, type OrderDetails } from '../../lib/api';
+import { Totals } from '../../components/Totals';
+import { cancelOrder, getOrder, getOrderItems, type OrderDetails } from '../../lib/api';
 import { mealAt, momentAt } from '../../lib/day';
 import { useSession } from '@shared/session';
 
-const PROGRESS = { pending: 0.24, confirmed: 0.36, preparing: 0.48, on_the_way: 0.72, delivered: 1, cancelled: 0 };
+const PROGRESS = { pending: 0.24, confirmed: 0.36, preparing: 0.48, ready: 0.56, on_the_way: 0.72, delivered: 1, cancelled: 0 };
 const RADIUS = 145;
 
 const headline = (o: OrderDetails, meal: string) => {
@@ -23,6 +26,7 @@ const headline = (o: OrderDetails, meal: string) => {
   if (needsPayment(o)) return 'Almost there. It is not paid yet';
   if (o.order_status === 'on_the_way') return `${o.rider_name?.split(' ')[0] ?? 'A rider'} is bringing your ${meal}`;
   if (o.order_status === 'pending') return `Waiting for ${o.restaurant_name}`;
+  if (o.order_status === 'ready') return `Your ${meal} is ready for the rider`;
   return `${o.restaurant_name} is making your ${meal}`;
 };
 
@@ -67,10 +71,19 @@ export default function OrderDetailScreen() {
   const live = isActive(order);
   const cancelled = order.order_status === 'cancelled';
   const time = (value: string | null) => (value ? timeText(value, clock) : '');
+  const cash = order.payment_method === 'cash';
+  const rider = order.rider_name?.split(' ')[0];
+  const near = order.rider_latitude !== null && order.rider_longitude !== null && order.latitude !== null && order.longitude !== null
+    ? distance({ latitude: order.rider_latitude, longitude: order.rider_longitude }, { latitude: order.latitude, longitude: order.longitude }) : null;
+  const cancel = () => Alert.alert('Cancel this order?', order.payment_status === 'paid' ? `You get all your ${birr(order.total_price)} back.` : 'The restaurant has not started yet.', [
+    { text: 'Keep it', style: 'cancel' },
+    { text: 'Cancel order', style: 'destructive', onPress: async () => { try { await cancelOrder(orderId); } catch (e) { Alert.alert('Not cancelled', errorText(e, 'Please try again.')); } refresh(); } },
+  ]);
   const steps: [LucideIcon, string, string, boolean][] = [
-    [Check, needsPayment(order) ? 'Not paid yet' : `Paid ${birr(order.total_price)}`, time(order.paid_at), order.payment_status === 'paid'],
+    cash ? [Check, 'Order sent', time(order.order_time), true] : [Check, needsPayment(order) ? 'Not paid yet' : `Paid ${birr(order.total_price)}`, time(order.paid_at), order.payment_status === 'paid'],
     [Soup, `${order.restaurant_name} accepted`, time(order.confirmed_at), Boolean(order.confirmed_at)],
-    [Bike, order.rider_name ? `${order.rider_name.split(' ')[0]} has the delivery` : 'With a rider', time(order.picked_up_at), Boolean(order.picked_up_at)],
+    [PackageCheck, 'Food is ready', time(order.ready_at), Boolean(order.ready_at ?? order.picked_up_at)],
+    [Bike, order.picked_up_at ? `${rider ?? 'The rider'} is on the way` : rider ? `${rider} will bring it` : 'On the way', time(order.picked_up_at), Boolean(order.picked_up_at)],
     [House, 'At your door', order.delivery_time ? time(order.delivery_time) : order.promised_at ? `about ${time(order.promised_at)}` : '', order.order_status === 'delivered'],
   ];
   const now = steps.reduce((last, s, i) => (s[3] ? i : last), -1);
@@ -99,30 +112,33 @@ export default function OrderDetailScreen() {
             })}
           </Card>
         )}
-        {order.rider_name && order.order_status === 'on_the_way' && (
+        {order.rider_name && live && (
           <Card style={[styles.row, { gap: 13, padding: 13 }]}>
             <Avatar name={order.rider_name} />
-            <View style={{ flex: 1 }}><T as="name">{order.rider_name}</T><T as="small">{order.rider_vehicle ? `Comes by ${order.rider_vehicle}` : 'Your rider'}</T></View>
+            <View style={{ flex: 1 }}><T as="name">{order.rider_name}</T><T as="small">{near !== null ? `About ${kmText(near)} from you` : order.rider_vehicle ? `Comes by ${order.rider_vehicle}` : 'Your rider'}</T></View>
             {order.rider_phone && <Button title="Call" icon={Phone} height={50} onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />}
           </Card>
         )}
+        {live && cash && <Card style={[styles.row, { gap: 13, padding: 14 }]}><Tile icon={Banknote} bg={tone.soon.bg} fg={tone.soon.fg} /><T as="strong" style={{ flex: 1 }}>{`Have ${birr(order.total_price)} in cash ready for the rider`}</T></Card>}
         <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
           {items.map((item) => (
             <View key={item.order_item_id} style={[styles.row, styles.divider, { gap: 13, paddingVertical: 10 }]}>
               <Photo image={item.image} style={{ width: 54, height: 54, borderRadius: 14 }} />
-              <View style={{ flex: 1 }}><T as="strong">{item.quantity} {item.name}</T><T as="small">{birr(Number(item.price) * item.quantity)}</T></View>
+              <View style={{ flex: 1 }}><T as="strong">{item.quantity} {item.name}</T>{item.options.length > 0 && <T as="small">{item.options.map((o) => o.name).join(', ')}</T>}{item.note ? <T as="small">“{item.note}”</T> : null}<T as="small">{birr(Number(item.price) * item.quantity)}</T></View>
               {order.order_status === 'delivered' && <Button title="Rate it" kind="soft" height={44} onPress={() => router.push({ pathname: '/ReviewScreen', params: { itemId: item.menu_item_id, itemName: item.name, itemImage: item.image ?? '', from: `${order.restaurant_name}, ${dayText(order.order_time)}` } })} />}
             </View>
           ))}
-          <View style={[styles.row, { justifyContent: 'space-between', paddingVertical: 14 }]}><T as="strong">Total</T><T as="name">{birr(order.total_price)}</T></View>
+          <Totals food={order.food_price} discount={order.discount} fee={order.customer_fee} total={order.total_price} code={order.promo_code} />
         </Card>
         <Card style={{ gap: 4 }}>
           <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 6 }]}><T as="strong">Order {order.order_id}</T><Tag {...statusOf(order)} /></View>
           <T as="small">{dayText(order.order_time)}, {time(order.order_time)}</T>
           <T as="small">To {order.delivery_address}</T>
+          {order.cancel_reason ? <T as="small">Reason: {order.cancel_reason}</T> : null}
           {order.order_status === 'cancelled' && order.payment_status === 'paid' && <T as="small">You get your {birr(order.total_price)} back.</T>}
           {order.payment_status === 'refunded' && <T as="small">We returned your {birr(order.total_price)}.</T>}
         </Card>
+        {order.order_status === 'pending' && <Button title="Cancel order" kind="danger" onPress={cancel} />}
         {order.restaurant_phone && <Button title={`Call ${order.restaurant_name}`} icon={Phone} kind="plain" onPress={() => Linking.openURL(`tel:${order.restaurant_phone}`)} />}
       </View>
     </Screen>

@@ -3,15 +3,16 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Search, X } from '@shared/icons';
 import { color, font, shadow } from '@shared/theme';
-import { clockText, isOpenAt, minutesOfDay } from '@shared/time';
+import { clockText, minutesOfDay } from '@shared/time';
 import { BackButton, Loading, Notice, Photo, Rating, Screen, T, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { DEFAULT_MINUTES, useOpenRestaurant } from '../components/RestaurantCard';
+import { DEFAULT_MINUTES, takesOrders, useOpenRestaurant } from '../components/RestaurantCard';
 import { categoriesOf, getCategories, getRestaurants } from '../lib/api';
+import { usePlaces } from '../lib/places';
 import { useSession } from '@shared/session';
 
 const SKIES = [color.midday, color.evening, color.cream, color.morning, color.mint, '#EADDF9'];
-const FILTERS = [['open', 'Open now'], ['fast', 'Under 30 min'], ['loved', '4.5 and up']] as const;
+const FILTERS = [['open', 'Open now'], ['liked', 'Favourites'], ['fast', 'Under 30 min'], ['loved', '4.5 and up']] as const;
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function SearchScreen() {
   const { clock } = useSession();
   const { category } = useLocalSearchParams<{ category?: string }>();
   const [query, setQuery] = useState(category ?? '');
+  const { favorites } = usePlaces();
   const [on, setOn] = useState<Record<string, boolean>>({});
   const { data, error, reload } = useLoad(async () => {
     const [restaurants, categories] = await Promise.all([getRestaurants(), getCategories()]);
@@ -29,8 +31,9 @@ export default function SearchScreen() {
   const words = query.trim().toLowerCase();
   const searching = Boolean(words) || Object.values(on).some(Boolean);
   const found = (data?.restaurants ?? []).filter((r) =>
+    (!on.liked || favorites.includes(r.restaurant_id)) &&
     `${r.name} ${r.category ?? ''} ${r.location}`.toLowerCase().includes(words) &&
-    (!on.open || isOpenAt(r.opening_hours, now)) &&
+    (!on.open || takesOrders(r, now)) &&
     (!on.fast || (r.average_delivery_time || DEFAULT_MINUTES) < 30) &&
     (!on.loved || Number(r.rating) >= 4.5));
 

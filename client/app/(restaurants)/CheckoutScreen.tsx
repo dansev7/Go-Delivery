@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CreditCard, MapPin } from '@shared/icons';
+import { Banknote, ChevronRight, CreditCard, MapPin, TicketPercent, type LucideIcon } from '@shared/icons';
 import { errorText } from '@shared/api';
 import { Skyline } from '@shared/art';
 import { color, tone } from '@shared/theme';
@@ -10,19 +10,43 @@ import { birr } from '@shared/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay } from '@shared/time';
 import { BackButton, Button, Card, Field, Notice, Photo, Screen, Stepper, Sun, T, Tile, styles } from '@shared/ui';
 import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
-import { placeOrder } from '../../lib/api';
-import { useCart } from '../../lib/cart';
+import { Totals } from '../../components/Totals';
+import { getQuote, placeOrder, type Quote } from '../../lib/api';
+import { choiceNames, priceOf, toOrderLines, useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
+import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
+
+const newRequest = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
-  const { user, clock } = useSession();
-  const { place, lines, total, set, clear } = useCart();
-  const [address, setAddress] = useState(user?.address ?? '');
-  const [missing, setMissing] = useState(false);
+  const { clock } = useSession();
+  const { place, lines, total, setQuantity, clear } = useCart();
+  const { address } = usePlaces();
+  const [note, setNote] = useState<string>();
+  const [typed, setTyped] = useState('');
+  const [code, setCode] = useState('');
+  const [method, setMethod] = useState<'chapa' | 'cash'>('chapa');
+  const [quote, setQuote] = useState<{ for: string; data?: Quote; error?: string }>();
   const [busy, setBusy] = useState(false);
+  const request = useRef(newRequest());
+
+  // The server says what it costs, again whenever the order changes
+  const wanted = place ? JSON.stringify([place.restaurant_id, toOrderLines(lines), code]) : '';
+  useEffect(() => {
+    if (!place || !lines.length) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      getQuote(place.restaurant_id, toOrderLines(lines), code || undefined).then(
+        (data) => { if (current) setQuote({ for: wanted, data }); },
+        (e) => { if (current) setQuote({ for: wanted, error: errorText(e, 'Could not work out the price. Please try again.') }); },
+      );
+    }, 250);
+    return () => { current = false; clearTimeout(timer); };
+    // `wanted` stands for the restaurant, the dishes and the code
+  }, [wanted]);
 
   if (!place || lines.length === 0) {
     return <Screen><BackButton /><Notice title="Nothing in your order yet" message="Pick a place to eat and add a dish." action="See what is open" onAction={() => router.replace('/HomeScreen')} /></Screen>;
@@ -32,14 +56,22 @@ export default function CheckoutScreen() {
   const moment = momentAt(now);
   const closed = !isOpenAt(place.opening_hours, now);
   const opens = openingHours(place.opening_hours)?.from ?? 0;
+  const price = quote?.for === wanted ? quote.data : undefined;
+  const problem = quote?.for === wanted ? quote.error : undefined;
+  const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
+  const riderNote = note ?? address?.note ?? '';
 
   const order = async () => {
-    if (!address.trim()) return setMissing(true);
+    if (!address) return router.push('/AddressesScreen');
     setBusy(true);
     try {
-      const orderId = await placeOrder(place.restaurant_id, lines.map((l) => ({ menu_item_id: l.dish.menu_item_id, quantity: l.quantity })), address.trim());
+      const orderId = await placeOrder(place.restaurant_id, {
+        items: toOrderLines(lines), requestId: request.current, deliveryAddress: address.address, addressId: address.address_id, note: riderNote.trim() || null,
+        latitude: address.latitude, longitude: address.longitude, promoCode: price?.promo_error ? undefined : code || undefined, paymentMethod: paying,
+      });
       // The order exists now. From here only its payment can be repeated, never the order.
-      router.replace({ pathname: '/PaymentScreen', params: { orderId } });
+      if (paying === 'cash') router.replace({ pathname: '/SuccessScreen', params: { orderId } });
+      else router.replace({ pathname: '/PaymentScreen', params: { orderId } });
       clear();
     } catch (error) {
       Alert.alert('Your order was not sent', errorText(error, 'Please try again.'));
@@ -47,17 +79,25 @@ export default function CheckoutScreen() {
     }
   };
 
+  const pay = (value: 'chapa' | 'cash', icon: LucideIcon, title: string, text: string) => (
+    <Pressable onPress={() => setMethod(value)} accessibilityRole="radio" accessibilityLabel={`${title}. ${text}`} accessibilityState={{ checked: paying === value }} style={[styles.row, { gap: 13, minHeight: 62 }]}>
+      <Tile icon={icon} bg={tone.soon.bg} fg={tone.soon.fg} />
+      <View style={{ flex: 1 }}><T as="strong">{title}</T><T as="small">{text}</T></View>
+      {price?.cash && <View style={[styles.center, { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: paying === value ? color.ink : '#B99FB0' }]}>{paying === value && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.ink }} />}</View>}
+    </Pressable>
+  );
+
   return (
     <Screen
       bleed
       footer={(
         <View style={[styles.bottomBar, { paddingBottom: bottom + 20 }]}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-            <T as="strong" style={{ fontSize: 18 }}>Total</T><T as="title">{birr(total)}</T>
-          </View>
-          {closed
-            ? <Button title={`Opens at ${clockText(opens, clock)}`} height={62} disabled onPress={order} />
-            : <Button title={`Pay ${birr(total)}`} height={62} busy={busy} onPress={order} />}
+          {problem ? <T as="strong" accessibilityLiveRegion="polite" style={{ color: tone.bad.fg, marginBottom: 12 }}>{problem}</T>
+            : price ? <View style={{ marginTop: -8, marginBottom: 6 }}><Totals food={price.food_price} discount={price.discount} fee={price.customer_fee} total={price.total_price} code={price.promo_error ? null : code} /></View>
+              : <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 14 }]}><T as="strong">Total</T><ActivityIndicator color={color.plum} accessibilityLabel={`About ${birr(total)}`} /></View>}
+          {closed ? <Button title={`Opens at ${clockText(opens, clock)}`} height={62} disabled onPress={order} />
+            : !address ? <Button title="Add your address" icon={MapPin} height={62} onPress={order} />
+              : <Button title={paying === 'cash' ? 'Order, pay in cash' : price ? `Pay ${birr(price.total_price)}` : 'Pay'} height={62} busy={busy} disabled={!price} onPress={order} />}
         </View>
       )}
     >
@@ -70,20 +110,34 @@ export default function CheckoutScreen() {
 
       <View style={{ paddingHorizontal: 20, marginTop: -26, gap: 12 }}>
         <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
-          {lines.map(({ dish, quantity }, i) => (
-            <View key={dish.menu_item_id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 10 }, i < lines.length - 1 && styles.divider]}>
-              <Photo image={dish.image} style={{ width: 58, height: 58, borderRadius: 14 }} />
-              <View style={{ flex: 1 }}><T as="name" style={{ fontSize: 17 }}>{dish.name}</T><T style={{ color: color.muted }}>{birr(Number(dish.price) * quantity)}</T></View>
-              <Stepper value={quantity} name={dish.name} onChange={(n) => set(place, dish, n)} />
+          {lines.map((l, i) => (
+            <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 10 }, i < lines.length - 1 && styles.divider]}>
+              <Photo image={l.dish.image} style={{ width: 58, height: 58, borderRadius: 14 }} />
+              <View style={{ flex: 1 }}>
+                <T as="name" style={{ fontSize: 17 }}>{l.dish.name}</T>
+                {l.choices.length > 0 && <T as="small">{choiceNames(l.dish, l.choices)}</T>}
+                {l.note.trim() ? <T as="small">“{l.note.trim()}”</T> : null}
+                <T style={{ color: color.muted }}>{birr(priceOf(l.dish, l.choices) * l.quantity)}</T>
+              </View>
+              <Stepper value={l.quantity} name={l.dish.name} onChange={(n) => setQuantity(l.key, n)} />
             </View>
           ))}
         </Card>
         <Card>
-          <Field label="Bring it to" icon={MapPin} value={address} onChangeText={(value) => { setAddress(value); setMissing(false); }} placeholder="Street, house number, what to look for" error={missing ? 'Please say where to bring the food' : undefined} maxLength={500} multiline style={{ marginBottom: 0 }} />
+          <Pressable onPress={() => router.push('/AddressesScreen')} accessibilityRole="button" accessibilityLabel={address ? `Bring it to ${address.label}, ${address.address}. Change` : 'Add your address'} style={[styles.row, { gap: 13, minHeight: 48, marginBottom: address ? 14 : 0 }]}>
+            <Tile icon={MapPin} />
+            <View style={{ flex: 1 }}><T as="strong">{address ? address.label : 'Where should we bring it?'}</T><T as="small" numberOfLines={2}>{address?.address ?? 'Add your address'}</T></View>
+            <ChevronRight size={19} color={color.muted} />
+          </Pressable>
+          {address && <Field label="Note for the rider" value={riderNote} onChangeText={setNote} placeholder="Blue gate, call when you are there" maxLength={300} style={{ marginBottom: 0 }} />}
         </Card>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 14 }}>
-          <Tile icon={CreditCard} bg={tone.soon.bg} fg={tone.soon.fg} />
-          <View style={{ flex: 1 }}><T as="strong">Pay with Chapa</T><T as="small">Telebirr, bank or card</T></View>
+        <Card>
+          <Field label="Promo code" icon={TicketPercent} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} maxLength={20} placeholder="If you have one" error={code && price?.promo_error ? price.promo_error : undefined} onSubmitEditing={() => setCode(typed.trim().toUpperCase())} style={{ marginBottom: typed.trim().toUpperCase() !== code ? 12 : 0 }} />
+          {typed.trim().toUpperCase() !== code && <Button title={typed.trim() ? 'Use this code' : 'Remove the code'} kind="soft" height={48} onPress={() => setCode(typed.trim().toUpperCase())} />}
+        </Card>
+        <Card style={{ paddingVertical: 6, paddingHorizontal: 14 }}>
+          {pay('chapa', CreditCard, 'Pay now with Chapa', 'Telebirr, bank or card')}
+          {price?.cash && pay('cash', Banknote, 'Pay in cash', 'To the rider, at your door')}
         </Card>
       </View>
     </Screen>

@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { color, fontFiles } from '@shared/theme';
 import { account, TOKEN_KEY } from '../lib/api';
 import { CartProvider } from '../lib/cart';
+import { PlacesProvider } from '../lib/places';
 import { Notifications } from '@shared/notifications';
 import { SessionProvider } from '@shared/session';
 
@@ -23,11 +24,13 @@ export default function Layout() {
 
   return (
     <SessionProvider account={account} tokenKey={TOKEN_KEY} role="customer" oldKeys={OLD_KEYS}>
+      <PlacesProvider>
       <CartProvider>
         <Notifications account={account} open={openOrder} />
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ground } }} />
       </CartProvider>
+      </PlacesProvider>
     </SessionProvider>
   );
 }

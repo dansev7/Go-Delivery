@@ -37,6 +37,12 @@
           "color": "#93357A",
           "defaultChannel": "orders"
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "GO Delivery uses your location to fill in where to bring your food."
+        }
       ]
     ],
     "platforms": [
