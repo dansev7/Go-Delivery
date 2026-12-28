@@ -1,11 +1,12 @@
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { birr, plural } from '@shared/format';
 import { useSession } from '@shared/session';
 import { color } from '@shared/theme';
 import { dayText, timeText } from '@shared/time';
-import { Card, Loading, Notice, Photo, Screen, T, Tag, styles } from '@shared/ui';
+import { Button, Card, Loading, Notice, Photo, Screen, T, Tag, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { getDelivered, type MyDelivery } from '../../lib/api';
+import { DELIVERY_PAGE, getDelivered, type MyDelivery } from '../../lib/api';
 
 function Punctual({ delivery: d }: { delivery: MyDelivery }) {
   if (!d.promised_at) return null; // delivered before times were recorded
@@ -15,13 +16,26 @@ function Punctual({ delivery: d }: { delivery: MyDelivery }) {
 
 export default function HistoryScreen() {
   const { clock } = useSession();
-  const { data, error, refreshing, refresh } = useLoad(getDelivered);
+  const pages = useRef(1);
+  const [loading, setLoading] = useState(false);
+  const { data, error, refreshing, refresh, reload } = useLoad(async () => {
+    const lists = await Promise.all(Array.from({ length: pages.current }, (_, i) => getDelivered(i + 1)));
+    // A delivery finished while the pages were loading would show up twice
+    return [...new Map(lists.flat().map((d) => [d.order_id, d])).values()];
+  });
+  const more = data !== undefined && data.length >= pages.current * DELIVERY_PAGE;
+  const older = async () => {
+    setLoading(true);
+    pages.current += 1;
+    await reload();
+    setLoading(false);
+  };
   const days = new Map<string, MyDelivery[]>();
   for (const d of data ?? []) days.set(dayText(d.delivered_at), [...(days.get(dayText(d.delivered_at)) ?? []), d]);
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <T as="hero">History</T>
-      {data && data.length > 0 && <T style={{ color: color.muted, marginTop: 4 }}>{data.length >= 200 ? 'Your last 200 deliveries' : plural(data.length, 'delivery', 'deliveries')}</T>}
+      {data && data.length > 0 && <T style={{ color: color.muted, marginTop: 4 }}>{more ? `Your last ${data.length} deliveries` : plural(data.length, 'delivery', 'deliveries')}</T>}
       {!data && <View style={{ marginTop: 18 }}>{error ? <Notice title="Could not load your history" message={error} action="Try again" onAction={refresh} /> : <Loading rows={4} />}</View>}
       {data?.length === 0 && <Notice title="No deliveries yet" message="Every delivery you finish is kept here." />}
       {[...days].map(([day, list]) => (
@@ -38,6 +52,7 @@ export default function HistoryScreen() {
           </Card>
         </View>
       ))}
+      {more && <Button title="Show older deliveries" kind="soft" busy={loading} onPress={older} style={{ marginTop: 20 }} />}
     </Screen>
   );
 }

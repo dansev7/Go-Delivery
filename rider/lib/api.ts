@@ -24,7 +24,8 @@ const get = async <R>(url: string) => (await api.get<R>(url)).data;
 
 export const getAvailable = () => get<Delivery[]>('/riders/available-orders');
 export const getAccepted = () => get<MyDelivery[]>('/riders/accepted-orders');
-export const getDelivered = () => get<MyDelivery[]>('/riders/delivered-orders');
+export const DELIVERY_PAGE = 50;
+export const getDelivered = (page = 1) => get<MyDelivery[]>(`/riders/delivered-orders?page=${page}`);
 export const accept = (orderId: number) => api.put(`/riders/accept-order/${orderId}`);
 export const markDelivered = (orderId: number) => api.put(`/riders/mark-delivered/${orderId}`);
 export const getEarnings = (riderId: number) => get<Earnings>(`/earnings/${riderId}`);

@@ -49,11 +49,6 @@ const deleteRider = async (riderId) => {
   await query("DELETE FROM Users WHERE user_id = $1 AND role = 'rider'", [riderId]);
 };
 
-// Get all available riders
-const getAvailableRiders = async () => {
-  const result = await query("SELECT * FROM Riders WHERE status = 'available'");
-  return result.rows;
-};
 
 // Get all riders with their user details
 const getAllRiders = async () => {
@@ -69,41 +64,6 @@ const getAllRiders = async () => {
   `);
   return result.rows;
 };
-
-// Get one available rider
-const getAvailableRider = async () => {
-  const result = await query("SELECT * FROM Riders WHERE status = 'available' LIMIT 1");
-  return result.rows[0];
-};
-
-// Query to get the Rider's location from the database
-const getRiderLocationQuery = async (riderId) => {
-  try {
-    const result = await query(
-      `SELECT location, status FROM Riders WHERE rider_id = $1`,
-      [riderId]
-    );
-    
-    return result.rows[0];
-  } catch (error) {
-    console.error('Error fetching rider location:', error);
-    throw error;
-  }
-};
-
-// Query to update the Rider's location
-const updateRiderLocationQuery = async (riderId, location) => {
-  try {
-    await query(
-      `UPDATE Riders SET location = $1, updated_at = NOW() WHERE rider_id = $2`,
-      [location, riderId]
-    );
-  } catch (error) {
-    console.error('Error updating rider location:', error);
-    throw error;
-  }
-};
-
 
 const DELIVERY_COLUMNS = `
   o.order_id, o.order_status, o.delivery_address, o.delivery_fee, o.promised_at, o.picked_up_at,
@@ -128,16 +88,16 @@ const getAvailableOrders = async () => {
   return rows;
 };
 
-// A rider's own orders with the given status, newest first
-const getOrdersOfRider = async (riderId, status) => {
+// A rider's own orders with the given status, newest first, a page at a time
+const getOrdersOfRider = async (riderId, status, { page = 1, size = 50 } = {}) => {
   const { rows } = await query(`
     SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name, u.phone_number
     FROM Orders o
     JOIN Restaurants r USING (restaurant_id)
     JOIN Users u ON u.user_id = o.customer_id
     WHERE o.rider_id = $1 AND o.order_status = $2
-    ORDER BY COALESCE(o.delivery_time, o.updated_at) DESC
-    LIMIT 200`, [riderId, status]);
+    ORDER BY COALESCE(o.delivery_time, o.updated_at) DESC, o.order_id DESC
+    LIMIT $3 OFFSET $4`, [riderId, status, size, (page - 1) * size]);
   return rows;
 };
 
@@ -149,9 +109,5 @@ module.exports = {
   getRiderById,
   updateRiderStatus,
   deleteRider,
-  getAvailableRiders,
   getAllRiders,
-  getAvailableRider,
-  getRiderLocationQuery,
-  updateRiderLocationQuery,
 };

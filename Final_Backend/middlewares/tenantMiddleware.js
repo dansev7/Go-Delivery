@@ -145,13 +145,20 @@ const checkTenantAccess = async (userId, tenantId) => {
   }
 };
 
+// Never changes while the server runs, so it is asked for once
+let knownDefault;
+const defaultTenant = async () => {
+  knownDefault ??= (await query("SELECT * FROM Tenants WHERE subdomain = 'default'")).rows[0];
+  return knownDefault;
+};
+
 /**
  * Main tenant context middleware
  */
 const tenantContext = async (req, res, next) => {
   try {
     // Extract tenant identifier
-    const identifier = extractTenantIdentifier(req);
+    const identifier = process.env.ENABLE_SAAS === 'true' ? extractTenantIdentifier(req) : null;
     
     // Resolve tenant
     let tenant = null;
@@ -161,11 +168,7 @@ const tenantContext = async (req, res, next) => {
 
     // The four apps don't belong to a specific tenant: they use the default one
     if (!tenant) {
-      const defaultTenantResult = await query(
-        'SELECT * FROM Tenants WHERE subdomain = $1',
-        ['default']
-      );
-      tenant = defaultTenantResult.rows[0];
+      tenant = await defaultTenant();
     }
 
     // Set tenant context

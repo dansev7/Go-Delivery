@@ -1,8 +1,7 @@
 // Enhanced Multi-Tenant Authentication Middleware
 // ===============================================
-const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
-const { jwtSecret } = require('../config/env');
+const { readToken } = require('../utils/session');
 
 /**
  * Enhanced authentication middleware with multi-tenant support
@@ -37,7 +36,7 @@ const authMiddleware = async (req, res, next) => {
   
   try {
     // Verify JWT token
-    const decoded = jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] });
+    const decoded = readToken(token);
     
     // Get fresh user data from database
     const userResult = await query(
@@ -46,7 +45,7 @@ const authMiddleware = async (req, res, next) => {
     );
     
     const user = userResult.rows[0];
-    if (!user) {
+    if (!user || (decoded.version ?? 0) !== user.token_version) {
       return res.status(401).json({ 
         success: false,
         error: {
@@ -57,11 +56,10 @@ const authMiddleware = async (req, res, next) => {
       });
     }
     
-    // Update last login
-    await query(
-      'UPDATE Users SET last_login = CURRENT_TIMESTAMP WHERE user_id = $1',
-      [user.user_id]
-    );
+    // When they were last here. Every quarter of an hour is exact enough: the apps ask every few seconds.
+    if (!user.last_login || Date.now() - user.last_login > 15 * 60 * 1000) {
+      await query('UPDATE Users SET last_login = CURRENT_TIMESTAMP WHERE user_id = $1', [user.user_id]);
+    }
     
     // Attach user data to request (without password)
     const { password, password_reset_token, email_verification_token, ...safeUser } = user;
@@ -74,7 +72,7 @@ const authMiddleware = async (req, res, next) => {
     next();
     
   } catch (error) {
-    console.error('❌ Token verification error for:', req.method, req.url, error.message);
+    if (!/Token/.test(error.name)) console.error('Checking a login:', error.message);
     
     let errorCode = 'INVALID_TOKEN';
     let errorMessage = 'Invalid token';

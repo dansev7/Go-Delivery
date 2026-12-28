@@ -19,7 +19,7 @@ export function ChangePasswordPage({ account }: { account: Account }) {
     setBusy(true);
     try {
       await account.changePassword((await account.getProfile()).user_id, form.old, form.next);
-      Alert.alert('Password changed', 'Use the new one next time you sign in.');
+      Alert.alert('Password changed', 'Your other phones and computers are signed out.');
       router.back();
     } catch (e) {
       setError(errorText(e, 'Could not change your password. Please try again.'));

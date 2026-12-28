@@ -80,11 +80,12 @@ const getSales = async (restaurantId, days) => {
       [restaurantId, days]
     ),
     query(
-      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COUNT(o.order_id)::int AS orders, COALESCE(SUM(o.total_price), 0) AS revenue
+      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COALESCE(o.orders, 0) AS orders, COALESCE(o.revenue, 0) AS revenue
        FROM GENERATE_SERIES(CURRENT_DATE - $2::int + 1, CURRENT_DATE, '1 day') AS d
-       LEFT JOIN Orders o ON o.restaurant_id = $1 AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
-         AND o.order_time >= d AND o.order_time < d + INTERVAL '1 day'
-       GROUP BY d ORDER BY d`,
+       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(total_price) AS revenue FROM Orders
+                  WHERE restaurant_id = $1 AND payment_status = 'paid' AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $2::int + 1
+                  GROUP BY 1) o ON o.day = d::date
+       ORDER BY d`,
       [restaurantId, days]
     ),
     query(

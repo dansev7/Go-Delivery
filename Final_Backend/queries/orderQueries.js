@@ -3,14 +3,6 @@ const { query, pool } = require('../config/db');
 
 const DELIVERY_FEE = Number(process.env.DELIVERY_FEE) || 25;
 
-// Function to get restaurant_id for a manager_id
-const getRestaurantIdByManagerId = async (managerId) => {
-  const result = await query(
-    'SELECT restaurant_id FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL',
-    [managerId]
-  );
-  return result.rows[0] ? result.rows[0].restaurant_id : null;
-};
 
 // Create an order with its items. Prices come from the menu, never from the client.
 // Returns { error } when the items can't be ordered from this restaurant.
@@ -126,11 +118,6 @@ const listOrdersForCustomer = async (customerId) => {
   return result.rows;
 };
 
-// List all orders for a rider
-const listOrdersForRider = async (riderId) => {
-  const result = await query('SELECT * FROM Orders WHERE rider_id = $1', [riderId]);
-  return result.rows;
-};
 
 // A restaurant's orders, newest first, with what is in them and who brings them.
 // `active` leaves only what the kitchen still has to follow; `before` continues a list.
@@ -162,31 +149,6 @@ const deleteOrder = async (orderId) => {
   return result.rows[0];
 };
 
-// Get orders by manager_id
-const getOrdersByManagerId = async (managerId) => {
-  const restaurantId = await getRestaurantIdByManagerId(managerId);
-  if (!restaurantId) {
-    throw new Error('No restaurant found for this manager');
-  }
-  return getOrdersByRestaurant(restaurantId);
-};
-
-// Query to get the Rider's active orders
-const getRiderActiveOrdersQuery = async (riderId) => {
-  try {
-    const result = await query(
-      `SELECT order_id, total_price, delivery_address, order_status, delivery_time
-       FROM Orders 
-       WHERE rider_id = $1 AND order_status IN ('on_the_way', 'pending', 'delivered')`,
-      [riderId]
-    );
-    return result.rows;
-  } catch (error) {
-    console.error('Error fetching active orders:', error);
-    throw error;
-  }
-};
-
 // Query to update the order status for the rider
 const updateOrderStatusQuery = async (orderId, riderId, newStatus) => {
   try {
@@ -203,22 +165,6 @@ const updateOrderStatusQuery = async (orderId, riderId, newStatus) => {
   }
 };
 
-// Query to get the completed orders for the rider
-const getCompletedOrdersQuery = async (riderId) => {
-  try {
-    const result = await query(
-      `SELECT order_id, customer_id, restaurant_id, total_price, delivery_address, order_status, order_time, delivery_time
-       FROM Orders
-       WHERE rider_id = $1 AND order_status = 'delivered'
-       ORDER BY delivery_time DESC`,
-      [riderId]
-    );
-    return result.rows;
-  } catch (error) {
-    console.error('Error fetching completed orders:', error);
-    throw error;
-  }
-};
 
 module.exports = {
   createOrder,
@@ -228,11 +174,7 @@ module.exports = {
   updateOrderStatus,
   updatePaymentStatus,
   listOrdersForCustomer,
-  listOrdersForRider,
   getOrdersByRestaurant,
   deleteOrder,
-  getOrdersByManagerId,
-  getRiderActiveOrdersQuery,
   updateOrderStatusQuery,
-  getCompletedOrdersQuery
 };

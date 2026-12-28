@@ -1,32 +1,14 @@
-const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
+const express = require('express');
 const { jwtSecret } = require('./config/env');
 jwtSecret(); // refuse to start with a missing or leaked secret
 
-// Import routes
-const userRoutes = require('./routes/userRoutes');
-const restaurantRoutes = require('./routes/restaurantRoutes');
-const menuItemRoutes = require('./routes/menuItemRoutes');
-const orderRoutes = require('./routes/orderroutes'); // Note: actual file is orderroutes.js
-const orderItemRoutes = require('./routes/orderItemRoutes');
-const riderRoutes = require('./routes/riderRoutes');
-const ratingsAndReviewsRoutes = require('./routes/reviewRoutes');
-const categoryRoutes = require('./routes/categoryRoutes');
-const adminRoutes = require('./routes/adminRoutes');
-const chapaRoutes = require('./routes/chapaRoutes');
-const reviewRoutes = require('./routes/reviewRoutes');
-const earningRoutes = require('./routes/earningRoutes');
-const branchRoutes = require('./routes/branchRoutes');
-
-// Import new SaaS routes
-const tenantRoutes = require('./routes/tenantRoutes');
-const billingRoutes = require('./routes/billingRoutes');
-
-const { UPLOAD_DIR } = require('./utils/images');
-
-// Import middleware
+const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
+const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
+const { UPLOAD_DIR } = require('./utils/images');
 
 const app = express();
 app.disable('x-powered-by');
@@ -37,97 +19,72 @@ app.set('json replacer', function (key, value) {
   return this[key] instanceof Error ? undefined : value;
 });
 
-// CORS configuration
-const allowedOrigins = process.env.ALLOWED_ORIGINS ? 
-  process.env.ALLOWED_ORIGINS.split(',') : 
-  ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5174', 'http://localhost:8081'];
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : ['http://localhost:3000', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:8081'];
 
-app.use(cors({
-  origin: allowedOrigins,
-  credentials: true
-}));
-
-// Request bodies
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ limit: '20mb', extended: true }));
-
-// Global tenant context middleware (optional - adds tenant context if available)
-app.use('/api', (req, res, next) => {
-  // Skip tenant context for certain routes
-  const skipTenantRoutes = [
-    '/api/tenants/onboard',
-    '/api/tenants/check-subdomain',
-    '/api/tenants/plans',
-    '/api/billing/webhook',
-    '/api/billing/verify'
-  ];
-  
-  if (skipTenantRoutes.some(route => req.originalUrl.startsWith(route))) {
-    return next();
-  }
-  
-  // Apply tenant context for other routes
-  tenantContext(req, res, next);
-});
+app.use(securityHeaders);
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 // Uploaded images. The name is a hash of the content, so a file never changes.
 app.use('/uploads', express.static(UPLOAD_DIR, {
   immutable: true,
   maxAge: '1y',
-  setHeaders: (res) => res.set({
-    'X-Content-Type-Options': 'nosniff',
-    'Cross-Origin-Resource-Policy': 'cross-origin',
-  }),
+  setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin'),
 }));
 
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.status(200).json({ 
-    status: 'OK', 
-    timestamp: new Date().toISOString(),
-    version: '2.0.0-saas',
-    features: ['multi-tenant', 'saas-billing', 'rbac']
-  });
+// For the hosting provider: "is this server able to work?"
+app.get('/health', async (req, res) => {
+  try {
+    await query('SELECT 1');
+    res.json({ status: 'OK' });
+  } catch (error) {
+    console.error('Health check:', error.message);
+    res.status(503).json({ status: 'The database cannot be reached' });
+  }
 });
-  
+
+app.use(compression());
+app.use(limitRequests);
+app.use(readBody);
+app.use('/api', tenantContext);
+
 // Multi-company accounts and their billing. No app uses this yet, so it is off by default.
 if (process.env.ENABLE_SAAS === 'true') {
-  app.use('/api/tenants', tenantRoutes);
-  app.use('/api/billing', billingRoutes);
+  app.use('/api/tenants', require('./routes/tenantRoutes'));
+  app.use('/api/billing', require('./routes/billingRoutes'));
 }
 
-// Legacy Routes (with tenant context)
-app.use('/api/users', userRoutes);
-app.use('/api/restaurants', restaurantRoutes);
-app.use('/api/menu-items', menuItemRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/order-items', orderItemRoutes);
-app.use('/api/riders', riderRoutes);
-app.use('/api/rating-reviews', ratingsAndReviewsRoutes);
-app.use('/api/categories', categoryRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/chapa', chapaRoutes);
-app.use('/api/reviews', reviewRoutes);
-app.use('/api/earnings', earningRoutes);
-app.use('/api/branches', branchRoutes);
+app.use('/api/users', require('./routes/userRoutes'));
+app.use('/api/restaurants', require('./routes/restaurantRoutes'));
+app.use('/api/menu-items', require('./routes/menuItemRoutes'));
+app.use('/api/orders', require('./routes/orderroutes'));
+app.use('/api/order-items', require('./routes/orderItemRoutes'));
+app.use('/api/riders', require('./routes/riderRoutes'));
+app.use('/api/categories', require('./routes/categoryRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/chapa', require('./routes/chapaRoutes'));
+app.use('/api/reviews', require('./routes/reviewRoutes'));
+app.use('/api/earnings', require('./routes/earningRoutes'));
+app.use('/api/branches', require('./routes/branchRoutes'));
 
-// Error handler middleware (should be last)
-app.use(errorHandler);
-
-// 404 handler
-app.use('*', (req, res) => {
-  res.status(404).json({ message: 'Route not found' });
-});
+app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
+app.use(errorHandler); // last
 
 const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, () => {
-  console.log(`🚀 Multi-Tenant SaaS Food Delivery API Server`);
-  console.log(`📍 Server running on port ${PORT}`);
-  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`🏢 Multi-Tenant: Enabled`);
-  console.log(`💳 SaaS Billing: Enabled`);
-  console.log(`🔐 RBAC: Enabled`);
-  console.log(`📊 Health Check: http://localhost:${PORT}/health`);
-  console.log(`🏗️  Ready for multi-tenant operations!`);
+const server = app.listen(PORT, (error) => {
+  if (error) {
+    console.error(`Cannot start on port ${PORT}:`, error.message);
+    process.exit(1);
+  }
+  console.log(`Go Delivery API on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
+
+// Finish what is being answered before stopping, so a new version loses no orders
+const stop = () => {
+  server.close(() => pool.end().finally(() => process.exit(0)));
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 10000).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

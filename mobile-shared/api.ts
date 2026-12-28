@@ -31,7 +31,13 @@ export const createApi = (tokenKey: string) => {
     if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
   });
-  api.interceptors.response.use(undefined, (error) => {
+  api.interceptors.response.use(async (response) => {
+    // A new password ends all logins, this one included; the answer brings a new one
+    if (response.config.url?.endsWith('/change-password') && response.data?.token) {
+      await SecureStore.setItemAsync(tokenKey, response.data.token);
+    }
+    return response;
+  }, (error) => {
     if (error.response?.status === 401 && !error.config?.url?.includes('/users/login')) onExpired();
     return Promise.reject(error);
   });
