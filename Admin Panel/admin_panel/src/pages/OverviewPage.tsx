@@ -51,7 +51,7 @@ export default function OverviewPage() {
       {!o || !riders ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">
           <section className="card dark fact c3"><p style={{ color: 'var(--on-ink)', fontWeight: 600, fontSize: 15 }}>Orders</p><p className="figure" style={{ fontSize: 58 }}>{o.orders.toLocaleString('en')}</p><Change now={o.orders} before={o.before.orders} /></section>
-          <Fact label="Food sold" value={birr(o.revenue)}><Change now={Number(o.revenue)} before={Number(o.before.revenue)} /><p className="small" style={{ marginTop: 8 }}>Riders earned {birr(o.fees)}</p></Fact>
+          <Fact label="Food sold" value={birr(o.revenue)}><Change now={Number(o.revenue)} before={Number(o.before.revenue)} /><p className="small" style={{ marginTop: 8 }}>{Number(o.result) < 0 ? `Costs you ${birr(-Number(o.result))}` : `You keep ${birr(o.result)}`} after rider pay</p></Fact>
           <Fact label="Average delivery" value={minutes(o.delivery_minutes)}>{o.delivery_minutes !== null && o.before.delivery_minutes !== null ? <Change now={o.delivery_minutes} before={o.before.delivery_minutes} unit="min" lessIsBetter /> : <span className="small">From paid to delivered</span>}</Fact>
           <Fact label="Customers" value={o.customers.toLocaleString('en')}><p className="small">{o.new_customers} new, {plural(o.cancelled, 'paid order')} cancelled</p></Fact>
           {days > 1 && (

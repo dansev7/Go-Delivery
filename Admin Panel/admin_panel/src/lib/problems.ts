@@ -1,6 +1,6 @@
 import { Bike, Clock3, Store, Undo2 } from 'lucide-react';
 import { birr } from '../../../../mobile-shared/format';
-import { lengthText, number } from '@shared/orders';
+import { lengthText, number, placedAt } from '@shared/orders';
 import type { Icon } from '@shared/ui';
 import type { Order, Problem } from './data';
 
@@ -17,7 +17,7 @@ export const PROBLEMS: Record<Problem, { title: string; icon: Icon; what: (o: Or
   },
   not_accepted: {
     title: 'Not accepted', icon: Store,
-    what: (o, now) => `Paid ${lengthText(Math.round((now - number(o.paid_at ?? o.order_time)) / 60000))} ago, no answer`,
+    what: (o, now) => `Sent ${lengthText(Math.round((now - placedAt(o)) / 60000))} ago, no answer`,
     call: (o) => ({ title: 'Call the restaurant', phone: o.restaurant_phone }),
   },
   no_rider: {

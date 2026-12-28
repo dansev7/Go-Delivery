@@ -40,7 +40,7 @@ export default function OrdersPage() {
             {data.orders.length === 0 ? <Empty title={query ? 'No order matches' : filter === 'problem' ? 'Nothing needs you' : 'No orders here'} text={filter === 'problem' && !query ? 'Late orders, unanswered ones and refunds show up here.' : undefined} /> : (
               <div className="scroll">
                 <table style={{ minWidth: 820 }}>
-                  <thead><tr><th>Order</th><th>Placed</th><th>Restaurant</th><th>Customer</th><th>Rider</th><th className="num">Paid</th><th>State</th></tr></thead>
+                  <thead><tr><th>Order</th><th>Placed</th><th>Restaurant</th><th>Customer</th><th>Rider</th><th className="num">Total</th><th>State</th></tr></thead>
                   <tbody>
                     {data.orders.map((o) => {
                       const state = stateOf(o);
@@ -48,7 +48,7 @@ export default function OrdersPage() {
                         <tr key={o.order_id} className="go" onClick={() => setOpenId(o.order_id)}>
                           <td><button type="button" className="button soft" style={{ minHeight: 36, padding: '0 12px' }}>{o.order_id}</button></td>
                           <td style={{ whiteSpace: 'nowrap' }}>{whenText(o.order_time)}</td><td>{o.restaurant_name}</td><td>{o.customer_name}</td><td>{o.rider_name ?? <small>None</small>}</td>
-                          <td className="num">{birr(o.total_price)}</td>
+                          <td className="num">{birr(o.total_price)}{o.payment_method === 'cash' && <><br /><small>cash</small></>}</td>
                           <td>{o.problem ? <><Tag tone="bad" icon={PROBLEMS[o.problem].icon}>{PROBLEMS[o.problem].title}</Tag><br /><small>{PROBLEMS[o.problem].what(o, data.now)}</small></> : <Tag tone={state.tone}>{state.title}</Tag>}</td>
                         </tr>
                       );
