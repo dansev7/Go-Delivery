@@ -20,3 +20,19 @@ Measured on 28 December 2026 with `node scripts/load-test.mjs`: 20,000 customers
 "?" means the first restaurant asked for had no reviews, so the size says nothing; the test data was corrected afterwards. The two review rows are therefore not fully comparable.
 
 What helped most: indexes in the order the lists are shown, looking only at unfinished orders for problems, counting once instead of per dish or per day, and compression. Compressing costs a few milliseconds on small answers, which is why some of them did not get faster; on a phone network the smaller size matters more.
+
+## After the professional ordering milestone (29 December 2026)
+
+95% within, in ms, same test. The machine was slower that day (the profile page, which did not change, went from 60 to 72), so compare with that in mind.
+
+| Request | ms | Request | ms |
+|---|---|---|---|
+| Customer: my profile | 72 | Kitchen: sales, 30 days | 124 |
+| Customer: restaurants | 176 | Kitchen: menu | 89 |
+| Customer: my orders | 90 | Kitchen: reviews | 75 |
+| Rider: deliveries waiting | 103 | Office: overview, 30 days | 1488 |
+| Rider: my history | 121 | Office: money, 30 days (new) | 921 |
+| Rider: earnings | 130 | Office: orders that need you | 200 |
+| Kitchen: live orders | 86 | | |
+
+No request failed. The test caught one mistake before release: history had gone to 319 ms because the query no longer matched its index. The two office pages add up a month of 200,000 orders and are slow only when 100 people open them at the same moment.

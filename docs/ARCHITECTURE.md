@@ -26,17 +26,35 @@ flowchart LR
 ```mermaid
 stateDiagram-v2
   [*] --> pending: customer orders
-  pending --> confirmed: restaurant accepts a paid order
-  pending --> cancelled
+  pending --> confirmed: restaurant accepts (paid, or cash)
+  pending --> cancelled: customer, restaurant, office, or not paid in an hour
   confirmed --> preparing: kitchen starts
   confirmed --> cancelled
+  preparing --> ready: food is ready
   preparing --> cancelled
-  confirmed --> on_the_way: rider accepts
-  preparing --> on_the_way: rider accepts
+  ready --> on_the_way: rider picks up
+  ready --> cancelled
   on_the_way --> delivered: rider delivers
 ```
 
-`payment_status` is separate: `pending`, `paid`, `failed` or `refunded`. Only the server sets `paid`, after asking Chapa.
+`payment_status` is separate: `pending`, `paid`, `failed` or `refunded`. Only the server sets `paid`, after asking Chapa, or when a cash order is delivered. `Payments` keeps every attempt: a second one that also arrives is an `extra` payment, which the office returns under Money.
+
+A rider can take an order from `confirmed` on (`rider_id`), at most three at once, and give it back until pickup. A restaurant may skip steps but not go back. All moves go through `services/orderFlow.js`.
+
+## Money
+
+| Column | Meaning |
+|---|---|
+| `food_price` | The dishes with their options |
+| `discount` | From a promo code; the platform pays for it |
+| `customer_fee` | Delivery, as the customer pays it |
+| `total_price` | What the customer pays: food - discount + fee |
+| `commission` | What the platform keeps of the food |
+| `delivery_fee` | What the rider earns |
+
+The restaurant gets food - commission. The platform keeps commission + fee - discount - rider pay. Each order stores its own amounts, so changing a setting never changes the past. `services/ordering.js` prices both the checkout and the order.
+
+## Records
 
 The database records when each step happened. `promised_at` is the payment time plus the restaurant's usual delivery time.
 
@@ -46,6 +64,16 @@ Deleting a dish or restaurant hides it. Deleting a person who has orders erases 
 
 1. Clients never send prices, fees or payment results that are trusted.
 2. Every route names the roles allowed, and every record is checked for ownership.
-3. Database changes are additive migrations in `Final_Backend/migrations`, run by `npm run setup-db`, and safe to repeat.
+3. Database changes are additive migrations in `Final_Backend/migrations`, run by `npm run setup-db`, safe to repeat, and run once unless a file changes.
 
 Setup is described in [LOCAL_DEVELOPMENT.md](../LOCAL_DEVELOPMENT.md).
+
+## Layers of the API
+
+| Folder | Does | Must not |
+|---|---|---|
+| `routes` | Names the address, the roles and the checks | Hold rules |
+| `controllers` | Reads the request, answers with a status and a message | Contain SQL (older ones still have a little) |
+| `services` | Business rules: pricing, order steps, payments, refunds, notifications, settings | Know about HTTP |
+| `queries` | SQL | Decide who may do something |
+| `utils`, `middlewares` | Sign-in, access, images, limits | |

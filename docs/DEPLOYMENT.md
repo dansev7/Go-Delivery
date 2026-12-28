@@ -57,6 +57,7 @@ pg_restore -U postgres --no-owner -d go_delivery_check backups/<file>.dump
 ```
 
 ## Before real orders
+- [ ] Commission, delivery fee, rider pay and cash decided under Settings in the admin dashboard
 - [ ] Paid plans for the API and the database
 - [ ] A payment and a refund tried with the Chapa test key, then the live key in `CHAPA_AUTH`
 - [ ] Chapa's webhook set to `https://<your API>/api/chapa/webhook`

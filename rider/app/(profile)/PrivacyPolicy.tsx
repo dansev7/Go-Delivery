@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
     <InfoPage
       title="Privacy policy"
       sections={[
-        ['1. Information We Collect', 'We may collect personal information such as your name, email address, phone number, and location data. We may also collect non-personal information about your device, browsing actions, and usage patterns.'],
+        ['1. Information We Collect', 'We may collect personal information such as your name, email address, phone number, and location data. We may also collect non-personal information about your device, browsing actions, and usage patterns. Your position is sent while you have food to deliver and the delivery is open on your screen, so the customer sees how far you are.'],
         ['2. How We Use Your Information', 'We use the information we collect to provide and improve the application, manage your account, process transactions, and communicate with you. We may also use the data for marketing and promotional purposes with your consent.'],
         ['3. Sharing Your Information', 'We may share your information with third-party service providers for operational purposes. We will not sell or rent your personal data to third parties without your consent, except where required by law.'],
         ['4. Data Security', 'We implement appropriate technical and organizational measures to protect your data. However, no method of transmission over the internet or electronic storage is 100% secure, and we cannot guarantee absolute security.'],

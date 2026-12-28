@@ -2,6 +2,18 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 13. Every payment attempt is kept (2026-12-29)
+An order used to remember only its last Chapa reference, so a first attempt that arrived late was lost and a double payment went unseen. `Payments` keeps them all, the server looks again for a day, and an order with a started payment cannot be deleted.
+
+## 12. Money rules start neutral (2026-12-29)
+Commission, delivery fee, smallest order and cash are settings of the office, all off at first. Switching them on is a business decision. Orders store their own amounts.
+
+## 11. Taking an order and picking it up are two steps (2026-12-29)
+Uber Eats and DoorDash both separate "courier assigned", "ready for pickup" and "picked up". With one step, customers read "on the way" while the food was still cooking.
+
+## 10. Options of a dish are JSON on the dish (2026-12-29)
+Options are always read and saved together with their dish. Separate tables would add three joins and no use. The order keeps a copy of the names and prices chosen.
+
 ## 9. Render and Neon for hosting (2026-12-28)
 The owner wants hosting that is free or almost free. Render and Neon cost nothing for a trial and grow to about $20 a month without changing the project. A small rented server would cost less than that for real orders, but somebody would have to update and repair it. Oracle's free server was left out: its limits were halved in 2026 and idle machines can be taken back.
 
