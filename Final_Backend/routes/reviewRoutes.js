@@ -14,20 +14,10 @@ router.put('/:reviewId', authMiddleware, numericParams('reviewId'), ratingsAndRe
 // Delete a review
 router.delete('/:reviewId', authMiddleware, numericParams('reviewId'), ratingsAndReviewsController.deleteReview);
 
-// Get aggregate rating for restaurant
-router.get('/restaurant/:restaurant_id/rating', authMiddleware, ratingsAndReviewsController.getRestaurantRating);
+// How a restaurant is rated, in numbers
+router.get('/summary/:restaurantId', authMiddleware, numericParams('restaurantId'), ratingsAndReviewsController.getReviewSummary);
 
-// Get aggregate rating for menu item
-router.get('/menu_item/:menu_item_id/rating', authMiddleware, ratingsAndReviewsController.getMenuItemRating);
-
-// Get aggregate rating for rider
-router.get('/rider/:rider_id/rating', authMiddleware, ratingsAndReviewsController.getRiderRating);
-
-// Route to check if a review exists for a specific menu item
-router.get('/status/:menu_item_id', authMiddleware, ratingsAndReviewsController.checkReviewStatus);
-
-// Get reviews for a specific menu item, rider, or restaurant
+// The latest reviews of a restaurant
 router.get('/', authMiddleware, ratingsAndReviewsController.getReviews);
-
 
 module.exports = router;

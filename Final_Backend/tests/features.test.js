@@ -84,7 +84,7 @@ test('people can edit their own profile', async () => {
 
 test('my orders are listed newest first', async () => {
   const { order_id } = await placeOrder();
-  const { data } = await call('GET', `/order-items/customers/${users.customer.id}`, { as: 'customer' });
+  const { data } = await call('GET', '/orders/customer/orders', { as: 'customer' });
   assert.equal(data[0].order_id, order_id);
 });
 

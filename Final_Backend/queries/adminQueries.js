@@ -11,10 +11,14 @@ const PROBLEM = `CASE
   WHEN o.order_status IN ('confirmed', 'preparing', 'on_the_way') AND o.promised_at < LOCALTIMESTAMP THEN 'late'
 END`;
 
+// The only orders that can be a problem. The index idx_orders_unfinished has the same condition, word for word.
+const UNFINISHED = `(order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')
+       OR (order_status = 'cancelled' AND payment_status = 'paid'))`;
+
 const STATES = {
   all: 'TRUE',
-  problem: 'problem IS NOT NULL',
-  active: "payment_status = 'paid' AND order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')",
+  problem: `${UNFINISHED} AND problem IS NOT NULL`,
+  active: `${UNFINISHED} AND payment_status = 'paid' AND order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')`,
   delivered: "order_status = 'delivered'",
   cancelled: "order_status = 'cancelled'",
   unpaid: "payment_status IN ('pending', 'failed') AND order_status <> 'cancelled'",
@@ -58,11 +62,12 @@ const getOverview = async (days) => {
       [days]
     ),
     query(
-      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COUNT(o.order_id)::int AS orders, COALESCE(SUM(o.total_price), 0) AS revenue
+      `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COALESCE(o.orders, 0) AS orders, COALESCE(o.revenue, 0) AS revenue
        FROM GENERATE_SERIES(CURRENT_DATE - $1::int + 1, CURRENT_DATE, '1 day') AS d
-       LEFT JOIN Orders o ON o.payment_status = 'paid' AND o.order_status <> 'cancelled'
-         AND o.order_time >= d AND o.order_time < d + INTERVAL '1 day'
-       GROUP BY d ORDER BY d`,
+       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(total_price) AS revenue FROM Orders
+                  WHERE payment_status = 'paid' AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $1::int + 1
+                  GROUP BY 1) o ON o.day = d::date
+       ORDER BY d`,
       [days]
     ),
     query(
@@ -82,7 +87,7 @@ const getOverview = async (days) => {
              COUNT(*) FILTER (WHERE NOT busy AND status = 'offline')::int AS off_duty
            FROM (SELECT status, EXISTS (SELECT 1 FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'on_the_way') AS busy
                  FROM Riders r) r`),
-    query(`SELECT COUNT(*)::int AS count FROM (SELECT ${PROBLEM} AS problem FROM Orders o) o WHERE problem IS NOT NULL`),
+    query(`SELECT COUNT(*)::int AS count FROM (SELECT ${PROBLEM} AS problem FROM Orders o WHERE ${UNFINISHED}) o WHERE problem IS NOT NULL`),
     query(`SELECT COUNT(*) FILTER (WHERE role = 'customer')::int AS customers,
              COUNT(*) FILTER (WHERE role = 'customer' AND created_at >= CURRENT_DATE - $1::int + 1)::int AS new_customers
            FROM Users WHERE status <> 'deleted'`, [days]),

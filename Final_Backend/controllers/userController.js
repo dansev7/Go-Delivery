@@ -1,12 +1,11 @@
 // Enhanced Multi-Tenant User Controller
 // =====================================
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const { query } = require('../config/db');
 const userQueries = require('../queries/userQueries');
 const riderQueries = require('../queries/riderQueries');
 const crypto = require('crypto');
-const { jwtSecret } = require('../config/env');
+const { signToken } = require('../utils/session');
 const { isAdmin } = require('../utils/access');
 const {
   validateEmail,
@@ -202,25 +201,9 @@ const loginUser = async (req, res) => {
       tenantAccess = accessResult.rows;
     }
     
-    // Generate JWT with enhanced claims
-    const tokenPayload = {
-      userId: user.user_id,
-      role: user.role,
-      email: user.email,
-      is_platform_admin: user.is_platform_admin || false
-    };
-    
-    // Add tenant info to token if single tenant access
-    if (selectedTenant && tenantAccess.length > 0) {
-      tokenPayload.tenant_id = selectedTenant.tenant_id;
-      tokenPayload.tenant_role = tenantAccess[0].tenant_role;
-    }
-    
-    const token = jwt.sign(
-      tokenPayload,
-      jwtSecret(),
-      { expiresIn: '24h' }
-    );
+    const token = signToken(user, selectedTenant && tenantAccess.length > 0
+      ? { tenant_id: selectedTenant.tenant_id, tenant_role: tenantAccess[0].tenant_role }
+      : {});
     
     // Update last login
     await query(
@@ -674,11 +657,7 @@ const requestPasswordReset = async (req, res) => {
       [hashToken(resetToken), resetExpires, user.user_id]
     );
     
-    // TODO: Send email with reset link
-    // Until then the token is only shown on a developer's own machine
-    if (process.env.NODE_ENV === 'development') {
-    }
-    
+    // TODO: Send email with reset link. Until then nobody receives the token.
     res.json({
       success: true,
       message: 'If the email exists, a password reset link has been sent',
@@ -775,9 +754,11 @@ const updateUserPassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     // Update password in DB
-    await userQueries.updatePassword(userId, hashedPassword);
+    const updated = await userQueries.updatePassword(userId, hashedPassword);
 
-    res.status(200).json({ message: 'Password updated successfully' });
+    // All other logins end now. The person who changed it goes on with a new one.
+    const isOwn = updated.user_id === req.user.userId;
+    res.status(200).json({ message: 'Password updated successfully', ...(isOwn && { token: signToken(updated) }) });
   } catch (error) {
     console.error('updateUserPassword:', error.message);
     if (error instanceof ValidationError) return sendValidationError(res, error);

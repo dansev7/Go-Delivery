@@ -28,4 +28,9 @@ export const saveDish = (restaurantId: number, dish: Partial<Dish>) =>
 export const deleteDish = (id: number) => api.delete(`/menu-items/${id}`);
 
 export const getSales = (days: number) => get<Sales>(`/restaurants/sales?days=${days}`);
-export const getReviews = (restaurantId: number) => get<Review[]>(`/reviews?restaurant_id=${restaurantId}`);
+export type ReviewFilter = '' | 'high' | 'low';
+export const REVIEW_PAGE = 30;
+export const getReviews = (restaurantId: number, rating: ReviewFilter, before?: number) =>
+  get<Review[]>(`/reviews?restaurant_id=${restaurantId}${rating && `&rating=${rating}`}${before ? `&before=${before}` : ''}`);
+export const getReviewSummary = (restaurantId: number) =>
+  get<{ stars: { rating: number; count: number }[]; dishes: { name: string; count: number; average: string }[] }>(`/reviews/summary/${restaurantId}`);

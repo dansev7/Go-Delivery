@@ -5,7 +5,6 @@ const { authMiddleware } = require('../middlewares/authMiddleware');
 const router = express.Router();
 
 router.post('/initiate-payment', authMiddleware, initiatePayment);
-router.post('/api/pay', authMiddleware, initiatePayment);
 router.get('/verify-payment/:orderId', authMiddleware, verifyPayment);
 
 // Called by Chapa's servers

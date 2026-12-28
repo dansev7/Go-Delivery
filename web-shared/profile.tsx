@@ -1,7 +1,7 @@
 // The signed-in person's own details, the same in both dashboards
 import { useState, type FormEvent } from 'react';
 import { LogOut } from 'lucide-react';
-import { api, errorText } from './api';
+import { api, errorText, token } from './api';
 import { useSession } from './session';
 import { Avatar, Button, Card, Field, PhotoButton, useToast } from './ui';
 
@@ -31,9 +31,10 @@ export function ProfileCards({ className }: { className: string }) {
     setBusy('password');
     setProblem('');
     try {
-      await api.post(`/users/${user.user_id}/change-password`, { previousPassword: passwords.previousPassword, newPassword: passwords.newPassword });
+      const { data } = await api.post<{ token: string }>(`/users/${user.user_id}/change-password`, { previousPassword: passwords.previousPassword, newPassword: passwords.newPassword });
+      token.set(data.token); // a new password ends all logins, this one included
       setPasswords({ previousPassword: '', newPassword: '', again: '' });
-      toast('Your password is changed');
+      toast('Your password is changed. Other computers and phones are signed out.');
     } catch (e) {
       setProblem(errorText(e));
     }

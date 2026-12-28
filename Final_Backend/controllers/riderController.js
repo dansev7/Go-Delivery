@@ -47,93 +47,6 @@ const validateRiderData = (req, res, next) => {
   }
 };
 
-// Create or register a new rider (Professional SaaS approach)
-const registerRider = async (req, res) => {
-  try {
-    const { vehicle_type, status, location } = req.validatedData || req.body;
-    const riderId = req.user.userId;
-
-    // Check if user exists and has the correct role
-    const user = await userQueries.getUserById(riderId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found',
-        code: 'USER_NOT_FOUND'
-      });
-    }
-
-    if (user.role !== 'rider') {
-      return res.status(403).json({
-        success: false,
-        message: 'User must have rider role to register as rider',
-        code: 'INVALID_ROLE',
-        details: `Current role: ${user.role}, required: rider`
-      });
-    }
-
-    // Check if rider already exists
-    const existingRider = await riderQueries.getRiderById(riderId);
-    if (existingRider) {
-      return res.status(409).json({
-        success: false,
-        message: 'Rider already registered',
-        code: 'RIDER_EXISTS',
-        data: existingRider
-      });
-    }
-
-    // Create rider with validated data
-    const newRider = await riderQueries.createRider(
-      riderId, 
-      vehicle_type, 
-      status || 'available', 
-      location
-    );
-
-    res.status(201).json({
-      success: true,
-      message: 'Rider registered successfully',
-      data: {
-        ...newRider,
-        rider_name: user.name,
-        rider_email: user.email,
-        rider_phone: user.phone_number
-      },
-      code: 'RIDER_CREATED'
-    });
-  } catch (error) {
-    console.error('Error creating rider:', error.message);
-    
-    // Handle database constraint errors professionally
-    if (error.code === '23505') {
-      return res.status(409).json({
-        success: false,
-        message: 'Rider already exists',
-        code: 'DUPLICATE_RIDER'
-      });
-    }
-    
-    if (error.code === '23503') {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid user reference',
-        code: 'INVALID_USER_ID'
-      });
-    }
-
-    if (error.code === '23514') {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid status value. Must be one of: available, busy, offline',
-        code: 'INVALID_STATUS'
-      });
-    }
-
-    // Pass to error handler
-    next(error);
-  }
-};
 
 // Get rider details by rider ID (Professional SaaS approach)
 const getRiderById = async (req, res) => {
@@ -247,27 +160,6 @@ const updateRiderStatus = async (req, res) => {
   }
 };
 
-// Get all available riders (Professional SaaS approach)
-const getAvailableRiders = async (req, res) => {
-  try {
-    const riders = await riderQueries.getAvailableRiders();
-    
-    res.status(200).json({
-      success: true,
-      message: `Found ${riders.length} available riders`,
-      data: riders,
-      count: riders.length,
-      code: 'RIDERS_FOUND'
-    });
-  } catch (error) {
-    console.error('Error fetching available riders:', error.message);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error while fetching available riders',
-      code: 'SERVER_ERROR'
-    });
-  }
-};
 
 // Get every rider, with name and phone (plain array, used by the admin panel)
 const getAllRiders = async (req, res) => {
@@ -324,48 +216,6 @@ const deleteRider = async (req, res) => {
   }
 };
 
-// Get Rider's Current Location
-const getRiderLocation = async (req, res) => {
-  const riderId = req.user.user_id; // Assuming the rider is authenticated and the user_id is in the token
-
-  try {
-    const riderLocation = await riderQueries.getRiderLocationQuery(riderId);
-
-    if (!riderLocation) {
-      return res.status(404).json({ error: 'Rider location not found' });
-    }
-
-    res.status(200).json({
-      success: true,
-      location: riderLocation.location,  // Responding with the rider's current location
-      status: riderLocation.status,      // Responding with rider status (available, on_delivery, etc.)
-    });
-  } catch (error) {
-    console.error('Error fetching rider location:', error);
-    res.status(500).json({ error: 'Failed to fetch rider location' });
-  }
-};
-
-
-// Update Rider's Current Location
-const updateRiderLocation = async (req, res) => {
-  const riderId = req.user.user_id;  // Assuming the rider is authenticated and user_id is in the token
-  const { location } = req.body;  // Expecting location data from the request body (e.g., GPS coordinates)
-
-  if (!location) {
-    return res.status(400).json({ error: 'Location is required' });
-  }
-
-  try {
-    await riderQueries.updateRiderLocationQuery(riderId, location);
-
-    res.status(200).json({ success: true, message: 'Location updated successfully' });
-  } catch (error) {
-    console.error('Error updating rider location:', error);
-    res.status(500).json({ error: 'Failed to update rider location' });
-  }
-};
-
 // Get available orders
 const getAvailableOrders = async (req, res) => {
   try {
@@ -385,12 +235,12 @@ const getAcceptedOrders = async (req, res) => {
   }
 };
 
-
-
 // Get Delivered Orders for a specific rider
 const getDeliveredOrders = async (req, res) => {
   try {
-    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'delivered'));
+    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'delivered', {
+      page: Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1)),
+    }));
   } catch (error) {
     console.error('Error fetching delivered orders:', error.message);
     res.status(500).json({ message: 'Error fetching delivered orders' });
@@ -453,19 +303,13 @@ const completeOrder = async (req, res) => {
   }
 };
 
-
-
 module.exports = {
   updateRider,
   validateRiderData,
-  registerRider,
   getRiderById,
   updateRiderStatus,
   deleteRider,
-  getAvailableRiders,
   getAllRiders,
-  getRiderLocation,
-  updateRiderLocation,
   getAvailableOrders,
   acceptOrder,
   completeOrder,

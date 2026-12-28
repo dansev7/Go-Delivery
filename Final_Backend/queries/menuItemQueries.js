@@ -39,15 +39,19 @@ const deleteMenuItem = async (id) => {
 
 // List menu items by restaurant ID
 const listMenuItemsByRestaurant = async (restaurantId, { onlyAvailable = false } = {}) => {
-  const result = await query(
-    `SELECT m.*, (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM OrderItems oi JOIN Orders o USING (order_id)
-                  WHERE oi.menu_item_id = m.menu_item_id AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
-                    AND o.order_time >= CURRENT_DATE - 29) AS sold
-     FROM MenuItems m
-     WHERE restaurant_id = $1 AND deleted_at IS NULL AND (NOT $2 OR availability_status IS NOT FALSE)
-     ORDER BY menu_item_id`,
-    [restaurantId, onlyAvailable]
-  );
+  const listed = `m.restaurant_id = $1 AND m.deleted_at IS NULL`;
+  const result = onlyAvailable
+    ? await query(`SELECT m.* FROM MenuItems m WHERE ${listed} AND m.availability_status IS NOT FALSE ORDER BY m.menu_item_id`, [restaurantId])
+    : await query(
+      `SELECT m.*, COALESCE(s.sold, 0) AS sold
+       FROM MenuItems m
+       LEFT JOIN (SELECT oi.menu_item_id, SUM(oi.quantity)::int AS sold
+                  FROM Orders o JOIN OrderItems oi USING (order_id)
+                  WHERE o.restaurant_id = $1 AND o.payment_status = 'paid' AND o.order_status <> 'cancelled' AND o.order_time >= CURRENT_DATE - 29
+                  GROUP BY oi.menu_item_id) s USING (menu_item_id)
+       WHERE ${listed} ORDER BY m.menu_item_id`,
+      [restaurantId]
+    );
   return result.rows;
 };
 

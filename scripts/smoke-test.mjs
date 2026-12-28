@@ -126,7 +126,7 @@ await check('rider: earnings include the delivery fee', async () => {
   expect(res.status === 200 && Number(res.data.today_earnings) >= 25, res);
 });
 await check('customer: sees the order as delivered', async () => {
-  const res = await call('GET', `${API}/order-items/customers/${session.customer.id}`, { token: as('customer') });
+  const res = await call('GET', `${API}/orders/customer/orders`, { token: as('customer') });
   expect(res.data.find((i) => i.order_id === orderId)?.order_status === 'delivered', res);
 });
 await check('customer: submits a review', async () => {

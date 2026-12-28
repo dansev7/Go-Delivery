@@ -2,16 +2,13 @@
 const { Pool } = require('pg');
 const dbConfig = require('./dbConfig');
 
-// Create a new pool instance with environment variables
-const pool = new Pool(dbConfig);
+// Fail with an error instead of waiting for ever when the database is busy or stuck
+const pool = new Pool({
+  ...dbConfig, max: Number(process.env.DB_POOL) || 20, connectionTimeoutMillis: 10000, statement_timeout: 20000,
+});
 
 // Function to execute queries
 const query = (text, params) => pool.query(text, params);
-
-// Test database connection
-pool.on('connect', () => {
-  console.log('Connected to PostgreSQL database');
-});
 
 pool.on('error', (err) => {
   console.error('Database connection error:', err);

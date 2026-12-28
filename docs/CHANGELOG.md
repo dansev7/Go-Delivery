@@ -17,7 +17,16 @@
 - The order survives moving between screens, and a dish can be added from its own page.
 - `mobile-shared/`: one theme, API client and set of components for both mobile apps.
 
+### Security
+- Changing a password signs out every other phone and computer.
+- Only dishes a customer received can be rated; a restaurant could be rated by anyone before.
+- Limits on the size and number of requests, and security headers on every answer.
+- API addresses that no app used are removed.
+
 ### Changed
+- Customers and riders stay signed in for a month, restaurants and the office for a day.
+- Much faster with a lot of data, see PERFORMANCE.md. Answers are compressed, and long lists come in pages.
+- Express 5. `node --watch` replaces nodemon.
 - Both dashboards are TypeScript and React 19, without MUI, Tailwind or Chart.js. Amounts are in birr, not dollars.
 - Changing a restaurant leaves everything that was not sent as it is.
 - Both mobile apps are TypeScript and no longer use NativeWind.

@@ -39,20 +39,6 @@ const createOrder = async (req, res) => {
   }
 };
 
-// A rider takes a confirmed order
-const assignRider = async (req, res) => {
-  try {
-    const updatedOrder = await orderQueries.assignRiderToOrder(req.params.id, req.user.userId);
-    if (!updatedOrder) {
-      return res.status(409).json({ message: 'Order is not available or has already been taken' });
-    }
-    orderMoved(updatedOrder);
-    res.json(updatedOrder);
-  } catch (error) {
-    console.error('Error assigning rider:', error.message);
-    res.status(500).json({ message: 'Error assigning rider' });
-  }
-};
 
 // Get an order by ID
 const getOrder = async (req, res) => {
@@ -85,17 +71,6 @@ const getOrdersForRestaurant = async (req, res) => {
   }
 };
 
-// Get orders by manager_id
-const getOrdersByManager = async (req, res) => {
-  const { managerId } = req.params;
-  try {
-    const orders = await orderQueries.getOrdersByManagerId(managerId);
-    res.json(orders);
-  } catch (error) {
-    console.error('getOrdersByManager:', error.message);
-    res.status(500).json({ error: 'Error fetching orders' });
-  }
-};
 
 // Update order status. Admins can set anything; a restaurant can only move its
 // own orders, and only until a rider has picked them up.
@@ -164,17 +139,6 @@ const listOrdersForCustomer = async (req, res) => {
   }
 };
 
-// List all orders for a rider
-const listOrdersForRider = async (req, res) => {
-  try {
-    const riderId = req.user.userId;
-    const orders = await orderQueries.listOrdersForRider(riderId);
-    res.json(orders);
-  } catch (error) {
-    console.error('listOrdersForRider:', error.message);
-    res.status(500).json({ message: 'Error fetching orders', error });
-  }
-};
 
 // Update payment status
 const updatePaymentStatus = async (req, res) => {
@@ -195,95 +159,12 @@ const updatePaymentStatus = async (req, res) => {
   }
 };
 
-// Get Rider's Active Orders
-const getRiderActiveOrders = async (req, res) => {
-  const riderId = req.user.userId; // Assuming rider is authenticated
-
-  try {
-    const activeOrders = await orderQueries.getRiderActiveOrdersQuery(riderId);
-
-    if (activeOrders.length > 0) {
-      res.status(200).json({
-        success: true,
-        orders: activeOrders,
-      });
-    } else {
-      res.status(404).json({
-        success: false,
-        message: 'No active orders found',
-      });
-    }
-  } catch (error) {
-    console.error('Error fetching active orders:', error);
-    res.status(500).json({ error: 'Failed to fetch active orders' });
-  }
-};
-
-// Update Order Status
-const updateOrderStatusRider = async (req, res) => {
-  const riderId = req.user.user_id; // Assuming the rider is authenticated
-  const { orderId, newStatus } = req.body; // Order ID and new status passed in the body
-
-  // Only allow certain statuses
-  const validStatuses = ['delivered', 'cancelled', 'on_the_way'];
-
-  if (!validStatuses.includes(newStatus)) {
-    return res.status(400).json({ error: 'Invalid order status' });
-  }
-
-  try {
-    // Update order status in the database
-    const result = await orderQueries.updateOrderStatusQuery(orderId, riderId, newStatus);
-
-    if (result.rowCount === 0) {
-      return res.status(404).json({ error: 'Order not found or not assigned to the rider' });
-    }
-
-    orderMoved(result.rows[0], 'on_the_way');
-    res.status(200).json({
-      success: true,
-      message: `Order status updated to ${newStatus}`,
-    });
-  } catch (error) {
-    console.error('Error updating order status:', error);
-    res.status(500).json({ error: 'Failed to update order status' });
-  }
-};
-
-// Get Completed Orders for the Rider
-const getCompletedOrders = async (req, res) => {
-  const riderId = req.user.user_id; // Assuming the rider is authenticated
-
-  try {
-    // Fetch the completed orders for the rider
-    const completedOrders = await orderQueries.getCompletedOrdersQuery(riderId);
-
-    if (completedOrders.length === 0) {
-      return res.status(404).json({ message: 'No completed orders found for this rider' });
-    }
-
-    res.status(200).json({
-      success: true,
-      orders: completedOrders,
-    });
-  } catch (error) {
-    console.error('Error fetching completed orders:', error);
-    res.status(500).json({ error: 'Failed to fetch completed orders' });
-  }
-};
-
 module.exports = {
   createOrder,
-  assignRider,
   getOrder,
   getOrdersForRestaurant,
-  getOrdersByManager,
   updateOrderStatus,
   deleteOrder,
   listOrdersForCustomer,
-  listOrdersForRider,
   updatePaymentStatus,
-  getRiderActiveOrders,
-  updateOrderStatusRider,
-  getCompletedOrders
 };
