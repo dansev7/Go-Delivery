@@ -45,4 +45,4 @@ Severity: **critical** (security or lost orders), **high** (wrong or missing res
 
 ## Deployment
 
-There is no deployed environment and no deployment configuration. The server supports production settings (`DATABASE_URL`, SSL, proxy) and the tests run in production mode.
+There is no deployed environment yet; [DEPLOYMENT.md](DEPLOYMENT.md) describes how to make one. The server supports production settings (`DATABASE_URL`, SSL, proxy) and the tests run in production mode.

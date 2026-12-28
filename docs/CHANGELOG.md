@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Everything to put the project online: `render.yaml`, a guide (DEPLOYMENT.md), a backup script, and photos that can live in the database for hosts that forget their files.
 - Refund button for the office: a cancelled order is refunded in full through Chapa, never twice, and the customer hears when the money is back.
 - Notifications for customers and riders while the app is closed. Each app must first be linked to Expo, see NOTIFICATIONS.md.
 - Times for payment, promise, confirmation, pickup, delivery and cancellation of each order.

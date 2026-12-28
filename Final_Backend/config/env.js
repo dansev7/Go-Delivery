@@ -36,6 +36,7 @@ const writeEnvFile = (content) => {
 
 // Creates .env when it is missing and replaces an unsafe JWT secret in it.
 const ensureEnvFile = () => {
+  if (process.env.DATABASE_URL && !fs.existsSync(ENV_FILE)) return; // hosted: the provider holds the settings
   if (!fs.existsSync(ENV_FILE)) {
     writeEnvFile(fs.readFileSync(EXAMPLE_FILE, 'utf8'));
     console.log('Created Final_Backend/.env from .env.example');

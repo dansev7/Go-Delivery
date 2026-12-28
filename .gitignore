@@ -3,3 +3,6 @@
 *service-account*.json
 
 node_modules/
+
+# Copies of the database hold personal data
+backups/

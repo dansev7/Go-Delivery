@@ -12,8 +12,9 @@ const { ensureEnvFile } = require('../config/env');
 ensureEnvFile();
 const ROOT = path.join(__dirname, '..');
 const DB_NAME = `go_delivery_test_${process.pid}`;
-// Test files run at the same time, so each process gets its own ports
-const PORT = 20000 + (process.pid % 10000) * 3;
+// Test files run at the same time, so each process gets its own ports, below the ones
+// the system hands out for ordinary connections (from 32768)
+const PORT = 20000 + (process.pid % 4000) * 3;
 const CHAPA_PORT = PORT + 1;
 const API = `http://localhost:${PORT}/api`;
 const PASSWORD = 'Test1234';
@@ -25,6 +26,7 @@ const env = {
   PORT,
   NODE_ENV: 'production', // stricter than development, and what users get
   UPLOAD_DIR,
+  IMAGE_STORE: 'database',
   CHAPA_URL: `http://localhost:${CHAPA_PORT}/v1`,
   CHAPA_AUTH: 'test-key',
   EXPO_PUSH_URL: `http://localhost:${CHAPA_PORT}/push`,
