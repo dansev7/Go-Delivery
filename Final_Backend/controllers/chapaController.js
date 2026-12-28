@@ -1,22 +1,15 @@
 // Customer payments through Chapa. An order only becomes "paid" after this
 // server has asked Chapa about the transaction; nothing the app, the browser or
 // a webhook says is trusted on its own.
-const axios = require('axios');
 const crypto = require('crypto');
 const { query } = require('../config/db');
 const orderQueries = require('../queries/orderQueries');
+const chapa = require('../utils/chapa');
+const { isOpen } = require('../utils/hours');
+const { checkRefund } = require('../utils/refunds');
 
 const CURRENCY = 'ETB';
 const PUBLIC_API_URL = (process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}/api`).replace(/\/$/, '');
-// CHAPA_URL may be the API base (as billingController expects) or the full endpoint
-const CHAPA_BASE_URL = (process.env.CHAPA_URL || 'https://api.chapa.co/v1').replace(/\/(transaction\/initialize\/?)?$/, '');
-
-const chapa = axios.create({
-  baseURL: CHAPA_BASE_URL,
-  timeout: 20000,
-  headers: { Authorization: `Bearer ${process.env.CHAPA_AUTH}` }
-});
-
 // Our references look like gd-<order id>-<random>
 const newReference = (orderId) => `gd-${orderId}-${crypto.randomBytes(8).toString('hex')}`;
 const orderIdFrom = (reference) => /^gd-(\d{1,9})-[0-9a-f]{16}$/.exec(reference)?.[1];
@@ -77,6 +70,12 @@ const initiatePayment = async (req, res) => {
       return res.status(409).json({ message: 'This order was cancelled' });
     }
 
+    // An order can wait unpaid for hours: the kitchen must still be there
+    const { rows: [restaurant] } = await query('SELECT opening_hours FROM Restaurants WHERE restaurant_id = $1 AND deleted_at IS NULL', [order.restaurant_id]);
+    if (!restaurant || !isOpen(restaurant.opening_hours)) {
+      return res.status(409).json({ message: 'The restaurant is closed now. Please pay when it is open.' });
+    }
+
     const reference = newReference(order.order_id);
     const [firstName, ...otherNames] = req.user.name.trim().split(/\s+/);
     const { data } = await chapa.post('/transaction/initialize', {
@@ -120,7 +119,10 @@ const verifyPayment = async (req, res) => {
 const handleCallback = async (req, res) => {
   try {
     const reference = req.body?.tx_ref || req.body?.trx_ref || req.query.tx_ref || req.query.trx_ref;
-    if (typeof reference === 'string' && orderIdFrom(reference)) await confirmPayment(reference);
+    if (typeof reference === 'string' && orderIdFrom(reference)) {
+      const order = await confirmPayment(reference);
+      if (order) await checkRefund(order); // the same address hears about refunds
+    }
     res.status(200).json({ received: true });
   } catch (error) {
     console.error('Payment callback failed:', error.message);

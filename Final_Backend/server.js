@@ -8,6 +8,7 @@ const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
 const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
+const { followRefunds } = require('./utils/refunds');
 const { UPLOAD_DIR } = require('./utils/images');
 
 const app = express();
@@ -77,6 +78,7 @@ const server = app.listen(PORT, (error) => {
     console.error(`Cannot start on port ${PORT}:`, error.message);
     process.exit(1);
   }
+  setInterval(followRefunds, 5 * 60 * 1000).unref();
   console.log(`Go Delivery API on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
 

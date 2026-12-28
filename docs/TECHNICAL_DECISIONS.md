@@ -2,6 +2,9 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 8. Cancelled orders are refunded in full, started by a person (2026-12-28)
+The owner decided that a cancelled order is always refunded in full. The office presses one button and Chapa sends the money; nothing is sent automatically, so a wrong cancellation costs nothing until somebody confirms it. An order counts as refunded only when Chapa says so. After an unclear answer the server never asks a second time, because that could pay twice.
+
 ## 7. Order times and ratings are kept by database triggers (2026-12-27)
 Orders change from four places (customer payment, restaurant, rider, admin). A trigger records the time whichever one does it, so none can forget.
 

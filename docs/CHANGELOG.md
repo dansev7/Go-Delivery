@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Refund button for the office: a cancelled order is refunded in full through Chapa, never twice, and the customer hears when the money is back.
 - Notifications for customers and riders while the app is closed. Each app must first be linked to Expo, see NOTIFICATIONS.md.
 - Times for payment, promise, confirmation, pickup, delivery and cancellation of each order.
 - Customers can get their rider's name, phone and vehicle; riders get the pickup address and a summary of the bag.
@@ -18,6 +19,7 @@
 - `mobile-shared/`: one theme, API client and set of components for both mobile apps.
 
 ### Security
+- The server refuses orders and payments when a restaurant is closed.
 - Changing a password signs out every other phone and computer.
 - Only dishes a customer received can be rated; a restaurant could be rated by anyone before.
 - Limits on the size and number of requests, and security headers on every answer.

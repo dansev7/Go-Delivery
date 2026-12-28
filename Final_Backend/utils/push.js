@@ -71,7 +71,7 @@ const announce = async (order) => {
       return tellCustomer(order, 'Your food is here', `Enjoy it! You can rate ${restaurant} in the app.`);
     case 'cancelled':
       return Promise.all([
-        order.payment_status === 'pending' ? null : tellCustomer(order, 'Your order was cancelled', `Your order from ${restaurant} will not come. Open the app to contact us.`),
+        order.payment_status === 'pending' ? null : tellCustomer(order, 'Your order was cancelled', `Your order from ${restaurant} will not come. You get all your money back.`),
         order.rider_id && tell(order.rider_id, order, `Order ${order.order_id} was cancelled`, 'You do not need to deliver it.'),
       ]);
     default:
@@ -85,4 +85,9 @@ const orderMoved = (order, before) => {
   announce(order).catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
 };
 
-module.exports = { isPushToken, saveToken, removeToken, orderMoved };
+const moneyReturned = (order) => {
+  tellCustomer(order, 'Your money is back', `We returned ${Number(order.total_price)} Br for order ${order.order_id}.`)
+    .catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
+};
+
+module.exports = { isPushToken, saveToken, removeToken, orderMoved, moneyReturned };

@@ -34,4 +34,4 @@ The approved design is on the [design board](https://claude.ai/artifact/SGowDa8L
 **Admin:** sign in, dashboard, restaurants, orders, categories, riders, users, account.
 
 ## Needs a business decision
-Refund rules, a commission or fee model, offers and coupons, an email provider, and where to host.
+A commission or fee model, offers and coupons, an email provider, and where to host.

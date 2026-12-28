@@ -1,4 +1,5 @@
 const { STATES, listOrders, getOverview } = require('../queries/adminQueries');
+const { RefundError, startRefund } = require('../utils/refunds');
 
 const PERIODS = [1, 7, 30, 90];
 
@@ -24,4 +25,14 @@ const orders = async (req, res) => {
   }
 };
 
-module.exports = { overview, orders };
+const refund = async (req, res) => {
+  try {
+    res.json(await startRefund(req.params.id));
+  } catch (error) {
+    if (error instanceof RefundError) return res.status(409).json({ message: error.message });
+    console.error('refund:', error.message);
+    res.status(500).json({ message: 'Error making the refund' });
+  }
+};
+
+module.exports = { overview, orders, refund };

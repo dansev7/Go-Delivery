@@ -4,7 +4,7 @@ import { OrderContents } from '@shared/OrderContents';
 import { canCancel, canDelete, stateOf, whenText, type OrderStatus } from '@shared/orders';
 import { Button, Confirm, Dialog, Tag } from '@shared/ui';
 import { birr } from '../../../../mobile-shared/format';
-import { deleteOrder, markRefunded, setStatus, type Order } from '../lib/data';
+import { deleteOrder, markRefunded, refund, setStatus, type Order } from '../lib/data';
 import { PROBLEMS } from '../lib/problems';
 import { useSave } from '../lib/useSave';
 
@@ -14,7 +14,7 @@ const NEXT: Partial<Record<OrderStatus, [OrderStatus, string]>> = {
 
 export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClose: () => void; onChanged: () => unknown }) {
   const { busy, save } = useSave();
-  const [asking, setAsking] = useState<'cancel' | 'delete' | 'refund'>();
+  const [asking, setAsking] = useState<'cancel' | 'delete' | 'refund' | 'record'>();
   const state = stateOf(order);
   const total = birr(order.total_price);
   const next = order.payment_status === 'paid' && (order.rider_name || order.order_status !== 'preparing') ? NEXT[order.order_status] : undefined;
@@ -24,8 +24,13 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
     onClose();
   };
 
-  if (asking === 'refund') return <Confirm title={`Is ${total} back with ${order.customer_name}?`} text="This only records it. Send the money back in the Chapa dashboard first." action="Yes, it is refunded" onClose={() => setAsking(undefined)} onYes={() => run(() => markRefunded(order.order_id), `Order ${order.order_id} is marked as refunded`)} />;
-  if (asking === 'cancel') return <Confirm title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${total}. The order moves to Need you until you mark it as refunded.` : 'Nobody has paid for this order.'} action="Cancel order" onClose={() => setAsking(undefined)} onYes={() => run(() => setStatus(order.order_id, 'cancelled'), `Order ${order.order_id} is cancelled`)} />;
+  const cancelledAndPaid = order.payment_status === 'paid' && order.order_status === 'cancelled';
+  const refundRuns = order.refund_status === 'initiated' || order.refund_status === 'processing';
+  const canRefund = cancelledAndPaid && Boolean(order.payment_ref) && (order.refund_status === null || order.refund_status === 'reversed');
+
+  if (asking === 'refund') return <Confirm title={`Send ${total} back to ${order.customer_name}?`} text="Chapa returns the full amount from your Chapa balance. You cannot undo this." action={`Refund ${total}`} onClose={() => setAsking(undefined)} onYes={() => run(() => refund(order.order_id), `Chapa is returning ${total}`)} />;
+  if (asking === 'record') return <Confirm title={`Does ${order.customer_name} have ${total} back?`} text="This only records it and sends no money. Use it when you returned the money another way, or when the Chapa dashboard already shows the refund." action="Yes, record it" onClose={() => setAsking(undefined)} onYes={() => run(() => markRefunded(order.order_id), `Order ${order.order_id} is marked as refunded`)} />;
+  if (asking === 'cancel') return <Confirm title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${total}. Then refund it: the customer always gets everything back.` : 'Nobody has paid for this order.'} action="Cancel order" onClose={() => setAsking(undefined)} onYes={() => run(() => setStatus(order.order_id, 'cancelled'), `Order ${order.order_id} is cancelled`)} />;
   if (asking === 'delete') return <Confirm title={`Delete order ${order.order_id}?`} text="Nobody paid for this order. It is removed for good." action="Delete order" onClose={() => setAsking(undefined)} onYes={() => run(() => deleteOrder(order.order_id), `Order ${order.order_id} is deleted`)} />;
 
   const people: [string, string, string | null][] = [['Restaurant', order.restaurant_name, order.restaurant_phone], ['Customer', order.customer_name, order.customer_phone]];
@@ -38,8 +43,12 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
       <ul className="list">
         {people.map(([role, name, phone]) => <li key={role} className="row"><span className="grow"><small>{role}</small><br /><b>{name}</b></span>{phone && <a className="button soft" href={`tel:${phone}`}><Phone size={18} aria-hidden />{phone}</a>}</li>)}
       </ul>
+      {refundRuns && <p><Tag tone="info">Refund under way</Tag> Chapa is returning {total}. This can take a while; the order updates by itself.</p>}
+      {order.payment_status === 'paid' && order.refund_status === 'reversed' && <p className="problem">Chapa could not return the money: it is back in your Chapa balance. You can try again.</p>}
+      {cancelledAndPaid && order.refund_status === 'sending' && <p className="problem">It is not clear whether Chapa made this refund. Look in the Chapa dashboard first.</p>}
       <div className="actions">
-        {order.payment_status === 'paid' && order.order_status === 'cancelled' && <Button busy={busy} onClick={() => setAsking('refund')}>Mark as refunded</Button>}
+        {canRefund && <Button busy={busy} onClick={() => setAsking('refund')}>Refund {total}</Button>}
+        {cancelledAndPaid && !refundRuns && <Button kind="line" disabled={busy} onClick={() => setAsking('record')}>Already returned</Button>}
         {next && <Button kind="line" busy={busy} onClick={() => run(() => setStatus(order.order_id, next[0]), `Order ${order.order_id} is updated`)}>{next[1]}</Button>}
         {(canCancel(order) || order.order_status === 'on_the_way') && <Button kind="danger" disabled={busy} onClick={() => setAsking('cancel')}>Cancel order</Button>}
         {canDelete(order) && <Button kind="line" disabled={busy} onClick={() => setAsking('delete')}>Delete</Button>}

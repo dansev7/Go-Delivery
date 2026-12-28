@@ -37,7 +37,7 @@ const env = {
 
 // Notifications the server sent. Tokens in `removed` answer as phones without the app.
 const push = { sent: [], removed: new Set() };
-const chapa = { transactions: new Map() }; // reference -> { amount, status, ... }
+const chapa = { transactions: new Map(), refunds: new Map(), refundAnswer: 200 }; // reference -> { amount, status, ... }
 let server, chapaServer, log = '';
 const serverLog = () => log;
 const users = {};
@@ -49,6 +49,13 @@ const adminDb = async (sql) => {
   });
   await client.connect();
   await client.query(sql).finally(() => client.end());
+};
+
+/** Asks the test database directly */
+const sql = async (text) => {
+  const client = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: DB_NAME });
+  await client.connect();
+  return (await client.query(text).finally(() => client.end())).rows;
 };
 
 const call = async (method, url, { as, body, token = as && users[as].token } = {}) => {
@@ -110,6 +117,14 @@ const start = async () => {
         push.sent.push(...messages);
         return reply(200, { data: messages.map(({ to }) => (push.removed.has(to) ? { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } } : { status: 'ok', id: 'x' })) });
       }
+      const [, kind, id, verify] = /^\/v1\/(refund)\/([^/]+)(\/verify)?$/.exec(req.url) || [];
+      if (kind && verify) return reply(200, { status: 'success', data: { ref_id: id, status: chapa.refunds.get(id).status } });
+      if (kind) {
+        if (chapa.refundAnswer !== 200) return reply(chapa.refundAnswer, { status: 'failed', message: 'Not enough balance' });
+        const ref_id = `REFUND-${chapa.refunds.size + 1}`;
+        chapa.refunds.set(ref_id, { of: id, ...JSON.parse(body), status: 'initiated' });
+        return reply(200, { status: 'success', data: { ref_id } });
+      }
       const transaction = chapa.transactions.get(req.url.split('/').pop());
       return transaction ? reply(200, { status: 'success', data: transaction }) : reply(404, { status: 'failed' });
     });
@@ -117,6 +132,8 @@ const start = async () => {
 
   execFileSync(process.execPath, ['setup-db.js'], { cwd: ROOT, env, stdio: 'pipe' });
   execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env: { ...env, NODE_ENV: 'test' }, stdio: 'pipe' });
+  // Tests also run at night
+  await sql("UPDATE Restaurants SET opening_hours = '\"Mon-Sun 00:00-24:00\"'");
   server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
   server.stdout.on('data', (chunk) => { log += chunk; });
   server.stderr.on('data', (chunk) => { log += chunk; });
@@ -147,4 +164,4 @@ const stop = async () => {
   await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
 };
 
-module.exports = { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };
+module.exports = { sql, start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };

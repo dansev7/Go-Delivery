@@ -84,6 +84,12 @@ await check('customer: menu', async () => {
   expect(res.status === 200 && res.data.length > 0, res);
   items = res.data;
 });
+// The check also has to work at night, so the restaurant is open for a moment
+const setHours = (opening_hours) => call('PUT', `${API}/restaurants/${restaurant.manager_id}`, { token: as('manager1'), body: { opening_hours } });
+await check('manager: change opening hours', async () => {
+  const res = await setHours('Mon-Sun 00:00-24:00');
+  expect(res.status === 200, res);
+});
 await check('customer: place order', async () => {
   const res = await call('POST', `${API}/orders/${restaurant.restaurant_id}`, {
     token: as('customer'),
@@ -135,6 +141,10 @@ await check('customer: submits a review', async () => {
     body: { menu_item_id: items[0].menu_item_id, restaurant_id: restaurant.restaurant_id, rating: 5, review_text: 'TEST review' },
   });
   expect(res.status === 201, res);
+});
+await check('manager: opening hours as before', async () => {
+  const res = await setHours(restaurant.opening_hours);
+  expect(res.status === 200, res);
 });
 await check('security: protected route rejects a missing token', async () => {
   const res = await call('GET', `${API}/admin/orders`);

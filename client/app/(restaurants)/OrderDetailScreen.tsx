@@ -120,7 +120,8 @@ export default function OrderDetailScreen() {
           <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 6 }]}><T as="strong">Order {order.order_id}</T><Tag {...statusOf(order)} /></View>
           <T as="small">{dayText(order.order_time)}, {time(order.order_time)}</T>
           <T as="small">To {order.delivery_address}</T>
-          {order.payment_status === 'refunded' && <T as="small">Your money was returned.</T>}
+          {order.order_status === 'cancelled' && order.payment_status === 'paid' && <T as="small">You get your {birr(order.total_price)} back.</T>}
+          {order.payment_status === 'refunded' && <T as="small">We returned your {birr(order.total_price)}.</T>}
         </Card>
         {order.restaurant_phone && <Button title={`Call ${order.restaurant_name}`} icon={Phone} kind="plain" onPress={() => Linking.openURL(`tel:${order.restaurant_phone}`)} />}
       </View>
