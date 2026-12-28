@@ -1,5 +1,6 @@
 // What an order costs and whether it can be placed. The same calculation answers "what would
-// this cost?" and places the order, so a customer never pays something else than was shown.
+// this cost?" and places the order, and the app sends the total it showed, so a customer never
+// pays something else than was shown.
 const { pool } = require('../config/db');
 const { isOpen } = require('../utils/hours');
 const { pickChoices } = require('./options');
@@ -24,10 +25,10 @@ const checkPromo = async (db, { code, customerId, food, lock }) => {
   if (!promo || !promo.active) return { error: 'This code does not exist' };
   if (!promo.running) return { error: 'This code is not valid now' };
   if (food < cents(promo.min_order)) return { error: `This code needs an order of at least ${show(cents(promo.min_order))}` };
-  // Orders left unpaid give the code back after an hour
+  // An order that stays unpaid is cancelled after a while (services/payments.js) and gives the code back
   const { rows: [used] } = await db.query(
     `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE customer_id = $2)::int AS mine FROM Orders
-     WHERE promo_code = $1 AND order_status <> 'cancelled' AND (placed OR order_time > LOCALTIMESTAMP - INTERVAL '1 hour')`,
+     WHERE promo_code = $1 AND order_status <> 'cancelled'`,
     [code, customerId]
   );
   if (promo.max_uses && used.total >= promo.max_uses) return { error: 'This code is used up' };
@@ -82,7 +83,7 @@ const quoteOrder = async (request) => {
 };
 
 /** Places the order. Asking again with the same request id returns the order that already exists. */
-const placeOrder = async ({ paymentMethod = 'chapa', address, requestId = null, ...request }) => {
+const placeOrder = async ({ paymentMethod = 'chapa', address, requestId = null, expected = null, ...request }) => {
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
@@ -97,6 +98,7 @@ const placeOrder = async ({ paymentMethod = 'chapa', address, requestId = null, 
     }
     const p = await priceOrder(db, { ...request, lock: true });
     if (p.promoError) throw new OrderError(p.promoError);
+    if (expected !== null && cents(expected) !== p.total) throw new OrderError(`The price has changed to ${show(p.total)}. Please check your order again.`);
     if (paymentMethod === 'cash') {
       if (!p.cash) throw new OrderError('This order cannot be paid in cash. Please pay online.');
       if (!customer.phone_number) throw new OrderError('Please add your phone number to your profile to pay in cash');

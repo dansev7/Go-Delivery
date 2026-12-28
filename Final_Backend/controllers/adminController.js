@@ -3,7 +3,7 @@ const { getMoney, receiveCash } = require('../queries/moneyQueries');
 const { listPromos, createPromo, updatePromo } = require('../queries/promoQueries');
 const { getReviews } = require('../queries/reviewQueries');
 const { getSettings, saveSettings } = require('../services/settings');
-const { RefundError, startRefund } = require('../services/refunds');
+const { RefundError, startRefund, refundExtra } = require('../services/refunds');
 
 const PERIODS = [1, 7, 30, 90];
 
@@ -62,6 +62,15 @@ const cashReceived = handle(async (req, res) => {
   res.json({ received: held });
 });
 
+const refundPayment = handle(async (req, res) => {
+  try {
+    res.json(await refundExtra(req.params.reference));
+  } catch (error) {
+    if (!(error instanceof RefundError)) throw error;
+    res.status(409).json({ message: error.message });
+  }
+});
+
 const settings = handle(async (req, res) => res.json(await getSettings()));
 const changeSettings = handle(async (req, res) => {
   const problem = await saveSettings(req.body, req.user.userId);
@@ -110,4 +119,4 @@ const reviews = handle(async (req, res) => {
   res.json(await getReviews(null, { rating: ['high', 'low'].includes(rating) ? rating : null, before: Number.parseInt(req.query.before, 10) || null }));
 });
 
-module.exports = { overview, orders, refund, money, cashReceived, settings, changeSettings, promos, addPromo, changePromo, reviews };
+module.exports = { overview, orders, refund, money, cashReceived, refundPayment, settings, changeSettings, promos, addPromo, changePromo, reviews };

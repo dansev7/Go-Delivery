@@ -7,7 +7,7 @@ export type Order = {
   order_id: number; order_status: OrderStatus; payment_status: 'pending' | 'paid' | 'failed' | 'refunded'; total_price: string; delivery_fee: string;
   delivery_address: string; order_time: string; paid_at: string | null; promised_at: string | null; confirmed_at: string | null; picked_up_at: string | null; delivery_time: string | null;
   ready_at: string | null; cancelled_by: 'customer' | 'restaurant' | 'office' | null; cancel_reason: string | null;
-  /** The restaurant has it: it is paid, or will be paid in cash */ placed: boolean; payment_method: 'chapa' | 'cash';
+  /** The restaurant has it: it is paid, or will be paid in cash */ placed: boolean; payment_method: 'chapa' | 'cash'; payment_ref: string | null;
   food_price: string; discount: string; customer_fee: string; commission: string; promo_code: string | null; note: string | null;
   items: { name: string; quantity: number; price: string; options: { group: string; name: string; price: number }[]; note: string | null }[] | null; customer_name: string; rider_name: string | null; rider_phone: string | null;
 };
@@ -40,7 +40,8 @@ export const stateOf = (o: Order): { title: string; tone: Tone } => {
   }
 };
 /** The server deletes only these: anything paid stays as a record */
-export const canDelete = (o: Order) => !o.placed && ['pending', 'cancelled'].includes(o.order_status);
+/** Once a payment was started, its money may still arrive: such an order can only be cancelled */
+export const canDelete = (o: Order) => !o.placed && !o.payment_ref && ['pending', 'cancelled'].includes(o.order_status);
 export const canCancel = (o: Order) => ['pending', 'confirmed', 'preparing', 'ready'].includes(o.order_status);
 
 /** The steps an order has been through, with their times */

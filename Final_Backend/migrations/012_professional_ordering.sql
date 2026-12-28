@@ -37,6 +37,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_cash_open ON Orders(rider_id)
 CREATE OR REPLACE FUNCTION record_order_times()
 RETURNS TRIGGER AS $$
 BEGIN
+    -- A server of the version before this one does not know food_price: it may still run during an update
+    NEW.food_price := COALESCE(NEW.food_price, NEW.total_price);
     -- Cash changes hands at the door
     IF NEW.order_status = 'delivered' AND NEW.payment_method = 'cash' AND NEW.payment_status IN ('pending', 'failed') THEN
         NEW.payment_status := 'paid';

@@ -17,7 +17,7 @@ const jwt = require('jsonwebtoken');
 const DB_NAME = `go_delivery_load_${process.pid}`;
 const PORT = 5990;
 const PEOPLE = 100; // asking at the same moment
-const SECONDS = 4; // for each kind of request
+const SECONDS = 3; // for each kind of request
 const env = { ...process.env, DB_NAME, PORT, NODE_ENV: 'production', ENABLE_SAAS: 'false' };
 const connect = async (database) => {
   const db = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database });
@@ -74,7 +74,7 @@ const load = async (name, urlFor, people) => {
   }));
   const times = answers.map((a) => a.ms).sort((a, b) => a - b);
   const at = (share) => Math.round(times[Math.floor(times.length * share)]);
-  return { request: name, 'per second': Math.round(answers.length / SECONDS), 'half within ms': at(0.5), '95% within ms': at(0.95), KB: +(answers[0].bytes / 1024).toFixed(1), failed: answers.filter((a) => !a.ok).length };
+  return { request: name, 'per second': Math.round(answers.length / SECONDS), 'half within ms': at(0.5), '95% within ms': at(0.95), KB: +(answers.reduce((sum, a) => sum + a.bytes, 0) / answers.length / 1024).toFixed(1), failed: answers.filter((a) => !a.ok).length };
 };
 
 const admin = await connect('postgres');
@@ -109,6 +109,7 @@ try {
     await load('kitchen: menu', (u) => `/menu-items/restaurants/${u.restaurant_id}`, are('restaurant_manager')),
     await load('kitchen: reviews', (u) => `/reviews?restaurant_id=${u.restaurant_id}`, are('restaurant_manager')),
     await load('office: overview, 30 days', () => '/admin/overview?days=30', are('admin')),
+    await load('office: money, 30 days', () => '/admin/money?days=30', are('admin')),
     await load('office: orders that need you', () => '/admin/orders?state=problem', are('admin')),
   ];
   console.table(results);

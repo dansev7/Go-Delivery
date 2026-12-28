@@ -71,6 +71,5 @@ test('the office sees what each rider is doing; restaurants do not', async () =>
   assert.equal(new Date(delivery.promised_at).getTime(), new Date(promised_at).getTime());
   assert.match(delivery.promised_at, /[+-]\d\d:\d\d$/, 'the time says its zone');
   assert.ok(rider.delivered >= 1);
-  const { data } = await call('GET', `/riders/${users.rider.id}`, { as: 'manager1' });
-  assert.ok(!JSON.stringify(data).includes('rider@godelivery.test') && !JSON.stringify(data).includes('delivering'));
+  assert.equal((await call('GET', `/riders/${users.rider.id}`, { as: 'manager1' })).status, 403);
 });

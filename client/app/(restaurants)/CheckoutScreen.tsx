@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,10 +31,10 @@ export default function CheckoutScreen() {
   const [method, setMethod] = useState<'chapa' | 'cash'>('chapa');
   const [quote, setQuote] = useState<{ for: string; data?: Quote; error?: string }>();
   const [busy, setBusy] = useState(false);
-  const request = useRef(newRequest());
+  const [asked, setAsked] = useState(0);
 
   // The server says what it costs, again whenever the order changes
-  const wanted = place ? JSON.stringify([place.restaurant_id, toOrderLines(lines), code]) : '';
+  const wanted = place ? JSON.stringify([place.restaurant_id, toOrderLines(lines), code, asked]) : '';
   useEffect(() => {
     if (!place || !lines.length) return;
     let current = true;
@@ -48,6 +48,12 @@ export default function CheckoutScreen() {
     // `wanted` stands for the restaurant, the dishes and the code
   }, [wanted]);
 
+  const price = quote?.for === wanted ? quote.data : undefined;
+  const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
+  const riderNote = note ?? address?.note ?? '';
+  // Names this order. Sent again after a lost answer it is the same order; anything changed makes another one.
+  const requestId = useMemo(newRequest, [wanted, address, riderNote, paying]);
+
   if (!place || lines.length === 0) {
     return <Screen><BackButton /><Notice title="Nothing in your order yet" message="Pick a place to eat and add a dish." action="See what is open" onAction={() => router.replace('/HomeScreen')} /></Screen>;
   }
@@ -56,26 +62,25 @@ export default function CheckoutScreen() {
   const moment = momentAt(now);
   const closed = !isOpenAt(place.opening_hours, now);
   const opens = openingHours(place.opening_hours)?.from ?? 0;
-  const price = quote?.for === wanted ? quote.data : undefined;
   const problem = quote?.for === wanted ? quote.error : undefined;
-  const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
-  const riderNote = note ?? address?.note ?? '';
 
   const order = async () => {
     if (!address) return router.push('/AddressesScreen');
+    if (!price) return;
     setBusy(true);
     try {
-      const orderId = await placeOrder(place.restaurant_id, {
-        items: toOrderLines(lines), requestId: request.current, deliveryAddress: address.address, addressId: address.address_id, note: riderNote.trim() || null,
-        latitude: address.latitude, longitude: address.longitude, promoCode: price?.promo_error ? undefined : code || undefined, paymentMethod: paying,
+      const { order_id: orderId, payment_method } = await placeOrder(place.restaurant_id, {
+        items: toOrderLines(lines), requestId, deliveryAddress: address.address, addressId: address.address_id, note: riderNote.trim() || null,
+        latitude: address.latitude, longitude: address.longitude, promoCode: price?.promo_error ? undefined : code || undefined, paymentMethod: paying, total: price.total_price,
       });
       // The order exists now. From here only its payment can be repeated, never the order.
-      if (paying === 'cash') router.replace({ pathname: '/SuccessScreen', params: { orderId } });
+      if (payment_method === 'cash') router.replace({ pathname: '/SuccessScreen', params: { orderId } });
       else router.replace({ pathname: '/PaymentScreen', params: { orderId } });
       clear();
     } catch (error) {
       Alert.alert('Your order was not sent', errorText(error, 'Please try again.'));
       setBusy(false);
+      setAsked((n) => n + 1); // the price may have changed
     }
   };
 

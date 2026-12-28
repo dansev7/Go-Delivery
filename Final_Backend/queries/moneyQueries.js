@@ -5,7 +5,7 @@ const PERIOD = `o.placed AND o.order_time >= CURRENT_DATE - $1::int + 1`;
 const DONE = "o.order_status <> 'cancelled'";
 
 const getMoney = async (days) => {
-  const [totals, restaurants, riders] = await Promise.all([
+  const [totals, restaurants, riders, extras] = await Promise.all([
     query(
       `SELECT
          COALESCE(SUM(total_price) FILTER (WHERE ${DONE} AND payment_method = 'chapa'), 0) AS online,
@@ -38,8 +38,14 @@ const getMoney = async (days) => {
        GROUP BY u.user_id ORDER BY cash_held DESC, earned DESC`,
       [days]
     ),
+    // Customers who paid twice for one order, until Chapa confirmed that the second payment went back
+    query(
+      `SELECT p.reference, p.order_id, p.amount, p.refund_status, u.name AS customer_name, u.phone_number AS customer_phone
+       FROM Payments p JOIN Orders o USING (order_id) JOIN Users u ON u.user_id = o.customer_id
+       WHERE p.status = 'extra' AND p.refund_status IS DISTINCT FROM 'refunded' ORDER BY p.created_at`
+    ),
   ]);
-  return { ...totals.rows[0], restaurants: restaurants.rows, riders: riders.rows };
+  return { ...totals.rows[0], restaurants: restaurants.rows, riders: riders.rows, paid_twice: extras.rows };
 };
 
 /**

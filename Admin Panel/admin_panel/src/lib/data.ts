@@ -55,10 +55,14 @@ export type Money = {
   online: string; cash: string; refunded: string; to_refund: string; for_restaurants: string; for_riders: string; commission: string; customer_fees: string; discounts: string;
   restaurants: { restaurant_id: number; name: string; phone_number: string | null; orders: number; food: string; commission: string; payout: string }[];
   riders: { rider_id: number; name: string; phone_number: string | null; deliveries: number; earned: string; cash_held: string }[];
+  /** Second payments for one order that have to go back */
+  paid_twice: { reference: string; order_id: number; amount: string; refund_status: string | null; customer_name: string; customer_phone: string | null }[];
 };
 export const getMoney = (days: number) => get<Money>(`/admin/money?days=${days}`);
 /** `amount` is what was counted; the server records nothing when it does not match */
 export const receiveCash = (riderId: number, amount: number) => api.post(`/admin/riders/${riderId}/cash-received`, { amount });
+
+export const refundPayment = (reference: string) => api.post(`/admin/payments/${reference}/refund`);
 
 export type Promo = {
   code: string; percent: number | null; amount: string | null; max_discount: string | null; min_order: string; starts_at: string | null; ends_at: string | null;

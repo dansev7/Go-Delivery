@@ -56,7 +56,7 @@ export default function AvailableDeliveriesScreen() {
             <View style={{ padding: 18 }}>
               <T as="hero" style={{ fontSize: 44, lineHeight: 46 }}>{birr(current.delivery_fee)}</T>
               <T style={{ color: color.muted, marginTop: 4, marginBottom: 18 }}>{['for you', away(current)].filter(Boolean).join(', ')}</T>
-              <Stops from={current.restaurant_name} fromDetail={current.restaurant_location} to={current.customer_name} toDetail={current.note ? `${current.delivery_address}\n${current.note}` : current.delivery_address} />
+              <Stops from={current.restaurant_name} fromDetail={current.restaurant_location} to={current.customer_name} toDetail={current.delivery_address} />
               <Button title="Take this delivery" height={64} busy={taking === current.order_id} disabled={taking !== undefined && taking !== current.order_id} onPress={() => take(current)} style={{ marginTop: 20 }} />
             </View>
           </View>

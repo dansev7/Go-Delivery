@@ -3,7 +3,7 @@ import { Banknote, Download } from 'lucide-react';
 import { Button, Card, Choice, Confirm, Empty, Fact, Head, Tag, Waiting } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../mobile-shared/format';
-import { getMoney, receiveCash, type Money } from '../lib/data';
+import { getMoney, receiveCash, refundPayment, type Money } from '../lib/data';
 import { useSave } from '../lib/useSave';
 
 /** A file that opens in Excel. Cells that would run as a formula are made harmless. */
@@ -18,6 +18,7 @@ export default function MoneyPage() {
   const [days, setDays] = useState(7);
   const { data: m, error, reload } = useLoad(() => getMoney(days), days);
   const { save } = useSave();
+  const [returning, setReturning] = useState<Money['paid_twice'][number]>();
   const [counting, setCounting] = useState<Money['riders'][number]>();
   const result = m ? Number(m.commission) + Number(m.customer_fees) - Number(m.discounts) - Number(m.for_riders) : 0;
   const parts: [string, string, boolean][] = m ? [['Commission', m.commission, true], ['Delivery paid by customers', m.customer_fees, true], ['Discounts', m.discounts, false], ['Rider pay', m.for_riders, false]] : [];
@@ -26,10 +27,24 @@ export default function MoneyPage() {
       <Head title="Money" text="Orders count on the day they were placed"><Choice label="Period" value={days} onChange={setDays} options={[[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]} /></Head>
       {!m ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">
-          <Fact label="Paid through Chapa" value={birr(m.online)}>{Number(m.refunded) > 0 && <p className="small">{birr(m.refunded)} more was refunded</p>}</Fact>
-          <Fact label="Paid in cash" value={birr(m.cash)} />
-          <Fact label="For restaurants" value={birr(m.for_restaurants)} />
-          <Fact label="Still to refund" value={birr(m.to_refund)}>{Number(m.to_refund) > 0 && <Tag tone="bad">See Orders, Need you</Tag>}</Fact>
+          <Fact label="Paid through Chapa" value={birr(Math.round(Number(m.online)))}>{Number(m.refunded) > 0 && <p className="small">{birr(m.refunded)} more was refunded</p>}</Fact>
+          <Fact label="Paid in cash" value={birr(Math.round(Number(m.cash)))} />
+          <Fact label="For restaurants" value={birr(Math.round(Number(m.for_restaurants)))} />
+          <Fact label="Still to refund" value={birr(Math.round(Number(m.to_refund)))}>{Number(m.to_refund) > 0 && <Tag tone="bad">See Orders, Need you</Tag>}</Fact>
+          {m.paid_twice.length > 0 && (
+            <Card title="Paid twice">
+              <ul className="list">
+                {m.paid_twice.map((p) => (
+                  <li key={p.reference} className="row" style={{ flexWrap: 'wrap' }}>
+                    <div className="grow" style={{ minWidth: 200 }}><b>{birr(p.amount)} for order {p.order_id}</b><br /><small>{[p.customer_name, p.customer_phone].filter(Boolean).join(', ')}</small></div>
+                    {p.refund_status && p.refund_status !== 'reversed'
+                      ? <Tag tone="info">{p.refund_status === 'sending' ? 'Check it in Chapa' : 'Chapa is sending it back'}</Tag>
+                      : <Button kind="soft" onClick={() => setReturning(p)}>Refund</Button>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Card title="What you keep" className="c4">
             <ul className="list">
               {parts.map(([title, value, plus]) => <li key={title} className="row"><span className="grow">{title}</span><span>{plus || Number(value) === 0 ? '' : '-'}{birr(value)}</span></li>)}
@@ -58,6 +73,7 @@ export default function MoneyPage() {
           </Card>
         </div>
       )}
+      {returning && <Confirm title={`Refund ${birr(returning.amount)} to ${returning.customer_name}?`} text={`Order ${returning.order_id} was paid twice. The order itself stays as it is.`} action="Refund" onClose={() => setReturning(undefined)} onYes={async () => { await save(() => refundPayment(returning.reference), 'Chapa is sending the money back'); await reload(); setReturning(undefined); }} />}
       {counting && <Confirm title={`Did ${counting.name} hand in ${birr(counting.cash_held)}?`} text="Count the money first. Then the rider starts again from zero." action="Yes, I have it" onClose={() => setCounting(undefined)} onYes={async () => { await save(() => receiveCash(counting.rider_id, Number(counting.cash_held)), `${birr(counting.cash_held)} from ${counting.name} is recorded`); await reload(); setCounting(undefined); }} />}
     </>
   );

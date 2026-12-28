@@ -6,14 +6,14 @@ const api = createApi(TOKEN_KEY);
 export const account = createAccount(api);
 
 export type Delivery = {
-  order_id: number; order_status: 'confirmed' | 'preparing' | 'ready' | 'on_the_way' | 'delivered'; delivery_address: string; note: string | null; delivery_fee: string;
+  order_id: number; order_status: 'confirmed' | 'preparing' | 'ready' | 'on_the_way' | 'delivered'; delivery_address: string; delivery_fee: string;
   payment_method: 'chapa' | 'cash'; /** What the customer hands over at the door, for a cash order */ cash_to_collect: string | null; ready_at: string | null;
   promised_at: string | null; picked_up_at: string | null; delivered_at: string;
   restaurant_name: string; restaurant_location: string; restaurant_phone: string | null; restaurant_image: string | null;
   latitude: number | null; longitude: number | null; item_count: number; item_summary: string | null; customer_name: string;
 };
 /** The customer's phone number comes only with orders this rider has accepted */
-export type MyDelivery = Delivery & { phone_number: string | null; customer_latitude: number | null; customer_longitude: number | null };
+export type MyDelivery = Delivery & { phone_number: string | null; note: string | null; customer_latitude: number | null; customer_longitude: number | null };
 export type Earnings = {
   today_earnings: string; week_earnings: string; month_earnings: string; all_time_earnings: string;
   /** Cash from customers that still has to go to the office */ cash_held: string;

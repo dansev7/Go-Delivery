@@ -94,7 +94,8 @@ await check('customer: place order', async () => {
   const res = await call('POST', `${API}/orders/${restaurant.restaurant_id}`, {
     token: as('customer'),
     body: {
-      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1 })),
+      // A dish may ask for a size: take the first choice of what must be chosen
+      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1, choices: i.options.filter((g) => g.required).map((g) => g.choices[0].id) })),
       deliveryAddress: 'TEST order, Bole',
     },
   });

@@ -47,12 +47,13 @@ const createOrder = answer(async (req, res) => {
   if (!['chapa', 'cash'].includes(paymentMethod)) return res.status(400).json({ message: 'Unknown way to pay' });
   const placed = validPosition(latitude, longitude);
   const { order, isNew } = await placeOrder({
-    ...readOrder(req), paymentMethod,
+    ...readOrder(req), paymentMethod, expected: Number.isFinite(Number(req.body.total)) && req.body.total !== undefined ? Number(req.body.total) : null,
     requestId: typeof requestId === 'string' && /^[\w-]{8,64}$/.test(requestId) ? requestId : null,
     address: { address, note: text(req.body.note, 300), latitude: placed ? latitude : null, longitude: placed ? longitude : null },
   });
   if (Number.isInteger(req.body.addressId)) await useAddress(req.user.userId, req.body.addressId);
-  res.status(isNew ? 201 : 200).json(order);
+  const { commission, ...shown } = order; // not the customer's business
+  res.status(isNew ? 201 : 200).json(shown);
 }, 'createOrder');
 
 // Get an order by ID
@@ -132,7 +133,7 @@ const deleteOrder = async (req, res) => {
     }
     if (!isAdmin(req.user) && !(await managesRestaurant(req.user, order.restaurant_id))) return forbidden(res);
     if (!(await orderQueries.deleteOrder(order.order_id))) {
-      return res.status(409).json({ message: 'Only unpaid orders that are pending or cancelled can be deleted' });
+      return res.status(409).json({ message: 'This order was paid, or a payment was started. Cancel it instead.' });
     }
     res.json({ message: 'Order deleted' });
   } catch (error) {

@@ -4,7 +4,7 @@
 //
 // A restaurant may skip steps (small dishes are ready at once) but not go back. A rider can take an
 // order from "confirmed" on and picks it up when it is there. Cancelling ends an order at any step.
-const { query } = require('../config/db');
+const { query, pool } = require('../config/db');
 const { orderMoved, riderLeft } = require('./push');
 
 const KITCHEN = ['pending', 'confirmed', 'preparing', 'ready'];
@@ -55,11 +55,30 @@ const cancelByCustomer = async (order) => {
   return moved;
 };
 
-/** A single statement, so when two riders accept at the same moment only one gets the order */
+/** One statement takes the order, so of two riders only one gets it; the lock stops one rider from taking too many at once */
 const acceptByRider = async (orderId, riderId) => {
-  const { rows: [{ count }] } = await query('SELECT COUNT(*)::int AS count FROM Orders WHERE rider_id = $1 AND order_status = ANY($2)', [riderId, WITH_RIDER]);
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT 1 FROM Riders WHERE rider_id = $1 FOR UPDATE', [riderId]);
+    const taken = await take(db, orderId, riderId);
+    await db.query('COMMIT');
+    return taken;
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
+  } finally {
+    db.release();
+  }
+};
+const take = async (db, orderId, riderId) => {
+  const { rows: [{ count }] } = await db.query('SELECT COUNT(*)::int AS count FROM Orders WHERE rider_id = $1 AND order_status = ANY($2)', [riderId, WITH_RIDER]);
   if (count >= MAX_DELIVERIES) throw new FlowError(`You have ${count} deliveries. Finish one first.`);
-  const taken = await update("rider_id = $1", "order_id = $2 AND rider_id IS NULL AND placed AND order_status IN ('confirmed', 'preparing', 'ready')", [riderId, orderId]);
+  const { rows: [taken] } = await db.query(
+    `UPDATE Orders SET rider_id = $1, updated_at = CURRENT_TIMESTAMP
+     WHERE order_id = $2 AND rider_id IS NULL AND placed AND order_status IN ('confirmed', 'preparing', 'ready') RETURNING *`,
+    [riderId, orderId]
+  );
   if (!taken) throw new FlowError('Another rider was faster, or the order was cancelled');
   return taken;
 };

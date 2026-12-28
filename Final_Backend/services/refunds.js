@@ -28,6 +28,33 @@ const checkRefund = async (order) => {
   return updated;
 };
 
+/** Asks Chapa to return one payment. `sent` saves the refund, `notSent` makes another try possible. */
+const sendBack = async ({ id, paymentRef, reason, sent, notSent }) => {
+  let asked = false;
+  try {
+    // Chapa wants its own reference of the payment, not ours
+    const { data: payment } = await chapa.get(`/transaction/verify/${paymentRef}`);
+    const reference = payment.data?.reference || paymentRef;
+    asked = true;
+    const { data } = await chapa.post(`/refund/${encodeURIComponent(reference)}`, {
+      reason, reference: `gdr-${id}-${crypto.randomBytes(6).toString('hex')}`,
+    }); // no amount: Chapa returns everything
+    const ref = data.data?.ref_id;
+    if (!ref) throw new Error('Chapa answered without a refund reference');
+    return await sent(ref);
+  } catch (error) {
+    const refused = error.response && error.response.status < 500;
+    console.error(`Refund for order ${id}:`, error.response?.data?.message || error.message);
+    if (!asked || refused) {
+      await notSent();
+      const why = error.response?.data?.message;
+      throw new RefundError(`Chapa did not make the refund. ${typeof why === 'string' ? why : 'Please try again.'}`);
+    }
+    // The money may be on its way: a second request could send it twice
+    throw new RefundError('Chapa did not answer clearly. Look in the Chapa dashboard whether the refund is there before doing anything else.');
+  }
+};
+
 /** Sends all the money back. Throws a RefundError with the reason when that is not possible. */
 const startRefund = async (orderId) => {
   // Only one request gets past this line, however often the button is pressed
@@ -46,31 +73,33 @@ const startRefund = async (orderId) => {
     throw new RefundError('The refund was already requested');
   }
 
-  let asked = false;
-  try {
-    // Chapa wants its own reference of the payment, not ours
-    const { data: payment } = await chapa.get(`/transaction/verify/${order.payment_ref}`);
-    const reference = payment.data?.reference || order.payment_ref;
-    asked = true;
-    const { data } = await chapa.post(`/refund/${encodeURIComponent(reference)}`, {
-      reason: `Order ${orderId} was cancelled`,
-      reference: `gdr-${orderId}-${crypto.randomBytes(6).toString('hex')}`,
-    }); // no amount: Chapa returns everything
-    const ref = data.data?.ref_id;
-    if (!ref) throw new Error('Chapa answered without a refund reference');
-    return await setRefund(orderId, 'initiated', ref);
-  } catch (error) {
-    const refused = error.response && error.response.status < 500;
-    console.error(`Refund of order ${orderId}:`, error.response?.data?.message || error.message);
-    if (!asked || refused) {
-      // Nothing was sent, so it can be tried again
-      await query("UPDATE Orders SET refund_status = NULL WHERE order_id = $1 AND refund_status = 'sending'", [orderId]);
-      const reason = error.response?.data?.message;
-      throw new RefundError(`Chapa did not make the refund. ${typeof reason === 'string' ? reason : 'Please try again.'}`);
-    }
-    // The money may be on its way: a second request could send it twice
-    throw new RefundError('Chapa did not answer clearly. Look in the Chapa dashboard whether the refund is there before doing anything else.');
-  }
+  return sendBack({
+    id: orderId, paymentRef: order.payment_ref, reason: `Order ${orderId} was cancelled`,
+    sent: (ref) => setRefund(orderId, 'initiated', ref),
+    notSent: () => query("UPDATE Orders SET refund_status = NULL WHERE order_id = $1 AND refund_status = 'sending'", [orderId]),
+  });
+};
+
+/** A payment on top of the one that paid the order goes back, whatever happened to the order */
+const refundExtra = async (reference) => {
+  const { rows: [extra] } = await query(
+    `UPDATE Payments SET refund_status = 'sending'
+     WHERE reference = $1 AND status = 'extra' AND (refund_status IS NULL OR refund_status = 'reversed') RETURNING *`,
+    [reference]
+  );
+  if (!extra) throw new RefundError('There is nothing to refund, or it was already requested');
+  return sendBack({
+    id: extra.order_id, paymentRef: reference, reason: `Order ${extra.order_id} was paid twice`,
+    sent: async (ref) => (await query("UPDATE Payments SET refund_status = 'initiated', refund_ref = $2 WHERE reference = $1 RETURNING *", [reference, ref])).rows[0],
+    notSent: () => query("UPDATE Payments SET refund_status = NULL WHERE reference = $1 AND refund_status = 'sending'", [reference]),
+  });
+};
+
+const checkExtraRefund = async (reference) => {
+  const { rows: [extra] } = await query('SELECT * FROM Payments WHERE reference = $1 AND refund_ref IS NOT NULL AND refund_status = ANY($2)', [reference, RUNNING]);
+  if (!extra) return;
+  const { data } = await chapa.get(`/refund/${encodeURIComponent(extra.refund_ref)}/verify`);
+  if ([...RUNNING, 'refunded', 'reversed'].includes(data.data?.status)) await query('UPDATE Payments SET refund_status = $2 WHERE reference = $1', [reference, data.data.status]);
 };
 
 /** Follows refunds that are under way. Chapa also calls us, but a call can get lost. */
@@ -78,6 +107,8 @@ const followRefunds = async () => {
   const { rows } = await query(`SELECT * FROM Orders WHERE refund_status IN ('initiated', 'processing') ORDER BY order_id LIMIT 50`)
     .catch((error) => { console.error('Following refunds:', error.message); return { rows: [] }; });
   for (const order of rows) await checkRefund(order).catch((error) => console.error(`Refund of order ${order.order_id}:`, error.message));
+  const extras = await query("SELECT reference FROM Payments WHERE status = 'extra' AND refund_status IN ('initiated', 'processing') LIMIT 50").catch(() => ({ rows: [] }));
+  for (const { reference } of extras.rows) await checkExtraRefund(reference).catch((error) => console.error(`Refund of ${reference}:`, error.message));
 };
 
-module.exports = { RefundError, startRefund, checkRefund, followRefunds };
+module.exports = { RefundError, startRefund, checkRefund, refundExtra, checkExtraRefund, followRefunds };

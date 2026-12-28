@@ -34,6 +34,7 @@ test('options of a dish are priced by the menu and shown to the kitchen', async 
   const both = [line({ quantity: 2, choices: [id('Size', 'Large'), id('Extras', 'Cheese')], note: 'No onions' }), line({ choices: [id('Size', 'Small')] })];
   const { status: created, data } = await order({ items: both });
   assert.equal(created, 201);
+  assert.equal(data.commission, undefined);
   assert.equal(Number(data.total_price), 2 * (price + 85.5) + price);
   await call('PUT', `/orders/${data.order_id}/payment-status`, { as: 'admin', body: { payment_status: 'paid' } });
   const [kitchen] = (await call('GET', `/orders/restaurant/${restaurant.restaurant_id}?active=true`, { as: 'manager1' })).data;
@@ -108,14 +109,21 @@ test('cash orders go straight to the kitchen, and the money is followed to the o
 
   assert.equal((await status(data.order_id, 'confirmed')).status, 200);
   const waiting = (await call('GET', '/riders/available-orders', { as: 'rider' })).data.find((o) => o.order_id === data.order_id);
-  assert.deepEqual([waiting.cash_to_collect, waiting.note], [data.total_price, 'Blue gate']);
-  for (const step of ['accept-order', 'picked-up', 'mark-delivered']) assert.equal((await rider(step, data.order_id)).status, 200, step);
+  assert.deepEqual([waiting.cash_to_collect, waiting.note], [data.total_price, undefined], 'the note is for the rider who takes it');
+  await rider('accept-order', data.order_id);
+  assert.equal((await call('GET', '/riders/accepted-orders', { as: 'rider' })).data[0].note, 'Blue gate');
+  for (const step of ['picked-up', 'mark-delivered']) assert.equal((await rider(step, data.order_id)).status, 200, step);
+  const past = (await call('GET', '/riders/delivered-orders', { as: 'rider' })).data[0];
+  assert.deepEqual([past.order_id, past.phone_number, past.note, past.customer_latitude], [data.order_id, undefined, undefined, undefined], 'no contact details afterwards');
   const done = await get(data.order_id);
   assert.equal(done.payment_status, 'paid');
   assert.equal(new Date(done.promised_at).getTime(), new Date(data.promised_at).getTime(), 'the promise stays');
 
   const held = async () => Number((await call('GET', `/earnings/${users.rider.id}`, { as: 'rider' })).data.cash_held);
   assert.equal(await held(), Number(data.total_price));
+  const gone = await call('DELETE', `/riders/${users.rider.id}`, { as: 'admin' });
+  assert.equal(gone.status, 409);
+  assert.match(gone.data.message, /in cash/);
   const receive = (amount) => call('POST', `/admin/riders/${users.rider.id}/cash-received`, { as: 'admin', body: { amount } });
   assert.equal((await receive(1)).status, 409, 'a wrong amount records nothing');
   assert.equal(await held(), Number(data.total_price));
@@ -188,6 +196,9 @@ test('a rider carries at most three orders', async () => {
   for (const id of mine) answers.push((await rider('accept-order', id)).status);
   assert.deepEqual(answers, [200, 200, 200, 409]);
   for (const id of mine.slice(0, 3)) await rider('release', id);
+  const together = await Promise.all(mine.map((id) => rider('accept-order', id)));
+  assert.equal(together.filter((r) => r.status === 200).length, 3, 'not even all at once');
+  for (const id of mine) await rider('release', id);
 });
 
 test('the customer sees where the rider is, only while the food is moving', async () => {

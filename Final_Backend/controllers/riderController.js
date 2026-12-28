@@ -1,3 +1,4 @@
+const { whyKeepRider, deleteUser } = require('../queries/userQueries');
 const riderQueries = require('../queries/riderQueries');
 const userQueries = require('../queries/userQueries');
 const { FlowError, WITH_RIDER, acceptByRider, releaseByRider, pickUpByRider, deliverByRider } = require('../services/orderFlow');
@@ -198,7 +199,9 @@ const deleteRider = async (req, res) => {
       });
     }
 
-    await riderQueries.deleteRider(riderId);
+    const reason = await whyKeepRider(riderId);
+    if (reason) return res.status(409).json({ success: false, message: reason, code: 'RIDER_IN_USE' });
+    await deleteUser(riderId);
     
     res.status(200).json({
       success: true,

@@ -19,6 +19,7 @@ router.post('/orders/:id/refund', numericParams('id'), admin.refund);
 // Who gets what from the orders of a period, and the cash riders still hold
 router.get('/money', admin.money);
 router.post('/riders/:id/cash-received', numericParams('id'), admin.cashReceived);
+router.post('/payments/:reference/refund', admin.refundPayment);
 router.get('/reviews', admin.reviews);
 router.get('/promos', admin.promos);
 router.post('/promos', admin.addPromo);

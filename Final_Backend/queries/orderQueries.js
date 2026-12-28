@@ -74,11 +74,12 @@ const getOrdersByRestaurant = async (restaurantId, { active = false, before = nu
   return result.rows;
 };
 
-// Delete an order nobody has paid for. Paid orders are kept as records.
+// Delete an order nobody has paid for or started to pay for: that money could still arrive
 const deleteOrder = async (orderId) => {
   const result = await query(
     `DELETE FROM Orders WHERE order_id = $1 AND NOT placed
-       AND order_status IN ('pending', 'cancelled') RETURNING *`,
+       AND order_status IN ('pending', 'cancelled')
+       AND NOT EXISTS (SELECT 1 FROM Payments p WHERE p.order_id = Orders.order_id) RETURNING *`,
     [orderId]
   );
   return result.rows[0];

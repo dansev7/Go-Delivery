@@ -486,6 +486,9 @@ const deleteUser = async (req, res) => {
       });
     }
     
+    const reason = await userQueries.whyKeepRider(userId);
+    if (reason) return res.status(409).json({ success: false, error: { code: 'RIDER_IN_USE', message: reason, statusCode: 409 }, message: reason });
+
     await userQueries.deleteUser(userId);
     
     // Log the deletion

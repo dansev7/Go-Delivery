@@ -57,8 +57,8 @@ export const getQuote = async (restaurantId: number, items: OrderLine[], promoCo
 /** `requestId` names this attempt: sent again after a lost answer, it returns the same order instead of a second one */
 export const placeOrder = async (restaurantId: number, order: {
   items: OrderLine[]; requestId: string; deliveryAddress: string; addressId: number; note: string | null; latitude: number | null; longitude: number | null;
-  promoCode?: string; paymentMethod: 'chapa' | 'cash';
-}) => (await api.post<{ order_id: number }>(`/orders/${restaurantId}`, order)).data.order_id;
+  promoCode?: string; paymentMethod: 'chapa' | 'cash'; /** What the customer saw; the server refuses another price */ total: string;
+}) => (await api.post<Pick<Order, 'order_id' | 'payment_method'>>(`/orders/${restaurantId}`, order)).data;
 export const cancelOrder = (id: number) => api.put(`/orders/${id}/cancel`);
 
 export const getAddresses = () => get<Address[]>('/customers/addresses');
