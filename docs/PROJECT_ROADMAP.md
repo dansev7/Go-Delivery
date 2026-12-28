@@ -11,9 +11,9 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | 5 | Rider app redesign | built, needs a check on a phone | Same |
 | 6 | Restaurant dashboard redesign | done | Same, React 19, no MUI |
 | 7 | Admin dashboard redesign | done | Same |
-| 8 | Live updates and notifications | **now** | An order change reaches the other apps without reloading |
-| 9 | Security and performance pass | later | Lists are paged, load tested, Express 5, newer Node LTS |
-| 10 | Release readiness | later | Real payment tested, licensed photos, backups, deployment guide |
+| 8 | Live updates and notifications | built, apps still have to be linked to Expo | An order change reaches the other apps without reloading |
+| 9 | Security and performance pass | done | Lists are paged, load tested, Express 5, newer Node LTS |
+| 10 | Release readiness | **next** | Real payment tested, licensed photos, backups, deployment guide |
 
 The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
 

@@ -22,12 +22,17 @@ Severity: **critical** (security or lost orders), **high** (wrong or missing res
 | 8 | Medium | Weekly and monthly rider earnings also count the same week or month of earlier years | Fixed |
 | 9 | Medium | Unused SaaS module with public endpoints is always on | Fixed |
 | 10 | Medium | "Today" is counted in the server's time zone, not Addis Ababa's | Fixed |
-| 11 | Medium | Order lists have no limit and the apps reload them every 5 seconds | Planned |
-| 12 | Medium | Dashboards show dollars instead of birr | Planned with the redesign |
-| 13 | Medium | Logins last 24 hours, and an expired one shows a message but does not return to the sign-in page | Fixed in the mobile apps |
+| 11 | Medium | Order lists have no limit and the apps reload them every 5 seconds | Fixed: pages, and every 10 to 15 seconds |
+| 12 | Medium | Dashboards show dollars instead of birr | Fixed |
+| 13 | Medium | Logins last 24 hours, and an expired one shows a message but does not return to the sign-in page | Fixed: a month for customers and riders, a day for restaurants and the office |
 | 14 | Low | 45 debug log lines on the server | Fixed |
-| 16 | High | The rider's map never showed a restaurant: the database had nowhere to store positions | Fixed on the server; restaurants still need a way to set theirs |
+| 16 | High | The rider's map never showed a restaurant: the database had nowhere to store positions | Fixed |
 | 15 | Low | README described Stripe, Socket.io and GPS tracking, which do not exist | Fixed |
+| 17 | High | A stolen login kept working for a day after the password was changed | Fixed: a new password ends all logins |
+| 18 | High | Any customer could rate any restaurant, without ordering and without limit | Fixed: only received dishes can be rated |
+| 19 | Medium | Anyone could send 20 MB requests without signing in, and as many as they liked | Fixed: 100 KB without photos, 300 requests a minute per person |
+| 20 | Medium | Every request wrote to the users table | Fixed: at most every 15 minutes |
+| 21 | Low | 25 API addresses no app used, some of them broken | Removed |
 
 ## What is sound
 
