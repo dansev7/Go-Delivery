@@ -133,7 +133,11 @@ export const Shell = ({ brand, items, name, detail, picture }: { brand: string; 
   </div>
 );
 export function Head({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) {
-  useEffect(() => { document.title = `${title}, Go Delivery`; }, [title]);
+  useEffect(() => {
+    document.title = `${title}, Go Delivery`;
+    // On a phone the menu scrolls sideways: keep the current page in view
+    document.querySelector('nav [aria-current=page]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [title]);
   return <div className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children && <div className="actions">{children}</div>}</div>;
 }
 export const Empty = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => <div className="empty"><h2>{title}</h2>{text && <p>{text}</p>}{children}</div>;
