@@ -97,6 +97,7 @@ const confirmedOrder = async () => {
 const deliveredOrder = async () => {
   const order = await confirmedOrder();
   assert.equal((await call('PUT', `/riders/accept-order/${order.order_id}`, { as: 'rider' })).status, 200);
+  assert.equal((await call('PUT', `/riders/picked-up/${order.order_id}`, { as: 'rider' })).status, 200);
   assert.equal((await call('PUT', `/riders/mark-delivered/${order.order_id}`, { as: 'rider' })).status, 200);
   return order;
 };
@@ -136,6 +137,8 @@ const start = async () => {
   execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env: { ...env, NODE_ENV: 'test' }, stdio: 'pipe' });
   // Tests also run at night
   await sql("UPDATE Restaurants SET opening_hours = '\"Mon-Sun 00:00-24:00\"'");
+  // Tests that need options add their own
+  await sql("UPDATE MenuItems SET options = '[]'");
   server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
   server.stdout.on('data', (chunk) => { log += chunk; });
   server.stderr.on('data', (chunk) => { log += chunk; });

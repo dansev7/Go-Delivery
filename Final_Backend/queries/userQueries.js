@@ -38,7 +38,8 @@ const deleteUser = async (user_id) => {
     return result.rows[0];
   }
   await query('UPDATE Restaurants SET deleted_at = CURRENT_TIMESTAMP WHERE manager_id = $1 AND deleted_at IS NULL', [user_id]);
-  await query('DELETE FROM PushTokens WHERE user_id = $1', [user_id]);
+  for (const table of ['PushTokens', 'CustomerAddresses', 'Favorites']) await query(`DELETE FROM ${table} WHERE user_id = $1`, [user_id]);
+  await query('UPDATE Orders SET note = NULL, latitude = NULL, longitude = NULL WHERE customer_id = $1', [user_id]);
   const result = await query(
     `UPDATE Users SET status = 'deleted', name = 'Deleted user', email = 'deleted-' || user_id || '@deleted.invalid',
        password = '!', phone_number = NULL, address = NULL, profile_picture = NULL

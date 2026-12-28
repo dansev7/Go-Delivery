@@ -6,3 +6,6 @@ node_modules/
 
 # Copies of the database hold personal data
 backups/
+
+# Made by Expo on each computer
+.expo/

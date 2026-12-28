@@ -9,6 +9,7 @@ after(stop);
 
 const available = async (id) => (await call('GET', '/riders/available-orders', { as: 'rider' })).data.find((o) => o.order_id === id);
 const order = async (id, as = 'customer') => (await call('GET', `/orders/${id}`, { as })).data;
+const finish = async (id) => { for (const step of ['picked-up', 'mark-delivered']) await call('PUT', `/riders/${step}/${id}`, { as: 'rider' }); };
 const minutesFromNow = (time) => (new Date(time) - Date.now()) / 60000;
 
 test('a rider can take an order that is still cooking', async () => {
@@ -17,6 +18,7 @@ test('a rider can take an order that is still cooking', async () => {
   assert.ok(await available(order_id));
   assert.equal((await call('PUT', `/riders/accept-order/${order_id}`, { as: 'rider' })).status, 200);
   assert.equal(await available(order_id), undefined);
+  await finish(order_id);
 });
 
 test('every step of an order records its time', async () => {
@@ -26,6 +28,10 @@ test('every step of an order records its time', async () => {
   assert.ok(Math.abs(minutesFromNow(current.promised_at) - restaurant.average_delivery_time) < 1);
   assert.ok(current.confirmed_at && !current.picked_up_at && !current.delivery_time);
   await call('PUT', `/riders/accept-order/${order_id}`, { as: 'rider' });
+  current = await order(order_id);
+  assert.ok(current.rider_accepted_at && !current.picked_up_at, 'accepting is not picking up');
+  assert.equal((await call('PUT', `/riders/mark-delivered/${order_id}`, { as: 'rider' })).status, 409, 'nor can it be delivered yet');
+  await call('PUT', `/riders/picked-up/${order_id}`, { as: 'rider' });
   assert.ok((await order(order_id)).picked_up_at);
   await call('PUT', `/riders/mark-delivered/${order_id}`, { as: 'rider' });
   assert.ok(Math.abs(minutesFromNow((await order(order_id)).delivery_time)) < 1);
@@ -44,6 +50,7 @@ test('customers see who brings the food, and riders see phone numbers only for t
   assert.equal(mine.find((o) => o.order_id === order_id).phone_number, '0911000004');
   const { rider_name, rider_phone, rider_vehicle } = await order(order_id);
   assert.deepEqual({ rider_name, rider_phone, rider_vehicle }, { rider_name: 'Test Rider', rider_phone: '0911000005', rider_vehicle: 'motorcycle' });
+  await finish(order_id);
 });
 
 test('a customer\'s orders come as one row each, with a summary', async () => {

@@ -36,8 +36,8 @@ const FILL = `
   INSERT INTO MenuItems (name, price, restaurant_id, category) SELECT 'Dish ' || n, 100 + n * 10, r.restaurant_id, 'Main'
     FROM Restaurants r, GENERATE_SERIES(1, 25) n WHERE r.name LIKE 'Place %';
   ALTER TABLE Orders DISABLE TRIGGER record_order_times;
-  INSERT INTO Orders (customer_id, restaurant_id, rider_id, total_price, delivery_fee, order_status, payment_status, delivery_address, order_time, updated_at, paid_at, promised_at, confirmed_at, picked_up_at, delivery_time)
-    SELECT c.ids[1 + n % 20000], r.ids[1 + (n * 7) % 150], CASE WHEN n > 40 THEN d.ids[1 + (n * 3) % 200] END, 300 + n % 900, 25,
+  INSERT INTO Orders (customer_id, restaurant_id, rider_id, total_price, food_price, delivery_fee, order_status, payment_status, delivery_address, order_time, updated_at, paid_at, promised_at, confirmed_at, picked_up_at, delivery_time)
+    SELECT c.ids[1 + n % 20000], r.ids[1 + (n * 7) % 150], CASE WHEN n > 40 THEN d.ids[1 + (n * 3) % 200] END, 300 + n % 900, 300 + n % 900, 25,
       CASE WHEN n <= 40 THEN 'confirmed' WHEN n <= 100 THEN 'on_the_way' WHEN n % 30 = 0 THEN 'cancelled' ELSE 'delivered' END,
       CASE WHEN n > 100 AND n % 30 = 0 THEN 'refunded' ELSE 'paid' END, 'Bole Road, house ' || n, t, t, t, t + INTERVAL '35 min', t + INTERVAL '2 min', t + INTERVAL '15 min', CASE WHEN n > 100 THEN t + INTERVAL '30 min' END
     FROM (SELECT n, LOCALTIMESTAMP - (CASE WHEN n <= 100 THEN n * INTERVAL '5 seconds' ELSE n * INTERVAL '157 seconds' END) AS t FROM GENERATE_SERIES(200000, 1, -1) n) o,

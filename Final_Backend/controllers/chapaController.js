@@ -4,9 +4,9 @@
 const crypto = require('crypto');
 const { query } = require('../config/db');
 const orderQueries = require('../queries/orderQueries');
-const chapa = require('../utils/chapa');
+const chapa = require('../services/chapa');
 const { isOpen } = require('../utils/hours');
-const { checkRefund } = require('../utils/refunds');
+const { checkRefund } = require('../services/refunds');
 
 const CURRENCY = 'ETB';
 const PUBLIC_API_URL = (process.env.PUBLIC_API_URL || `http://localhost:${process.env.PORT || 5000}/api`).replace(/\/$/, '');
@@ -66,13 +66,16 @@ const initiatePayment = async (req, res) => {
     if (order.payment_status === 'paid') {
       return res.json({ order_id: order.order_id, paymentStatus: 'paid' });
     }
+    if (order.payment_method === 'cash') {
+      return res.status(409).json({ message: 'This order is paid in cash at the door' });
+    }
     if (order.order_status === 'cancelled') {
       return res.status(409).json({ message: 'This order was cancelled' });
     }
 
     // An order can wait unpaid for hours: the kitchen must still be there
-    const { rows: [restaurant] } = await query('SELECT opening_hours FROM Restaurants WHERE restaurant_id = $1 AND deleted_at IS NULL', [order.restaurant_id]);
-    if (!restaurant || !isOpen(restaurant.opening_hours)) {
+    const { rows: [restaurant] } = await query('SELECT opening_hours, paused_until > LOCALTIMESTAMP AS paused FROM Restaurants WHERE restaurant_id = $1 AND deleted_at IS NULL', [order.restaurant_id]);
+    if (!restaurant || restaurant.paused || !isOpen(restaurant.opening_hours)) {
       return res.status(409).json({ message: 'The restaurant is closed now. Please pay when it is open.' });
     }
 

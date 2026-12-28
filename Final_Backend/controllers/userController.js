@@ -360,7 +360,7 @@ const getAllUsers = async (req, res) => {
       SELECT 
         u.user_id, u.name, u.email, u.role, u.phone_number, 
         u.status, u.last_login, u.created_at, u.address, u.profile_picture,
-        (SELECT COUNT(*)::int FROM Orders o WHERE o.customer_id = u.user_id AND o.payment_status = 'paid') AS order_count,
+        (SELECT COUNT(*)::int FROM Orders o WHERE o.customer_id = u.user_id AND o.placed AND o.order_status <> 'cancelled') AS order_count,
         COUNT(ut.tenant_id) as tenant_count
       FROM Users u
       LEFT JOIN UserTenants ut ON u.user_id = ut.user_id AND ut.status = 'active'

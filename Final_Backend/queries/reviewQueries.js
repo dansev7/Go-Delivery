@@ -27,15 +27,16 @@ const hasReceivedItem = async (customer_id, menu_item_id) => {
   return rowCount > 0;
 };
 
-// Latest reviews of a restaurant. `rating` leaves only the high (4 and 5) or low ones; `before` continues a list.
+// Latest reviews of a restaurant, or of all with null. `rating` leaves only the high (4 and 5) or low ones; `before` continues a list.
 const REVIEW_PAGE = 30;
 const getReviews = async (restaurantId, { rating = null, before = null } = {}) => {
   const { rows } = await query(
-    `SELECT rr.*, u.name AS customer_name, u.profile_picture AS customer_picture, mi.name AS food_name
+    `SELECT rr.*, u.name AS customer_name, u.profile_picture AS customer_picture, mi.name AS food_name, r.name AS restaurant_name
      FROM RatingsAndReviews rr
      JOIN Users u ON u.user_id = rr.customer_id
      LEFT JOIN MenuItems mi ON mi.menu_item_id = rr.menu_item_id
-     WHERE rr.restaurant_id = $1 AND ($2::int IS NULL OR rr.review_id < $2)
+     LEFT JOIN Restaurants r ON r.restaurant_id = rr.restaurant_id
+     WHERE ($1::int IS NULL OR rr.restaurant_id = $1) AND ($2::int IS NULL OR rr.review_id < $2)
        AND ($3::text IS NULL OR (rr.rating >= 4) = ($3 = 'high'))
      ORDER BY rr.review_id DESC LIMIT ${REVIEW_PAGE}`,
     [restaurantId, before, rating]

@@ -57,7 +57,7 @@ const deleteRestaurant = async (id) => {
 // List restaurants (can add filtering by manager_id)
 const listRestaurants = async (managerId = null) => {
   const result = await query(
-    `SELECT * FROM Restaurants WHERE deleted_at IS NULL AND ($1::int IS NULL OR manager_id = $1)
+    `SELECT *, COALESCE(paused_until > LOCALTIMESTAMP, FALSE) AS paused FROM Restaurants WHERE deleted_at IS NULL AND ($1::int IS NULL OR manager_id = $1)
      ORDER BY restaurant_id`,
     [managerId]
   );
@@ -68,10 +68,11 @@ const listRestaurants = async (managerId = null) => {
 const getSales = async (restaurantId, days) => {
   const totals = `
     COUNT(*) FILTER (WHERE order_status <> 'cancelled')::int AS orders,
-    COALESCE(SUM(total_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS revenue,
+    COALESCE(SUM(food_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS revenue,
+    COALESCE(SUM(commission) FILTER (WHERE order_status <> 'cancelled'), 0) AS commission,
     COUNT(*) FILTER (WHERE order_status = 'cancelled')::int AS cancelled,
-    ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - paid_at) FILTER (WHERE order_status = 'delivered')) / 60)::int AS delivery_minutes`;
-  const period = `restaurant_id = $1 AND payment_status IN ('paid', 'refunded')`;
+    ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - CASE payment_method WHEN 'cash' THEN order_time ELSE paid_at END) FILTER (WHERE order_status = 'delivered')) / 60)::int AS delivery_minutes`;
+  const period = `restaurant_id = $1 AND placed`;
   const [now, before, perDay, dishes] = await Promise.all([
     query(`SELECT ${totals} FROM Orders WHERE ${period} AND order_time >= CURRENT_DATE - $2::int + 1`, [restaurantId, days]),
     query(
@@ -82,8 +83,8 @@ const getSales = async (restaurantId, days) => {
     query(
       `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COALESCE(o.orders, 0) AS orders, COALESCE(o.revenue, 0) AS revenue
        FROM GENERATE_SERIES(CURRENT_DATE - $2::int + 1, CURRENT_DATE, '1 day') AS d
-       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(total_price) AS revenue FROM Orders
-                  WHERE restaurant_id = $1 AND payment_status = 'paid' AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $2::int + 1
+       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(food_price) AS revenue FROM Orders
+                  WHERE restaurant_id = $1 AND placed AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $2::int + 1
                   GROUP BY 1) o ON o.day = d::date
        ORDER BY d`,
       [restaurantId, days]
@@ -91,7 +92,7 @@ const getSales = async (restaurantId, days) => {
     query(
       `SELECT m.name, SUM(oi.quantity)::int AS sold
        FROM OrderItems oi JOIN Orders o USING (order_id) JOIN MenuItems m USING (menu_item_id)
-       WHERE o.restaurant_id = $1 AND o.payment_status = 'paid' AND o.order_status <> 'cancelled'
+       WHERE o.restaurant_id = $1 AND o.placed AND o.order_status <> 'cancelled'
          AND o.order_time >= CURRENT_DATE - $2::int + 1
        GROUP BY m.menu_item_id, m.name ORDER BY sold DESC, m.name LIMIT 6`,
       [restaurantId, days]
@@ -99,6 +100,13 @@ const getSales = async (restaurantId, days) => {
   ]);
   return { ...now.rows[0], before: before.rows[0], days: perDay.rows, dishes: dishes.rows };
 };
+
+/** No new orders for a while; 0 minutes opens again */
+const pauseRestaurant = async (managerId, minutes) => (await query(
+  `UPDATE Restaurants SET paused_until = CASE WHEN $2 > 0 THEN LOCALTIMESTAMP + make_interval(mins => $2) END
+   WHERE manager_id = $1 AND deleted_at IS NULL RETURNING restaurant_id, paused_until`,
+  [managerId, minutes]
+)).rows[0];
 
 const getRestaurantByManager = async (managerId) => {
   const result = await query('SELECT * FROM Restaurants WHERE manager_id = $1 AND deleted_at IS NULL', [managerId]);
@@ -115,5 +123,6 @@ module.exports = {
   listRestaurants,
   getRestaurantByManager,
   getSales,
+  pauseRestaurant,
   updateRestaurantAdmin
 };

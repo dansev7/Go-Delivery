@@ -15,6 +15,7 @@ router.use(authMiddleware);
 router.post('/', restaurantManagerOnly(), storeImages('image', 'logo'), restaurantController.createRestaurant);
 
 // Sales figures for the last 7, 30 or 90 days (restaurant managers only)
+router.put('/pause', restaurantManagerOnly(), restaurantController.pause);
 router.get('/sales', restaurantManagerOnly(), restaurantController.getSales);
 
 // Get a restaurant by ID (admin or restaurant manager)

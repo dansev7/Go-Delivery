@@ -8,6 +8,13 @@ const path = require('path');
 const bcrypt = require('bcrypt');
 const { query, pool } = require('./config/db');
 const { saveImage } = require('./utils/images');
+const { readOptions } = require('./services/options');
+
+// Shows how options work: a size to choose, and extras
+const PIZZA = readOptions([
+  { name: 'Size', required: true, max: 1, choices: [{ name: 'Medium' }, { name: 'Large', price: 120 }] },
+  { name: 'Extras', max: 2, choices: [{ name: 'More cheese', price: 40 }, { name: 'Olives', price: 25 }, { name: 'Chilli' }] },
+]).options;
 
 const PASSWORD = 'Test1234';
 const DEFAULT_TENANT = '00000000-0000-0000-0000-000000000001';
@@ -104,9 +111,9 @@ async function seedRestaurant(r, managerId) {
   );
   for (const [name, price, description, file] of r.menu) {
     await query(
-      `INSERT INTO MenuItems (name, price, restaurant_id, description, image, category, availability_status)
-       VALUES ($1, $2, $3, $4, $5, $6, true)`,
-      [name, price, rows[0].restaurant_id, description, await image(file), r.category]
+      `INSERT INTO MenuItems (name, price, restaurant_id, description, image, category, availability_status, options)
+       VALUES ($1, $2, $3, $4, $5, $6, true, $7)`,
+      [name, price, rows[0].restaurant_id, description, await image(file), r.category, JSON.stringify(r.category === 'Pizza' ? PIZZA : [])]
     );
   }
 }

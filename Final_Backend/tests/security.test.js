@@ -94,6 +94,7 @@ test('a restaurant can only confirm paid orders, and not after pickup', async ()
   assert.equal((await confirm()).status, 200);
   assert.equal((await call('PUT', `/orders/${order_id}/status`, { as: 'manager1', body: { order_status: 'delivered' } })).status, 403);
   assert.equal((await call('PUT', `/riders/accept-order/${order_id}`, { as: 'rider', body: {} })).status, 200);
+  await call('PUT', `/riders/picked-up/${order_id}`, { as: 'rider' });
   assert.equal((await call('PUT', `/orders/${order_id}/status`, { as: 'manager1', body: { order_status: 'cancelled' } })).status, 409);
 });
 
@@ -149,7 +150,8 @@ test('only one of two riders gets an order', async () => {
     const results = await Promise.all(['rider', 'rider2'].map((as) => call('PUT', `/riders/accept-order/${order_id}`, { as, body: {} })));
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
     const loser = results[0].status === 200 ? 'rider2' : 'rider';
-    assert.equal((await call('PUT', `/riders/mark-delivered/${order_id}`, { as: loser, body: {} })).status, 400);
+    assert.equal((await call('PUT', `/riders/mark-delivered/${order_id}`, { as: loser, body: {} })).status, 409);
+    for (const step of ['picked-up', 'mark-delivered']) assert.equal((await call('PUT', `/riders/${step}/${order_id}`, { as: loser === 'rider' ? 'rider2' : 'rider' })).status, 200);
   }
 });
 

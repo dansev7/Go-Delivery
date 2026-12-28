@@ -8,7 +8,7 @@ const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
 const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
-const { followRefunds } = require('./utils/refunds');
+const { followRefunds } = require('./services/refunds');
 const { UPLOAD_DIR, restoreImage } = require('./utils/images');
 
 const app = express();
@@ -71,7 +71,8 @@ if (process.env.ENABLE_SAAS === 'true') {
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/restaurants', require('./routes/restaurantRoutes'));
 app.use('/api/menu-items', require('./routes/menuItemRoutes'));
-app.use('/api/orders', require('./routes/orderroutes'));
+app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/order-items', require('./routes/orderItemRoutes'));
 app.use('/api/riders', require('./routes/riderRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));

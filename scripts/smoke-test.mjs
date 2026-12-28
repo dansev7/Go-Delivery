@@ -121,6 +121,10 @@ await check('rider: sees and accepts the order', async () => {
   const mine = await call('GET', `${API}/riders/accepted-orders`, { token: as('rider') });
   expect(mine.data.some((o) => o.order_id === orderId), mine);
 });
+await check('rider: picks the order up', async () => {
+  const res = await call('PUT', `${API}/riders/picked-up/${orderId}`, { token: as('rider') });
+  expect(res.status === 200 && res.data.order_status === 'on_the_way', res);
+});
 await check('rider: marks it delivered', async () => {
   const res = await call('PUT', `${API}/riders/mark-delivered/${orderId}`, { token: as('rider'), body: {} });
   expect(res.status === 200, res);

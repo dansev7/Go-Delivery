@@ -31,6 +31,8 @@ test('the customer hears about each step once', async () => {
   assert.deepEqual(await sentTo(CUSTOMER), ['Your order is accepted']);
   await setStatus(order_id, 'preparing');
   await call('PUT', `/riders/accept-order/${order_id}`, { as: 'rider' });
+  assert.deepEqual(await sentTo(CUSTOMER), []);
+  await call('PUT', `/riders/picked-up/${order_id}`, { as: 'rider' });
   assert.deepEqual(await sentTo(CUSTOMER), ['Your food is on its way']);
   await call('PUT', `/riders/mark-delivered/${order_id}`, { as: 'rider' });
   assert.deepEqual(await sentTo(CUSTOMER), ['Your food is here']);
@@ -42,6 +44,7 @@ test('only free riders on duty hear about a new delivery', async () => {
   await call('PUT', `/riders/accept-order/${first.order_id}`, { as: 'rider' });
   await confirmedOrder();
   assert.deepEqual(await sentTo(RIDER), [], 'busy');
+  await call('PUT', `/riders/picked-up/${first.order_id}`, { as: 'rider' });
   await call('PUT', `/riders/mark-delivered/${first.order_id}`, { as: 'rider' });
   await call('PUT', `/riders/status/${users.rider.id}`, { as: 'rider', body: { status: 'offline' } });
   await confirmedOrder();

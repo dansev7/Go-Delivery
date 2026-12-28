@@ -5,7 +5,7 @@ const { authMiddleware, optionalAuth } = require('../middlewares/authMiddleware'
 const { loginLimiter, passwordLimiter, registerLimiter, resetRequestLimiter } = require('../middlewares/rateLimit');
 const { selfOrAdmin, numericParams } = require('../utils/access');
 
-const { isPushToken, saveToken, removeToken } = require('../utils/push');
+const { isPushToken, saveToken, removeToken } = require('../services/push');
 const { storeImages } = require('../utils/images');
 const router = express.Router();
 
