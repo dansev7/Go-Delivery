@@ -1,6 +1,7 @@
 // Checks the everyday features of the four apps. Usage: npm test
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, env, API } = require('./helpers');
 
 let restaurant, otherRestaurant, items;
@@ -105,6 +106,19 @@ test('images are stored as files, checked by content and served with caching', a
   const fake = Buffer.from('<script>alert(1)</script>'.repeat(20)).toString('base64');
   assert.equal((await update(`data:image/jpeg;base64,${fake}`)).status, 400);
   assert.equal((await fetch(`${origin}/uploads/..%2f.env`)).status, 404);
+});
+
+test('an image comes back when the server lost its files', async () => {
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(200, 7)]);
+  const { data } = await call('PUT', `/users/update/${users.customer.id}`, { as: 'customer', body: { profile_picture: `data:image/png;base64,${png.toString('base64')}` } });
+  const url = API.replace('/api', '') + data.data.profile_picture;
+  fs.rmSync(env.UPLOAD_DIR, { recursive: true });
+  const answers = await Promise.all([1, 2, 3].map(() => fetch(url)));
+  for (const answer of answers) {
+    assert.equal(answer.status, 200);
+    assert.deepEqual(Buffer.from(await answer.arrayBuffer()), png);
+  }
+  assert.equal((await fetch(url.replace(/[0-9a-f]{64}/, '0'.repeat(64)))).status, 404);
 });
 
 test('images saved in the database by older versions are moved to files', async () => {

@@ -3,7 +3,8 @@ const { query } = require('../config/db');
 
 // Why somebody at the office should look at an order. The first match counts.
 const PROBLEM = `CASE
-  WHEN o.payment_status = 'paid' AND o.order_status = 'cancelled' THEN 'refund'
+  WHEN o.payment_status = 'paid' AND o.order_status = 'cancelled' THEN
+    CASE WHEN o.refund_status IN ('initiated', 'processing') THEN NULL ELSE 'refund' END -- nothing to do while Chapa works on it
   WHEN o.payment_status <> 'paid' THEN NULL
   WHEN o.order_status = 'pending' AND COALESCE(o.paid_at, o.order_time) < LOCALTIMESTAMP - INTERVAL '5 minutes' THEN 'not_accepted'
   WHEN o.order_status IN ('confirmed', 'preparing') AND o.rider_id IS NULL

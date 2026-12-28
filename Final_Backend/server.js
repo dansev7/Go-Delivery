@@ -8,7 +8,8 @@ const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
 const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
-const { UPLOAD_DIR } = require('./utils/images');
+const { followRefunds } = require('./utils/refunds');
+const { UPLOAD_DIR, restoreImage } = require('./utils/images');
 
 const app = express();
 app.disable('x-powered-by');
@@ -27,7 +28,7 @@ app.use(securityHeaders);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 // Uploaded images. The name is a hash of the content, so a file never changes.
-app.use('/uploads', express.static(UPLOAD_DIR, {
+app.use('/uploads', restoreImage, express.static(UPLOAD_DIR, {
   immutable: true,
   maxAge: '1y',
   setHeaders: (res) => res.set('Cross-Origin-Resource-Policy', 'cross-origin'),
@@ -43,6 +44,18 @@ app.get('/health', async (req, res) => {
     res.status(503).json({ status: 'The database cannot be reached' });
   }
 });
+
+// Behind a hosting provider, the first visit shows in the log whether TRUST_PROXY is right
+if (process.env.TRUST_PROXY) {
+  let told = false;
+  app.use((req, res, next) => {
+    if (!told && req.headers['x-forwarded-for']) {
+      told = true;
+      console.log(`First visitor counted as ${req.ip}, forwarded for ${req.headers['x-forwarded-for']}. The two should start with the same address; if not, change TRUST_PROXY.`);
+    }
+    next();
+  });
+}
 
 app.use(compression());
 app.use(limitRequests);
@@ -77,6 +90,7 @@ const server = app.listen(PORT, (error) => {
     console.error(`Cannot start on port ${PORT}:`, error.message);
     process.exit(1);
   }
+  setInterval(followRefunds, 5 * 60 * 1000).unref();
   console.log(`Go Delivery API on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
 

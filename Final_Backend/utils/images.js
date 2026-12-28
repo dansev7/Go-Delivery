@@ -3,7 +3,11 @@
 const crypto = require('crypto');
 const fs = require('fs/promises');
 const path = require('path');
+const { query } = require('../config/db');
 const { ValidationError } = require('./validation');
+
+// Free hosting forgets its files on every restart. The database then keeps the images, and the files are only copies.
+const inDatabase = process.env.IMAGE_STORE === 'database';
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, '..', 'uploads'));
 const MAX_BYTES = Number(process.env.MAX_FILE_SIZE) || 5 * 1024 * 1024;
@@ -24,7 +28,30 @@ const writeImage = async (data) => {
   const name = `${crypto.createHash('sha256').update(data).digest('hex')}.${type}`;
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
   await fs.writeFile(path.join(UPLOAD_DIR, name), data);
+  if (inDatabase) await query('INSERT INTO StoredImages (name, data) VALUES ($1, $2) ON CONFLICT DO NOTHING', [name, data]);
   return `/uploads/${name}`;
+};
+
+// Route middleware in front of the files: brings back a file that this server does not have
+const restoreImage = async (req, res, next) => {
+  const name = req.path.slice(1);
+  if (!inDatabase || !STORED_PATH.test(`/uploads/${name}`)) return next();
+  try {
+    const file = path.join(UPLOAD_DIR, name);
+    if (!(await fs.stat(file).catch(() => null))) {
+      const { rows } = await query('SELECT data FROM StoredImages WHERE name = $1', [name]);
+      if (rows[0]) {
+        await fs.mkdir(UPLOAD_DIR, { recursive: true });
+        // Complete before it gets its name, because others may ask for it meanwhile
+        const draft = `${file}.${crypto.randomUUID()}`;
+        await fs.writeFile(draft, rows[0].data);
+        await fs.rename(draft, file);
+      }
+    }
+  } catch (error) {
+    console.error('Restoring an image:', error.message);
+  }
+  next();
 };
 
 // Turns what a client sent into the path to store. An already stored path is
@@ -81,4 +108,4 @@ const moveImagesToFiles = async (client) => {
   return moved;
 };
 
-module.exports = { UPLOAD_DIR, saveImage, storeImages, moveImagesToFiles };
+module.exports = { UPLOAD_DIR, restoreImage, saveImage, storeImages, moveImagesToFiles };

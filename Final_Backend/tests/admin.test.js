@@ -1,8 +1,7 @@
 // What the admin dashboard relies on
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { Client } = require('pg');
-const { start, stop, call, placeOrder, confirmedOrder, deliveredOrder, users, env } = require('./helpers');
+const { start, stop, call, placeOrder, confirmedOrder, deliveredOrder, users, sql } = require('./helpers');
 
 let restaurant;
 before(async () => { ({ restaurant } = await start()); });
@@ -12,12 +11,6 @@ const as = 'admin';
 const overview = async (days = 7) => (await call('GET', `/admin/overview?days=${days}`, { as })).data;
 const orders = async (query = '') => (await call('GET', `/admin/orders?${query}`, { as })).data;
 const ids = (list) => list.map((o) => o.order_id);
-const sql = async (text) => {
-  const db = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: env.DB_NAME });
-  await db.connect();
-  await db.query(text).finally(() => db.end());
-};
-
 test('the overview counts paid orders and compares periods', async () => {
   const first = await overview();
   await placeOrder(); // never paid

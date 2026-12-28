@@ -57,6 +57,8 @@ async function main() {
     await runner.runMigration('007_order_lifecycle_and_history.sql'); // re-runnable
     await runner.runMigration('008_push_tokens.sql'); // re-runnable
     await runner.runMigration('009_sessions_and_indexes.sql'); // re-runnable
+    await runner.runMigration('010_refunds.sql'); // re-runnable
+    await runner.runMigration('011_stored_images.sql'); // re-runnable
   } finally {
     await runner.close();
   }

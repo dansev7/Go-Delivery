@@ -1,0 +1,49 @@
+# Runs the API and both dashboards on Render. The steps are in docs/DEPLOYMENT.md.
+# Values marked "sync: false" are asked for in Render and never stored here.
+services:
+  - type: web
+    name: go-delivery-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: Final_Backend
+    buildCommand: npm ci
+    startCommand: node setup-db.js && exec node server.js
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: "24" }
+      - { key: NODE_ENV, value: production }
+      - { key: APP_TIMEZONE, value: Africa/Addis_Ababa }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: IMAGE_STORE, value: database }
+      - { key: DB_POOL, value: "10" }
+      - { key: CHAPA_URL, value: https://api.chapa.co/v1 }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DATABASE_URL, sync: false }
+      - { key: CHAPA_AUTH, sync: false }
+      - { key: PUBLIC_API_URL, sync: false }
+      - { key: ALLOWED_ORIGINS, sync: false }
+
+  - type: web
+    name: go-delivery-admin
+    runtime: static
+    buildCommand: cd "Admin Panel/admin_panel" && npm ci --include=dev && npm run build
+    staticPublishPath: Admin Panel/admin_panel/dist
+    envVars: &dashboard
+      - { key: NODE_VERSION, value: "24" }
+      - { key: VITE_API_URL, sync: false }
+    routes: &pages
+      - { type: rewrite, source: /*, destination: /index.html }
+    headers: &headers
+      - { path: /*, name: X-Frame-Options, value: DENY }
+      - { path: /*, name: X-Content-Type-Options, value: nosniff }
+      - { path: /*, name: Referrer-Policy, value: no-referrer }
+
+  - type: web
+    name: go-delivery-restaurant
+    runtime: static
+    buildCommand: cd "Restaurant Panel/restaurant_panel" && npm ci --include=dev && npm run build
+    staticPublishPath: Restaurant Panel/restaurant_panel/dist
+    envVars: *dashboard
+    routes: *pages
+    headers: *headers

@@ -2,7 +2,7 @@
 
 | Issue | Effect | Plan |
 |---|---|---|
-| Refunds are not automated | Cancelling a paid order does not return the money; it must be done in the Chapa dashboard. The admin dashboard lists what is still to refund | Needs a decision on refund rules |
+| Refunds through Chapa were tested against a stand-in | The real service can answer differently | Refund one payment made with the Chapa test key before release |
 | Customer addresses are text | No map route to the customer, only to the restaurant | Add a map pin at checkout |
 | No password reset by email | A customer who forgets a password needs an admin | Needs an email provider |
 | Notifications are built but not linked | Phones get none yet; apps check for changes while open | Follow [NOTIFICATIONS.md](NOTIFICATIONS.md), then test on a phone |
@@ -14,4 +14,3 @@
 | Google Maps needs a key in an installed Android app | The map works in Expo Go but is blank in a release build | Add a key when building for the store |
 | Mobile apps were tested in a browser and as Android bundles, not on a phone | Maps, dragging and payment pages can differ | Check on a real phone |
 | Request limits are counted in the server's memory | With several servers, each counts for itself | Fine for one server; use a shared store when there are more |
-| Opening hours are checked by the customer app, not by the server | Somebody who bypasses the app can order from a closed restaurant | Check them when an order is created |

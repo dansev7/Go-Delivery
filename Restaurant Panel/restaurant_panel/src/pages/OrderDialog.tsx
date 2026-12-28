@@ -29,7 +29,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
   const move = (status: OrderStatus, done: string) => run(() => setStatus(order.order_id, status), done);
 
   if (asking === 'delete') return <Confirm title={`Delete order ${order.order_id}?`} text="Nobody paid for this order. It disappears from your list for good." action="Delete order" onClose={onClose} onYes={() => run(() => deleteOrder(order.order_id), `Order ${order.order_id} is deleted`)} />;
-  if (asking === 'cancel') return <Confirm title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${birr(order.total_price)} and has to get it back from the office. You cannot undo this.` : 'You cannot undo this.'} action="Cancel order" onClose={onClose} onYes={() => move('cancelled', `Order ${order.order_id} is cancelled`)} />;
+  if (asking === 'cancel') return <Confirm title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${birr(order.total_price)} and gets all of it back. You cannot undo this.` : 'You cannot undo this.'} action="Cancel order" onClose={onClose} onYes={() => move('cancelled', `Order ${order.order_id} is cancelled`)} />;
 
   return (
     <Dialog title={`Order ${order.order_id}`} onClose={onClose}>

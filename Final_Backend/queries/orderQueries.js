@@ -1,5 +1,6 @@
 // queries/orderQueries.js
 const { query, pool } = require('../config/db');
+const { isOpen } = require('../utils/hours');
 
 const DELIVERY_FEE = Number(process.env.DELIVERY_FEE) || 25;
 
@@ -16,7 +17,7 @@ const createOrder = async (customerId, restaurantId, items, deliveryAddress) => 
   try {
     await client.query('BEGIN');
     const { rows: menu } = await client.query(
-      `SELECT m.menu_item_id, m.price FROM MenuItems m JOIN Restaurants r USING (restaurant_id)
+      `SELECT m.menu_item_id, m.price, r.opening_hours FROM MenuItems m JOIN Restaurants r USING (restaurant_id)
        WHERE m.restaurant_id = $1 AND m.menu_item_id = ANY($2) AND m.availability_status IS NOT FALSE
          AND m.deleted_at IS NULL AND r.deleted_at IS NULL`,
       [restaurantId, [...quantities.keys()]]
@@ -24,6 +25,11 @@ const createOrder = async (customerId, restaurantId, items, deliveryAddress) => 
     if (menu.length !== quantities.size) {
       await client.query('ROLLBACK');
       return { error: 'Some items are no longer available from this restaurant' };
+    }
+
+    if (!isOpen(menu[0].opening_hours)) {
+      await client.query('ROLLBACK');
+      return { error: 'The restaurant is closed now. Please order when it is open.' };
     }
 
     const { rows: [order] } = await client.query(

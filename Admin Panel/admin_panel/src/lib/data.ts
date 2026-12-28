@@ -2,7 +2,7 @@ import { api, get } from '@shared/api';
 import type { Order as SharedOrder, OrderStatus } from '@shared/orders';
 
 export type Problem = 'refund' | 'not_accepted' | 'no_rider' | 'late';
-export type Order = SharedOrder & { problem: Problem | null; restaurant_name: string; restaurant_phone: string | null; customer_phone: string | null };
+export type Order = SharedOrder & { problem: Problem | null; payment_ref: string | null; refund_ref: string | null; refund_status: 'sending' | 'initiated' | 'processing' | 'reversed' | 'refunded' | null; restaurant_name: string; restaurant_phone: string | null; customer_phone: string | null };
 export type OrderFilter = 'problem' | 'active' | 'all' | 'delivered' | 'cancelled' | 'unpaid';
 type Totals = { orders: number; revenue: string; fees: string; cancelled: number; delivery_minutes: number | null };
 export type Overview = Totals & {
@@ -25,6 +25,9 @@ const params = (values: Record<string, string | number | undefined>) =>
 export const getOverview = (days: number) => get<Overview>(`/admin/overview?days=${days}`);
 export const getOrders = (filter: OrderFilter, search = '', before?: number) => get<Order[]>(`/admin/orders?${params({ state: filter, search, before })}`);
 export const setStatus = (orderId: number, order_status: OrderStatus) => api.put(`/orders/${orderId}/status`, { order_status });
+/** Sends all the money back through Chapa */
+export const refund = (orderId: number) => api.post(`/admin/orders/${orderId}/refund`);
+/** Only records it, for money that was returned another way */
 export const markRefunded = (orderId: number) => api.put(`/orders/${orderId}/payment-status`, { payment_status: 'refunded' });
 export const deleteOrder = (orderId: number) => api.delete(`/orders/${orderId}`);
 
