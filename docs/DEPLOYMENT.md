@@ -36,7 +36,7 @@ On your computer, in PowerShell, with the address from Neon:
 
 ```powershell
 $env:DATABASE_URL = "postgresql://..."
-npm --prefix Final_Backend run create-admin -- you@example.com "A-Long-Password1" "Your Name"
+npm --prefix apps/api run create-admin -- you@example.com "A-Long-Password1" "Your Name"
 Remove-Item Env:DATABASE_URL
 ```
 

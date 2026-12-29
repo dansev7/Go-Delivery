@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    rootDir: Final_Backend
+    rootDir: apps/api
     buildCommand: npm ci
     startCommand: node setup-db.js && exec node server.js
     healthCheckPath: /health
@@ -27,8 +27,8 @@ services:
   - type: web
     name: go-delivery-admin
     runtime: static
-    buildCommand: cd "Admin Panel/admin_panel" && npm ci --include=dev && npm run build
-    staticPublishPath: Admin Panel/admin_panel/dist
+    buildCommand: cd apps/admin && npm ci --include=dev && npm run build
+    staticPublishPath: apps/admin/dist
     envVars: &dashboard
       - { key: NODE_VERSION, value: "24" }
       - { key: VITE_API_URL, sync: false }
@@ -42,8 +42,8 @@ services:
   - type: web
     name: go-delivery-restaurant
     runtime: static
-    buildCommand: cd "Restaurant Panel/restaurant_panel" && npm ci --include=dev && npm run build
-    staticPublishPath: Restaurant Panel/restaurant_panel/dist
+    buildCommand: cd apps/restaurant && npm ci --include=dev && npm run build
+    staticPublishPath: apps/restaurant/dist
     envVars: *dashboard
     routes: *pages
     headers: *headers

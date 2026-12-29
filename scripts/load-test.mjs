@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const backend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'Final_Backend');
+const backend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'api');
 const require = createRequire(path.join(backend, 'server.js'));
 require('./config/env').ensureEnvFile();
 const { Client } = require('pg');

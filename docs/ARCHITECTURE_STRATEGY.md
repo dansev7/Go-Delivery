@@ -55,7 +55,7 @@ None of these comes from the choice of stack or from the shape of the database. 
 | Database | PostgreSQL 16 | Fits relational orders and money. Supported until November 2028 |
 | API | Node.js, Express, `pg` | Works and is tested. Express 5 is a planned, contained upgrade. A new framework would buy nothing users notice |
 | Mobile | Expo SDK 58, React Native, TypeScript, `StyleSheet` with shared tokens | Already current. Tokens in code remove NativeWind, which ties the apps to Tailwind 3 |
-| Shared mobile code | `mobile-shared/` folder, bundled by Metro | One theme, API client and set of components without publishing packages |
+| Shared mobile code | `packages/mobile/` folder, bundled by Metro | One theme, API client and set of components without publishing packages |
 | Dashboards | Vite 8, React, TypeScript, plain CSS with tokens | The design needs little that MUI provides |
 | Live updates | Polling now, Server-Sent Events later | Updates flow one way. Simpler to run than WebSockets |
 | Tests | `node:test` on the API, Playwright on the dashboards, type checks everywhere | Covers the paths that lose money or orders first |

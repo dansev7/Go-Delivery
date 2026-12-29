@@ -1,0 +1,15 @@
+{
+  // For "npm run typecheck". packages/mobile/ has no node_modules, so this says where
+  // its types are. Metro reads tsconfig.json and must not see these paths.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@shared/*": ["../../packages/mobile/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-native": ["./node_modules/react-native/types_generated/index.d.ts"],
+      "lucide-react-native/icons/*": ["./node_modules/lucide-react-native/dist/types/icons/*.d.ts"],
+      "*": ["./node_modules/*"]
+    }
+  }
+}

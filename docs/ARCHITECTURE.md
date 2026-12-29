@@ -14,11 +14,11 @@ flowchart LR
 
 | Part | Folder |
 |---|---|
-| API | `Final_Backend`: `routes` (who may call), `controllers` (what happens), `queries` (SQL), `utils/access.js` (who owns what) |
-| Customer app | `client` |
-| Rider app | `rider` |
-| Restaurant dashboard | `Restaurant Panel/restaurant_panel` |
-| Admin dashboard | `Admin Panel/admin_panel` |
+| API | `apps/api`: `routes` (who may call), `controllers` (what happens), `queries` (SQL), `utils/access.js` (who owns what) |
+| Customer app | `apps/customer` |
+| Rider app | `apps/rider` |
+| Restaurant dashboard | `apps/restaurant` |
+| Admin dashboard | `apps/admin` |
 | Setup and checks | `scripts` |
 
 ## Life of an order
@@ -64,7 +64,7 @@ Deleting a dish or restaurant hides it. Deleting a person who has orders erases 
 
 1. Clients never send prices, fees or payment results that are trusted.
 2. Every route names the roles allowed, and every record is checked for ownership.
-3. Database changes are additive migrations in `Final_Backend/migrations`, run by `npm run setup-db`, safe to repeat, and run once unless a file changes.
+3. Database changes are additive migrations in `apps/api/migrations`, run by `npm run setup-db`, safe to repeat, and run once unless a file changes.
 
 Setup is described in [LOCAL_DEVELOPMENT.md](../LOCAL_DEVELOPMENT.md).
 

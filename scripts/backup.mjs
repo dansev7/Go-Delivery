@@ -1,6 +1,6 @@
 // Saves a whole database, orders and customers included, into one file on this computer.
 //
-//   node scripts/backup.mjs                    the database in Final_Backend/.env
+//   node scripts/backup.mjs                    the database in apps/api/.env
 //   node scripts/backup.mjs --hosted           the hosted one; asks for its address
 //
 // The file holds personal data: keep it private. It lands in backups/, which git ignores.
@@ -18,7 +18,7 @@ if (process.argv.includes('--hosted')) {
   database = (await ask.question('Database address (postgresql://...): ')).trim();
   ask.close();
 } else {
-  const config = createRequire(import.meta.url)('../Final_Backend/config/dbConfig.js');
+  const config = createRequire(import.meta.url)('../apps/api/config/dbConfig.js');
   database = config.connectionString || `postgresql://${encodeURIComponent(config.user)}:${encodeURIComponent(config.password ?? '')}@${config.host}:${config.port}/${encodeURIComponent(config.database)}`;
 }
 
