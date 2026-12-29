@@ -5,24 +5,24 @@ const { query } = require('../config/db');
 const PROBLEM = `CASE
   WHEN o.payment_status = 'paid' AND o.order_status = 'cancelled' THEN
     CASE WHEN o.refund_status IN ('initiated', 'processing') THEN NULL ELSE 'refund' END -- nothing to do while Chapa works on it
-  WHEN o.payment_status <> 'paid' THEN NULL
+  WHEN NOT o.placed THEN NULL
   WHEN o.order_status = 'pending' AND COALESCE(o.paid_at, o.order_time) < LOCALTIMESTAMP - INTERVAL '5 minutes' THEN 'not_accepted'
-  WHEN o.order_status IN ('confirmed', 'preparing') AND o.rider_id IS NULL
+  WHEN o.order_status IN ('confirmed', 'preparing', 'ready') AND o.rider_id IS NULL
     AND COALESCE(o.confirmed_at, o.order_time) < LOCALTIMESTAMP - INTERVAL '15 minutes' THEN 'no_rider'
-  WHEN o.order_status IN ('confirmed', 'preparing', 'on_the_way') AND o.promised_at < LOCALTIMESTAMP THEN 'late'
+  WHEN o.order_status IN ('confirmed', 'preparing', 'ready', 'on_the_way') AND o.promised_at < LOCALTIMESTAMP THEN 'late'
 END`;
 
-// The only orders that can be a problem. The index idx_orders_unfinished has the same condition, word for word.
-const UNFINISHED = `(order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')
+// The only orders that can be a problem. The index idx_orders_open has the same condition, word for word.
+const UNFINISHED = `(order_status IN ('pending', 'confirmed', 'preparing', 'ready', 'on_the_way')
        OR (order_status = 'cancelled' AND payment_status = 'paid'))`;
 
 const STATES = {
   all: 'TRUE',
   problem: `${UNFINISHED} AND problem IS NOT NULL`,
-  active: `${UNFINISHED} AND payment_status = 'paid' AND order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')`,
+  active: `${UNFINISHED} AND placed AND order_status IN ('pending', 'confirmed', 'preparing', 'ready', 'on_the_way')`,
   delivered: "order_status = 'delivered'",
   cancelled: "order_status = 'cancelled'",
-  unpaid: "payment_status IN ('pending', 'failed') AND order_status <> 'cancelled'",
+  unpaid: "NOT placed AND order_status <> 'cancelled'",
 };
 
 // Orders of every restaurant, newest first. `search` is an order number, or part of a customer's or restaurant's name.
@@ -31,7 +31,7 @@ const listOrders = async ({ state = 'all', search = '', before = null, limit = 5
     `SELECT * FROM (
        SELECT o.*, ${PROBLEM} AS problem, r.name AS restaurant_name, r.phone_number AS restaurant_phone,
          c.name AS customer_name, c.phone_number AS customer_phone, u.name AS rider_name, u.phone_number AS rider_phone,
-         (SELECT JSON_AGG(JSON_BUILD_OBJECT('name', m.name, 'quantity', oi.quantity, 'price', oi.price) ORDER BY oi.order_item_id)
+         (SELECT JSON_AGG(JSON_BUILD_OBJECT('name', m.name, 'quantity', oi.quantity, 'price', oi.price, 'options', oi.options, 'note', oi.note) ORDER BY oi.order_item_id)
             FROM OrderItems oi JOIN MenuItems m USING (menu_item_id) WHERE oi.order_id = o.order_id) AS items
        FROM Orders o
        JOIN Restaurants r USING (restaurant_id)
@@ -50,11 +50,12 @@ const listOrders = async ({ state = 'all', search = '', before = null, limit = 5
 const getOverview = async (days) => {
   const totals = `
     COUNT(*) FILTER (WHERE order_status <> 'cancelled')::int AS orders,
-    COALESCE(SUM(total_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS revenue,
+    COALESCE(SUM(food_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS revenue,
+    COALESCE(SUM(commission + customer_fee - discount - delivery_fee) FILTER (WHERE order_status <> 'cancelled'), 0) AS result,
     COALESCE(SUM(delivery_fee) FILTER (WHERE order_status <> 'cancelled'), 0) AS fees,
     COUNT(*) FILTER (WHERE order_status = 'cancelled')::int AS cancelled,
-    ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - paid_at) FILTER (WHERE order_status = 'delivered')) / 60)::int AS delivery_minutes`;
-  const paid = "payment_status IN ('paid', 'refunded')";
+    ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - CASE payment_method WHEN 'cash' THEN order_time ELSE paid_at END) FILTER (WHERE order_status = 'delivered')) / 60)::int AS delivery_minutes`;
+  const paid = "placed";
   const [now, before, perDay, restaurants, riders, problems, people] = await Promise.all([
     query(`SELECT ${totals} FROM Orders WHERE ${paid} AND order_time >= CURRENT_DATE - $1::int + 1`, [days]),
     query(
@@ -65,8 +66,8 @@ const getOverview = async (days) => {
     query(
       `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COALESCE(o.orders, 0) AS orders, COALESCE(o.revenue, 0) AS revenue
        FROM GENERATE_SERIES(CURRENT_DATE - $1::int + 1, CURRENT_DATE, '1 day') AS d
-       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(total_price) AS revenue FROM Orders
-                  WHERE payment_status = 'paid' AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $1::int + 1
+       LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS orders, SUM(food_price) AS revenue FROM Orders
+                  WHERE placed AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - $1::int + 1
                   GROUP BY 1) o ON o.day = d::date
        ORDER BY d`,
       [days]
@@ -74,9 +75,9 @@ const getOverview = async (days) => {
     query(
       `SELECT r.restaurant_id, r.name, r.location, r.image, r.rating, r.rating_count,
          COUNT(o.order_id) FILTER (WHERE o.order_status <> 'cancelled')::int AS orders,
-         COALESCE(SUM(o.total_price) FILTER (WHERE o.order_status <> 'cancelled'), 0) AS revenue,
-         ROUND(EXTRACT(EPOCH FROM AVG(o.confirmed_at - o.paid_at)) / 60)::int AS accept_minutes,
-         ROUND(EXTRACT(EPOCH FROM AVG(o.delivery_time - o.paid_at)) / 60)::int AS delivery_minutes
+         COALESCE(SUM(o.food_price) FILTER (WHERE o.order_status <> 'cancelled'), 0) AS revenue,
+         ROUND(EXTRACT(EPOCH FROM AVG(o.confirmed_at - CASE o.payment_method WHEN 'cash' THEN o.order_time ELSE o.paid_at END)) / 60)::int AS accept_minutes,
+         ROUND(EXTRACT(EPOCH FROM AVG(o.delivery_time - CASE o.payment_method WHEN 'cash' THEN o.order_time ELSE o.paid_at END)) / 60)::int AS delivery_minutes
        FROM Restaurants r
        LEFT JOIN Orders o ON o.restaurant_id = r.restaurant_id AND o.${paid} AND o.order_time >= CURRENT_DATE - $1::int + 1
        WHERE r.deleted_at IS NULL
@@ -86,7 +87,7 @@ const getOverview = async (days) => {
     query(`SELECT COUNT(*) FILTER (WHERE busy)::int AS delivering,
              COUNT(*) FILTER (WHERE NOT busy AND status <> 'offline')::int AS free,
              COUNT(*) FILTER (WHERE NOT busy AND status = 'offline')::int AS off_duty
-           FROM (SELECT status, EXISTS (SELECT 1 FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'on_the_way') AS busy
+           FROM (SELECT status, EXISTS (SELECT 1 FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status IN ('confirmed', 'preparing', 'ready', 'on_the_way')) AS busy
                  FROM Riders r) r`),
     query(`SELECT COUNT(*)::int AS count FROM (SELECT ${PROBLEM} AS problem FROM Orders o WHERE ${UNFINISHED}) o WHERE problem IS NOT NULL`),
     query(`SELECT COUNT(*) FILTER (WHERE role = 'customer')::int AS customers,

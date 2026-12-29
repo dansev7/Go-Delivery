@@ -1,8 +1,8 @@
+const { whyKeepRider, deleteUser } = require('../queries/userQueries');
 const riderQueries = require('../queries/riderQueries');
-const orderQueries = require('../queries/orderQueries');
 const userQueries = require('../queries/userQueries');
-const { query } = require('../config/db');
-const { orderMoved } = require('../utils/push');
+const { FlowError, WITH_RIDER, acceptByRider, releaseByRider, pickUpByRider, deliverByRider } = require('../services/orderFlow');
+const { validPosition } = require('../utils/position');
 const {
   validateVehicleType,
   validateRiderStatus,
@@ -199,7 +199,9 @@ const deleteRider = async (req, res) => {
       });
     }
 
-    await riderQueries.deleteRider(riderId);
+    const reason = await whyKeepRider(riderId);
+    if (reason) return res.status(409).json({ success: false, message: reason, code: 'RIDER_IN_USE' });
+    await deleteUser(riderId);
     
     res.status(200).json({
       success: true,
@@ -228,7 +230,7 @@ const getAvailableOrders = async (req, res) => {
 
 const getAcceptedOrders = async (req, res) => {
   try {
-    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'on_the_way'));
+    res.json(await riderQueries.getOrdersOfRider(req.user.userId, WITH_RIDER));
   } catch (error) {
     console.error('Error fetching accepted orders:', error.message);
     res.status(500).json({ message: 'Error fetching accepted orders' });
@@ -238,7 +240,7 @@ const getAcceptedOrders = async (req, res) => {
 // Get Delivered Orders for a specific rider
 const getDeliveredOrders = async (req, res) => {
   try {
-    res.json(await riderQueries.getOrdersOfRider(req.user.userId, 'delivered', {
+    res.json(await riderQueries.getOrdersOfRider(req.user.userId, ['delivered'], {
       page: Math.min(10000, Math.max(1, Number.parseInt(req.query.page, 10) || 1)),
     }));
   } catch (error) {
@@ -248,58 +250,32 @@ const getDeliveredOrders = async (req, res) => {
 };
 
 
-// Accept an order, assign the rider, update order status, and return order details
-const acceptOrder = async (req, res) => {
+// A step of a delivery: the rider's order moves on, or they read why not
+const step = (move) => async (req, res) => {
   try {
-    const rider_id = req.user.userId; // Get rider ID from the authenticated user
-    if (!(await riderQueries.getRiderById(rider_id))) {
-      return res.status(403).json({ message: 'Complete your rider registration before accepting orders' });
-    }
-
-    const order = await orderQueries.assignRiderToOrder(req.params.order_id, rider_id);
-    if (!order) {
-      return res.status(409).json({ message: 'Order is either not available or has already been assigned' });
-    }
-
-    orderMoved(order);
-    const { rows: [restaurant] } = await query(
-      `SELECT r.name, u.phone_number
-       FROM Restaurants r JOIN Users u ON r.manager_id = u.user_id
-       WHERE r.restaurant_id = $1`,
-      [order.restaurant_id]
-    );
-    res.status(200).json({
-      message: 'Order accepted and assigned to rider',
-      order_id: order.order_id,
-      delivery_fee: order.delivery_fee,
-      total_price: order.total_price,
-      name: restaurant.name,
-      phone_number: restaurant.phone_number
-    });
+    const { order_id, order_status } = await move(req.params.order_id, req.user.userId);
+    res.json({ order_id, order_status });
   } catch (error) {
-    console.error('Error accepting order:', error.message);
-    res.status(500).json({ message: 'Error accepting order' });
+    if (error instanceof FlowError) return res.status(409).json({ message: error.message });
+    console.error('Moving a delivery:', error.message);
+    res.status(500).json({ message: 'Error updating the delivery' });
   }
 };
+const acceptOrder = step(acceptByRider);
+const releaseOrder = step(releaseByRider);
+const pickUpOrder = step(pickUpByRider);
+const completeOrder = step(deliverByRider);
 
-// Mark an order as completed
-const completeOrder = async (req, res) => {
+// Sent by the app while a delivery is under way, for the customer who is waiting
+const updatePosition = async (req, res) => {
+  const { latitude, longitude } = req.body;
+  if (!validPosition(latitude, longitude)) return res.status(400).json({ message: 'The position is not valid' });
   try {
-    const order_id = req.params.order_id;
-    const rider_id = req.user.userId; // Get rider ID from the authenticated user
-
-    // Only the rider who accepted the order can complete it
-    const result = await orderQueries.updateOrderStatusQuery(order_id, rider_id, 'delivered');
-    
-    if (result.rowCount === 0) {
-      return res.status(400).json({ message: 'Order is not assigned to you or has not been accepted' });
-    }
-
-    orderMoved(result.rows[0], 'on_the_way');
-    res.status(200).json({ message: 'Order completed successfully' });
+    await riderQueries.savePosition(req.user.userId, latitude, longitude);
+    res.status(204).end();
   } catch (error) {
-    console.error('Error completing order:', error);
-    res.status(500).json({ message: 'Error completing order', error });
+    console.error('updatePosition:', error.message);
+    res.status(500).json({ message: 'Error saving the position' });
   }
 };
 
@@ -312,6 +288,9 @@ module.exports = {
   getAllRiders,
   getAvailableOrders,
   acceptOrder,
+  releaseOrder,
+  pickUpOrder,
+  updatePosition,
   completeOrder,
   getAcceptedOrders,
   getDeliveredOrders,

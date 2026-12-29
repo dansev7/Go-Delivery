@@ -1,7 +1,8 @@
 // Runs the real server against its own temporary database and a stand-in for Chapa.
 // Needs PostgreSQL running and uses the login in .env.
 const assert = require('node:assert/strict');
-const { spawn, execFileSync } = require('node:child_process');
+const { promisify } = require('node:util');
+const { spawn, execFile, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -97,6 +98,7 @@ const confirmedOrder = async () => {
 const deliveredOrder = async () => {
   const order = await confirmedOrder();
   assert.equal((await call('PUT', `/riders/accept-order/${order.order_id}`, { as: 'rider' })).status, 200);
+  assert.equal((await call('PUT', `/riders/picked-up/${order.order_id}`, { as: 'rider' })).status, 200);
   assert.equal((await call('PUT', `/riders/mark-delivered/${order.order_id}`, { as: 'rider' })).status, 200);
   return order;
 };
@@ -136,6 +138,8 @@ const start = async () => {
   execFileSync(process.execPath, ['seed-dev.js'], { cwd: ROOT, env: { ...env, NODE_ENV: 'test' }, stdio: 'pipe' });
   // Tests also run at night
   await sql("UPDATE Restaurants SET opening_hours = '\"Mon-Sun 00:00-24:00\"'");
+  // Tests that need options add their own
+  await sql("UPDATE MenuItems SET options = '[]'");
   server = spawn(process.execPath, ['server.js'], { cwd: ROOT, env });
   server.stdout.on('data', (chunk) => { log += chunk; });
   server.stderr.on('data', (chunk) => { log += chunk; });
@@ -166,4 +170,8 @@ const stop = async () => {
   await adminDb(`DROP DATABASE IF EXISTS "${DB_NAME}"`);
 };
 
-module.exports = { sql, start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };
+/** Runs a job of the server's timer now, against the same database */
+const runJob = (name) => promisify(execFile)(process.execPath, ['-e', `require('./services/payments').${name}().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); })`], { cwd: ROOT, env });
+
+module.exports = {
+  runJob, sql, start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };

@@ -6,13 +6,14 @@ import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../mobile-shared/format';
 import { deleteDish, getMenu, saveDish, type Dish } from '../lib/data';
 import { useRestaurant } from '../lib/kitchen';
+import { OptionsEditor } from './OptionsEditor';
 
 const isOn = (dish: Dish) => dish.availability_status !== false;
 
 function DishForm({ dish, sections, onSaved, onClose }: { dish: Partial<Dish>; sections: string[]; onSaved: () => unknown; onClose: () => void }) {
   const { restaurant_id } = useRestaurant();
   const toast = useToast();
-  const [form, setForm] = useState({ name: dish.name ?? '', description: dish.description ?? '', price: dish.price ? String(Number(dish.price)) : '', category: dish.category ?? '', image: dish.image ?? null });
+  const [form, setForm] = useState({ name: dish.name ?? '', description: dish.description ?? '', price: dish.price ? String(Number(dish.price)) : '', category: dish.category ?? '', image: dish.image ?? null, options: dish.options ?? [] });
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const isNew = !dish.menu_item_id;
@@ -45,6 +46,7 @@ function DishForm({ dish, sections, onSaved, onClose }: { dish: Partial<Dish>; s
           <Field label="Price in birr"><input required type="number" inputMode="decimal" min="1" max="1000000" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
           <Field label="Section"><input list="sections" maxLength={50} value={form.category} placeholder="Fasting" onChange={(e) => setForm({ ...form, category: e.target.value })} /><datalist id="sections">{sections.map((s) => <option key={s} value={s} />)}</datalist></Field>
         </div>
+        <OptionsEditor options={form.options} onChange={(options) => setForm((f) => ({ ...f, options }))} />
         <div className="actions"><Button type="submit" busy={busy}>{isNew ? 'Add to the menu' : 'Save dish'}</Button>{!isNew && <Button kind="danger" disabled={busy} onClick={() => setDeleting(true)}>Delete</Button>}</div>
       </form>
     </Dialog>

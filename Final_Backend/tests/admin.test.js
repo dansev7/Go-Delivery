@@ -27,6 +27,7 @@ test('the overview counts paid orders and compares periods', async () => {
 test('orders that need the office are found, and leave the list when solved', async () => {
   const [late, fine, refund] = [await confirmedOrder(), await confirmedOrder(), await confirmedOrder()];
   await call('PUT', `/riders/accept-order/${late.order_id}`, { as: 'rider' });
+  await call('PUT', `/riders/picked-up/${late.order_id}`, { as: 'rider' });
   await call('PUT', `/orders/${refund.order_id}/status`, { as: 'manager1', body: { order_status: 'cancelled' } });
   await sql(`UPDATE Orders SET promised_at = LOCALTIMESTAMP - INTERVAL '3 minutes' WHERE order_id = ${late.order_id}`);
 
@@ -70,6 +71,5 @@ test('the office sees what each rider is doing; restaurants do not', async () =>
   assert.equal(new Date(delivery.promised_at).getTime(), new Date(promised_at).getTime());
   assert.match(delivery.promised_at, /[+-]\d\d:\d\d$/, 'the time says its zone');
   assert.ok(rider.delivered >= 1);
-  const { data } = await call('GET', `/riders/${users.rider.id}`, { as: 'manager1' });
-  assert.ok(!JSON.stringify(data).includes('rider@godelivery.test') && !JSON.stringify(data).includes('delivering'));
+  assert.equal((await call('GET', `/riders/${users.rider.id}`, { as: 'manager1' })).status, 403);
 });

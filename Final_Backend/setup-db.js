@@ -1,5 +1,6 @@
 // Creates and migrates the local database described by Final_Backend/.env.
 // Usage: npm run setup-db   (safe to run again: completed steps are skipped)
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { Client } = require('pg');
@@ -9,6 +10,11 @@ const MigrationRunner = require('./migrate');
 
 const dbConfig = require('./config/dbConfig');
 const { moveImagesToFiles } = require('./utils/images');
+
+const RERUNNABLE = [
+  '004_default_tenant_on_insert.sql', '005_order_payment_reference.sql', '006_rider_records_and_placeholder_admin.sql', '007_order_lifecycle_and_history.sql',
+  '008_push_tokens.sql', '009_sessions_and_indexes.sql', '010_refunds.sql', '011_stored_images.sql', '012_professional_ordering.sql', '013_payment_attempts.sql',
+];
 
 async function withClient(config, fn) {
   const client = new Client(config);
@@ -51,14 +57,20 @@ async function main() {
   try {
     if (!state.has_001) await runner.runMigration('001_create_saas_multitenant_schema.sql');
     if (!state.has_002) await runner.runMigration('002_add_tenant_id_to_existing_tables.sql');
-    await runner.runMigration('004_default_tenant_on_insert.sql'); // re-runnable
-    await runner.runMigration('005_order_payment_reference.sql'); // re-runnable
-    await runner.runMigration('006_rider_records_and_placeholder_admin.sql'); // re-runnable
-    await runner.runMigration('007_order_lifecycle_and_history.sql'); // re-runnable
-    await runner.runMigration('008_push_tokens.sql'); // re-runnable
-    await runner.runMigration('009_sessions_and_indexes.sql'); // re-runnable
-    await runner.runMigration('010_refunds.sql'); // re-runnable
-    await runner.runMigration('011_stored_images.sql'); // re-runnable
+    // Every file from here on can run again without harm, but runs only when it is new or has changed. After
+    // a changed file all later ones run too, because they build on it.
+    let changed = false;
+    for (const file of RERUNNABLE) {
+      const mark = `${file} ${crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, 'migrations', file))).digest('hex').slice(0, 16)}`;
+      const done = await withClient(dbConfig, async (client) => {
+        await client.query('CREATE TABLE IF NOT EXISTS MigrationMarks (name TEXT PRIMARY KEY, done_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+        return (await client.query('SELECT 1 FROM MigrationMarks WHERE name = $1', [mark])).rowCount > 0;
+      });
+      if (done && !changed) continue;
+      changed = true;
+      await runner.runMigration(file);
+      await withClient(dbConfig, (client) => client.query('INSERT INTO MigrationMarks (name) VALUES ($1) ON CONFLICT DO NOTHING', [mark]));
+    }
   } finally {
     await runner.close();
   }

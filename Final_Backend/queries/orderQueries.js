@@ -1,72 +1,8 @@
-// queries/orderQueries.js
-const { query, pool } = require('../config/db');
-const { isOpen } = require('../utils/hours');
-
-const DELIVERY_FEE = Number(process.env.DELIVERY_FEE) || 25;
+// Reading orders. Placing and moving them is in services/ordering.js and services/orderFlow.js
+const { query } = require('../config/db');
 
 
-// Create an order with its items. Prices come from the menu, never from the client.
-// Returns { error } when the items can't be ordered from this restaurant.
-const createOrder = async (customerId, restaurantId, items, deliveryAddress) => {
-  const quantities = new Map();
-  for (const { menu_item_id, quantity } of items) {
-    quantities.set(menu_item_id, (quantities.get(menu_item_id) || 0) + quantity);
-  }
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const { rows: menu } = await client.query(
-      `SELECT m.menu_item_id, m.price, r.opening_hours FROM MenuItems m JOIN Restaurants r USING (restaurant_id)
-       WHERE m.restaurant_id = $1 AND m.menu_item_id = ANY($2) AND m.availability_status IS NOT FALSE
-         AND m.deleted_at IS NULL AND r.deleted_at IS NULL`,
-      [restaurantId, [...quantities.keys()]]
-    );
-    if (menu.length !== quantities.size) {
-      await client.query('ROLLBACK');
-      return { error: 'Some items are no longer available from this restaurant' };
-    }
-
-    if (!isOpen(menu[0].opening_hours)) {
-      await client.query('ROLLBACK');
-      return { error: 'The restaurant is closed now. Please order when it is open.' };
-    }
-
-    const { rows: [order] } = await client.query(
-      `INSERT INTO Orders (customer_id, restaurant_id, total_price, order_status, payment_status, delivery_address, delivery_fee)
-       SELECT $1, $2, SUM(m.price * i.quantity), 'pending', 'pending', $3, $4
-       FROM UNNEST($5::int[], $6::int[]) AS i(menu_item_id, quantity)
-       JOIN MenuItems m USING (menu_item_id)
-       RETURNING *`,
-      [customerId, restaurantId, deliveryAddress, DELIVERY_FEE, [...quantities.keys()], [...quantities.values()]]
-    );
-    for (const { menu_item_id, price } of menu) {
-      await client.query(
-        'INSERT INTO OrderItems (order_id, menu_item_id, quantity, price) VALUES ($1, $2, $3, $4)',
-        [order.order_id, menu_item_id, quantities.get(menu_item_id), price]
-      );
-    }
-    await client.query('COMMIT');
-    return { order };
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
-};
-
-// Give an order to a rider. A single statement, so when two riders accept at
-// the same moment only one of them gets it. Food may still be cooking.
-const assignRiderToOrder = async (orderId, riderId) => {
-  const result = await query(
-    `UPDATE Orders SET rider_id = $1, order_status = 'on_the_way', updated_at = CURRENT_TIMESTAMP
-     WHERE order_id = $2 AND rider_id IS NULL AND order_status IN ('confirmed', 'preparing')
-     RETURNING *`,
-    [riderId, orderId]
-  );
-  return result.rows[0];
-};
 
 // Get an order by ID
 const getOrderById = async (orderId) => {
@@ -74,16 +10,6 @@ const getOrderById = async (orderId) => {
   return result.rows[0];
 };
 
-// Update an order's status, optionally only from certain current statuses
-const updateOrderStatus = async (orderId, orderStatus, allowedFrom = null) => {
-  const result = await query(
-    `UPDATE Orders SET order_status = $1, updated_at = CURRENT_TIMESTAMP
-     WHERE order_id = $2 AND ($3::text[] IS NULL OR order_status = ANY($3))
-     RETURNING *`,
-    [orderStatus, orderId, allowedFrom]
-  );
-  return result.rows[0];
-};
 
 // Update payment status
 const updatePaymentStatus = async (orderId, paymentStatus) => {
@@ -106,10 +32,13 @@ const ORDER_SUMMARY = `
 // Everything about one order. The customer sees who is bringing it once a rider has it.
 const getOrderDetails = async (orderId) => {
   const result = await query(
-    `SELECT s.*, u.name AS rider_name, u.phone_number AS rider_phone, rd.vehicle_type AS rider_vehicle
+    `SELECT s.*, u.name AS rider_name, u.phone_number AS rider_phone, rd.vehicle_type AS rider_vehicle,
+       -- where the food is, while it is moving and the position is fresh
+       CASE WHEN live THEN rd.latitude END AS rider_latitude, CASE WHEN live THEN rd.longitude END AS rider_longitude
      FROM (${ORDER_SUMMARY} WHERE o.order_id = $1) s
      LEFT JOIN Riders rd ON rd.rider_id = s.rider_id
-     LEFT JOIN Users u ON u.user_id = rd.rider_id`,
+     LEFT JOIN Users u ON u.user_id = rd.rider_id
+     CROSS JOIN LATERAL (SELECT s.order_status = 'on_the_way' AND rd.position_at > LOCALTIMESTAMP - INTERVAL '3 minutes' AS live) l`,
     [orderId]
   );
   return result.rows[0];
@@ -130,10 +59,10 @@ const listOrdersForCustomer = async (customerId) => {
 const getOrdersByRestaurant = async (restaurantId, { active = false, before = null, limit = 100 } = {}) => {
   const result = await query(
     `SELECT s.*, c.name AS customer_name, u.name AS rider_name, u.phone_number AS rider_phone, rd.vehicle_type AS rider_vehicle,
-       (SELECT JSON_AGG(JSON_BUILD_OBJECT('name', m.name, 'quantity', oi.quantity, 'price', oi.price) ORDER BY oi.order_item_id)
+       (SELECT JSON_AGG(JSON_BUILD_OBJECT('name', m.name, 'quantity', oi.quantity, 'price', oi.price, 'options', oi.options, 'note', oi.note) ORDER BY oi.order_item_id)
           FROM OrderItems oi JOIN MenuItems m USING (menu_item_id) WHERE oi.order_id = s.order_id) AS items
      FROM (${ORDER_SUMMARY} WHERE o.restaurant_id = $1
-             AND (NOT $2 OR (o.payment_status = 'paid' AND o.order_status IN ('pending', 'confirmed', 'preparing', 'on_the_way')))
+             AND (NOT $2 OR (o.placed AND o.order_status IN ('pending', 'confirmed', 'preparing', 'ready', 'on_the_way')))
              AND ($3::int IS NULL OR o.order_id < $3)
            ORDER BY o.order_id DESC LIMIT $4) s
      JOIN Users c ON c.user_id = s.customer_id
@@ -145,42 +74,24 @@ const getOrdersByRestaurant = async (restaurantId, { active = false, before = nu
   return result.rows;
 };
 
-// Delete an order nobody has paid for. Paid orders are kept as records.
+// Delete an order nobody has paid for or started to pay for: that money could still arrive
 const deleteOrder = async (orderId) => {
   const result = await query(
-    `DELETE FROM Orders WHERE order_id = $1 AND payment_status IN ('pending', 'failed')
-       AND order_status IN ('pending', 'cancelled') RETURNING *`,
+    `DELETE FROM Orders WHERE order_id = $1 AND NOT placed
+       AND order_status IN ('pending', 'cancelled')
+       AND NOT EXISTS (SELECT 1 FROM Payments p WHERE p.order_id = Orders.order_id) RETURNING *`,
     [orderId]
   );
   return result.rows[0];
 };
 
-// Query to update the order status for the rider
-const updateOrderStatusQuery = async (orderId, riderId, newStatus) => {
-  try {
-    const result = await query(
-      `UPDATE Orders 
-       SET order_status = $1, updated_at = CURRENT_TIMESTAMP
-       WHERE order_id = $2 AND rider_id = $3 AND order_status = 'on_the_way' RETURNING *`,
-      [newStatus, orderId, riderId]
-    );
-    return result;
-  } catch (error) {
-    console.error('Error updating order status:', error);
-    throw error;
-  }
-};
 
 
 module.exports = {
-  createOrder,
-  assignRiderToOrder,
   getOrderById,
   getOrderDetails,
-  updateOrderStatus,
   updatePaymentStatus,
   listOrdersForCustomer,
   getOrdersByRestaurant,
   deleteOrder,
-  updateOrderStatusQuery,
 };

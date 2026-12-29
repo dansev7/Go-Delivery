@@ -65,6 +65,7 @@ test('a rider created by an admin can work straight away', async () => {
   await login('newrider');
   const { order_id } = await confirmedOrder();
   assert.equal((await call('PUT', `/riders/accept-order/${order_id}`, { as: 'newrider', body: {} })).status, 200);
+  await call('PUT', `/riders/picked-up/${order_id}`, { as: 'newrider' });
   assert.equal((await call('PUT', `/riders/mark-delivered/${order_id}`, { as: 'newrider', body: {} })).status, 200);
 
   // Deleting the rider removes the account but keeps the order

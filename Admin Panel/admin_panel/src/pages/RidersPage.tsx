@@ -55,7 +55,7 @@ export default function RidersPage() {
                 return (
                   <li key={r.rider_id} className="row" style={{ flexWrap: 'wrap' }}>
                     <Avatar name={r.rider_name} image={r.rider_picture} size={46} />
-                    <div className="grow" style={{ minWidth: 190 }}><b>{r.rider_name}</b><br /><small>{[VEHICLES.find(([v]) => v === r.vehicle_type)?.[1] ?? 'Vehicle not set', r.location, `${r.delivered} delivered in 30 days`].filter(Boolean).join(', ')}</small>{r.delivering?.map((d) => <p key={d.order_id} className="small">Order {d.order_id} to {d.address}{d.promised_at && `, due ${timeText(d.promised_at)}`}</p>)}</div>
+                    <div className="grow" style={{ minWidth: 190 }}><b>{r.rider_name}</b><br /><small>{[VEHICLES.find(([v]) => v === r.vehicle_type)?.[1] ?? 'Vehicle not set', r.location, `${r.delivered} delivered in 30 days`].filter(Boolean).join(', ')}</small>{r.delivering?.map((d) => <p key={d.order_id} className="small">Order {d.order_id}{d.order_status === 'on_the_way' ? '' : ', not picked up yet'}, to {d.address}{d.promised_at && `, due ${timeText(d.promised_at)}`}</p>)}</div>
                     <Tag tone={tone}>{title}</Tag>
                     {r.rider_phone && <a className="icon" href={`tel:${r.rider_phone}`} aria-label={`Call ${r.rider_name}`} title={r.rider_phone}><Phone size={20} aria-hidden /></a>}
                     <IconButton label={`Edit ${r.rider_name}`} icon={Pencil} onClick={() => setEditing(r)} />

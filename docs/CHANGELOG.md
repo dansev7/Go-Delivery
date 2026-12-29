@@ -3,6 +3,14 @@
 ## Unreleased
 
 ### Added
+- Dishes can have options (size, extras) with prices, and customers can leave a note for the kitchen.
+- Several addresses with a note and the exact spot for the rider, favourite restaurants, and ordering the same again.
+- Promo codes, a delivery fee, a smallest order and payment in cash, all set by the office and off at first.
+- The checkout shows every part of the price before ordering, and the server refuses an order at another price.
+- Customers can cancel until the restaurant accepts. Restaurants and the office give a reason, which the customer reads.
+- A "ready" step. Riders slide once at pickup and once at delivery, can give a delivery back, and see cash to collect.
+- Customers see how far the rider is. Restaurants can pause new orders.
+- The office has pages for money (payouts, commission, cash held by riders, double payments), promotions, reviews and settings.
 - Everything to put the project online: `render.yaml`, a guide (DEPLOYMENT.md), a backup script, and photos that can live in the database for hosts that forget their files.
 - Refund button for the office: a cancelled order is refunded in full through Chapa, never twice, and the customer hears when the money is back.
 - Notifications for customers and riders while the app is closed. Each app must first be linked to Expo, see NOTIFICATIONS.md.
@@ -20,6 +28,8 @@
 - `mobile-shared/`: one theme, API client and set of components for both mobile apps.
 
 ### Security
+- Riders no longer get the phone number and place of past customers, and restaurants cannot look up riders.
+- A rider who holds cash or has a delivery cannot be deleted.
 - The server refuses orders and payments when a restaurant is closed.
 - Changing a password signs out every other phone and computer.
 - Only dishes a customer received can be rated; a restaurant could be rated by anyone before.
@@ -27,6 +37,8 @@
 - API addresses that no app used are removed.
 
 ### Changed
+- Unpaid orders are cancelled after an hour.
+- Database changes run once instead of at every start.
 - Customers and riders stay signed in for a month, restaurants and the office for a day.
 - Much faster with a lot of data, see PERFORMANCE.md. Answers are compressed, and long lists come in pages.
 - Express 5. `node --watch` replaces nodemon.
@@ -42,6 +54,8 @@
 - The unused multi-company module is off unless `ENABLE_SAAS=true`.
 
 ### Fixed
+- A payment that arrives late or twice is noticed and can be returned.
+- An order with a started payment can no longer be deleted.
 - The dashboards show what a customer paid without the delivery fee, because customers are not charged for it.
 - The restaurant dashboard keeps looking for orders while its tab is in the background, and rings until a new order is answered.
 - The About page names Addis Ababa as the city served.

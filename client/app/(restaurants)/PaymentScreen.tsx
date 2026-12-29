@@ -44,7 +44,7 @@ export default function PaymentScreen() {
         if (await checkPayment(Number(orderId))) return finish();
         await new Promise((resolve) => { setTimeout(resolve, 2000); });
       }
-      setState({ step: 'stopped', title: 'The payment did not go through', message: 'Your order is saved. If you were charged, try again: we check first and never charge twice for one order.' });
+      setState({ step: 'stopped', title: 'The payment did not go through', message: 'Your order is saved. If you were charged, wait a minute and try again: we check first. Anything paid twice comes back to you.' });
     } catch (error) {
       setState({ step: 'stopped', title: 'We could not check the payment', message: errorText(error, 'Please try again.') });
     } finally {

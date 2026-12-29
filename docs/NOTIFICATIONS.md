@@ -6,7 +6,7 @@
 | Rider on duty with nothing to deliver | A new delivery waiting |
 | Rider with a delivery | The office cancelled it |
 
-The server sends them through Expo (`Final_Backend/utils/push.js`); phones register in `mobile-shared/notifications.tsx`. Until an app is linked to an Expo project, it works as before, without notifications. **They do not work in Expo Go on Android: the app has to be built and installed.**
+The server sends them through Expo (`Final_Backend/services/push.js`); phones register in `mobile-shared/notifications.tsx`. Until an app is linked to an Expo project, it works as before, without notifications. **They do not work in Expo Go on Android: the app has to be built and installed.**
 
 ## Link the apps, once
 1. In `client`, then in `rider`, run `npx eas-cli@latest login` (once) and `npx eas-cli@latest init`. This writes a project ID into `app.json`. It is not secret.

@@ -8,7 +8,7 @@ import { useRestaurant } from '../lib/kitchen';
 import { dayName, stateOf, whenText } from '@shared/orders';
 import { OrderDialog } from './OrderDialog';
 
-const FILTERS = { all: () => true, delivered: (o: Order) => o.order_status === 'delivered', cancelled: (o: Order) => o.order_status === 'cancelled', unpaid: (o: Order) => ['pending', 'failed'].includes(o.payment_status) && o.order_status !== 'cancelled' };
+const FILTERS = { all: () => true, delivered: (o: Order) => o.order_status === 'delivered', cancelled: (o: Order) => o.order_status === 'cancelled', unpaid: (o: Order) => !o.placed && o.order_status !== 'cancelled' };
 type Filter = keyof typeof FILTERS;
 
 function Orders() {
@@ -37,7 +37,7 @@ function Orders() {
             <tbody>
               {shown.map((o) => {
                 const state = stateOf(o);
-                return <tr key={o.order_id} className="go" onClick={() => setOpenId(o.order_id)}><td><button type="button" className="button soft" style={{ minHeight: 36, padding: '0 12px' }}>{o.order_id}</button></td><td style={{ whiteSpace: 'nowrap' }}>{whenText(o.order_time)}</td><td>{o.item_summary}</td><td className="num">{birr(o.total_price)}</td><td><Tag tone={state.tone}>{state.title}</Tag></td></tr>;
+                return <tr key={o.order_id} className="go" onClick={() => setOpenId(o.order_id)}><td><button type="button" className="button soft" style={{ minHeight: 36, padding: '0 12px' }}>{o.order_id}</button></td><td style={{ whiteSpace: 'nowrap' }}>{whenText(o.order_time)}</td><td>{o.item_summary}</td><td className="num">{birr(o.food_price)}</td><td><Tag tone={state.tone}>{state.title}</Tag></td></tr>;
               })}
             </tbody>
           </table>
@@ -62,7 +62,7 @@ export default function SalesPage() {
       <div className="stack">
         {!sales ? <Waiting error={error} retry={reload} /> : (
           <div className="grid">
-            <Fact label="Sales" value={birr(sales.revenue)}><Change now={Number(sales.revenue)} before={Number(sales.before.revenue)} /></Fact>
+            <Fact label="Sales" value={birr(sales.revenue)}><Change now={Number(sales.revenue)} before={Number(sales.before.revenue)} />{Number(sales.commission) > 0 && <p className="small" style={{ marginTop: 8 }}>You get {birr(Number(sales.revenue) - Number(sales.commission))} after {birr(sales.commission)} commission</p>}</Fact>
             <Fact label="Orders" value={String(sales.orders)}><Change now={sales.orders} before={sales.before.orders} /></Fact>
             <Fact label="Average order" value={birr(Math.round(average(sales)))}><Change now={average(sales)} before={average(sales.before)} unit="Br" /></Fact>
             <Fact label="Cancelled" value={`${cancelledShare(sales).toFixed(1)}%`}><span className="small">{plural(sales.cancelled, 'paid order')}</span></Fact>

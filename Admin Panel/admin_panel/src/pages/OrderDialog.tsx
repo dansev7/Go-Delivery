@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Phone } from 'lucide-react';
+import { CancelOrder } from '@shared/CancelOrder';
 import { OrderContents } from '@shared/OrderContents';
 import { canCancel, canDelete, stateOf, whenText, type OrderStatus } from '@shared/orders';
 import { Button, Confirm, Dialog, Tag } from '@shared/ui';
@@ -9,7 +10,7 @@ import { PROBLEMS } from '../lib/problems';
 import { useSave } from '../lib/useSave';
 
 const NEXT: Partial<Record<OrderStatus, [OrderStatus, string]>> = {
-  pending: ['confirmed', 'Accept for the restaurant'], confirmed: ['preparing', 'Mark as cooking'], preparing: ['on_the_way', 'Mark as picked up'], on_the_way: ['delivered', 'Mark as delivered'],
+  pending: ['confirmed', 'Accept for the restaurant'], confirmed: ['preparing', 'Mark as cooking'], preparing: ['ready', 'Mark as ready'], ready: ['on_the_way', 'Mark as picked up'], on_the_way: ['delivered', 'Mark as delivered'],
 };
 
 export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClose: () => void; onChanged: () => unknown }) {
@@ -17,7 +18,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
   const [asking, setAsking] = useState<'cancel' | 'delete' | 'refund' | 'record'>();
   const state = stateOf(order);
   const total = birr(order.total_price);
-  const next = order.payment_status === 'paid' && (order.rider_name || order.order_status !== 'preparing') ? NEXT[order.order_status] : undefined;
+  const next = order.placed && (order.rider_name || order.order_status !== 'ready') ? NEXT[order.order_status] : undefined;
   const run = async (work: () => Promise<unknown>, done: string) => {
     await save(work, done);
     await onChanged();
@@ -30,7 +31,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
 
   if (asking === 'refund') return <Confirm title={`Send ${total} back to ${order.customer_name}?`} text="Chapa returns the full amount from your Chapa balance. You cannot undo this." action={`Refund ${total}`} onClose={() => setAsking(undefined)} onYes={() => run(() => refund(order.order_id), `Chapa is returning ${total}`)} />;
   if (asking === 'record') return <Confirm title={`Does ${order.customer_name} have ${total} back?`} text="This only records it and sends no money. Use it when you returned the money another way, or when the Chapa dashboard already shows the refund." action="Yes, record it" onClose={() => setAsking(undefined)} onYes={() => run(() => markRefunded(order.order_id), `Order ${order.order_id} is marked as refunded`)} />;
-  if (asking === 'cancel') return <Confirm title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${total}. Then refund it: the customer always gets everything back.` : 'Nobody has paid for this order.'} action="Cancel order" onClose={() => setAsking(undefined)} onYes={() => run(() => setStatus(order.order_id, 'cancelled'), `Order ${order.order_id} is cancelled`)} />;
+  if (asking === 'cancel') return <CancelOrder title={`Cancel order ${order.order_id}?`} text={order.payment_status === 'paid' ? `The customer paid ${total}. Then refund it: the customer always gets everything back.` : 'No money was paid for this order yet.'} onClose={() => setAsking(undefined)} onYes={(reason) => run(() => setStatus(order.order_id, 'cancelled', reason), `Order ${order.order_id} is cancelled`)} />;
   if (asking === 'delete') return <Confirm title={`Delete order ${order.order_id}?`} text="Nobody paid for this order. It is removed for good." action="Delete order" onClose={() => setAsking(undefined)} onYes={() => run(() => deleteOrder(order.order_id), `Order ${order.order_id} is deleted`)} />;
 
   const people: [string, string, string | null][] = [['Restaurant', order.restaurant_name, order.restaurant_phone], ['Customer', order.customer_name, order.customer_phone]];
@@ -39,7 +40,7 @@ export function OrderDialog({ order, onClose, onChanged }: { order: Order; onClo
     <Dialog title={`Order ${order.order_id}`} onClose={onClose}>
       <div className="actions"><Tag tone={state.tone}>{state.title}</Tag>{order.problem && <Tag tone="bad" icon={PROBLEMS[order.problem].icon}>{PROBLEMS[order.problem].title}</Tag>}<span>{whenText(order.order_time)}</span></div>
       <OrderContents order={order} />
-      <p><small>Goes to (the rider earns {birr(order.delivery_fee)})</small><br />{order.delivery_address}</p>
+      <p><small>Goes to (the rider earns {birr(order.delivery_fee)})</small><br />{order.delivery_address}{order.note && <><br />“{order.note}”</>}{order.latitude !== null && <><br /><a href={`https://www.google.com/maps/search/?api=1&query=${order.latitude},${order.longitude}`} target="_blank" rel="noreferrer">See the spot on a map</a></>}</p>
       <ul className="list">
         {people.map(([role, name, phone]) => <li key={role} className="row"><span className="grow"><small>{role}</small><br /><b>{name}</b></span>{phone && <a className="button soft" href={`tel:${phone}`}><Phone size={18} aria-hidden />{phone}</a>}</li>)}
       </ul>

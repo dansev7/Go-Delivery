@@ -94,7 +94,8 @@ await check('customer: place order', async () => {
   const res = await call('POST', `${API}/orders/${restaurant.restaurant_id}`, {
     token: as('customer'),
     body: {
-      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1 })),
+      // A dish may ask for a size: take the first choice of what must be chosen
+      items: items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: 1, choices: i.options.filter((g) => g.required).map((g) => g.choices[0].id) })),
       deliveryAddress: 'TEST order, Bole',
     },
   });
@@ -120,6 +121,10 @@ await check('rider: sees and accepts the order', async () => {
   expect(res.status === 200, res);
   const mine = await call('GET', `${API}/riders/accepted-orders`, { token: as('rider') });
   expect(mine.data.some((o) => o.order_id === orderId), mine);
+});
+await check('rider: picks the order up', async () => {
+  const res = await call('PUT', `${API}/riders/picked-up/${orderId}`, { token: as('rider') });
+  expect(res.status === 200 && res.data.order_status === 'on_the_way', res);
 });
 await check('rider: marks it delivered', async () => {
   const res = await call('PUT', `${API}/riders/mark-delivered/${orderId}`, { token: as('rider'), body: {} });

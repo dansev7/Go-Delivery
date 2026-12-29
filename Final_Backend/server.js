@@ -8,7 +8,8 @@ const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
 const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
-const { followRefunds } = require('./utils/refunds');
+const { followRefunds } = require('./services/refunds');
+const { followPayments, cancelUnpaid } = require('./services/payments');
 const { UPLOAD_DIR, restoreImage } = require('./utils/images');
 
 const app = express();
@@ -71,7 +72,8 @@ if (process.env.ENABLE_SAAS === 'true') {
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/restaurants', require('./routes/restaurantRoutes'));
 app.use('/api/menu-items', require('./routes/menuItemRoutes'));
-app.use('/api/orders', require('./routes/orderroutes'));
+app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/order-items', require('./routes/orderItemRoutes'));
 app.use('/api/riders', require('./routes/riderRoutes'));
 app.use('/api/categories', require('./routes/categoryRoutes'));
@@ -90,7 +92,11 @@ const server = app.listen(PORT, (error) => {
     console.error(`Cannot start on port ${PORT}:`, error.message);
     process.exit(1);
   }
-  setInterval(followRefunds, 5 * 60 * 1000).unref();
+  // One after the other, so a payment that did arrive is seen before its order is cancelled
+  const tidyUp = async () => {
+    for (const task of [followPayments, cancelUnpaid, followRefunds]) await task().catch((error) => console.error('Following payments:', error.message));
+  };
+  setInterval(tidyUp, 5 * 60 * 1000).unref();
   console.log(`Go Delivery API on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
 

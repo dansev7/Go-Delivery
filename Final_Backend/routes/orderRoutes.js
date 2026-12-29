@@ -9,6 +9,12 @@ const { numericParams } = require('../utils/access');
 // Create a new order
 router.post('/:restaurantId', authMiddleware, customerOnly(), numericParams('restaurantId'), orderController.createOrder);
 
+// What an order would cost, with fees and discount. Nothing is saved.
+router.post('/:restaurantId/quote', authMiddleware, customerOnly(), numericParams('restaurantId'), orderController.quote);
+
+// The customer cancels before the restaurant accepts
+router.put('/:id/cancel', authMiddleware, customerOnly(), numericParams('id'), orderController.cancelOrder);
+
 // Get an order by ID
 router.get('/:id', authMiddleware, numericParams('id'), orderController.getOrder);
 

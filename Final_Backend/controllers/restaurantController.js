@@ -128,7 +128,21 @@ const getSales = async (req, res) => {
   }
 };
 
+const PAUSES = [0, 30, 60, 120, 720];
+const pause = async (req, res) => {
+  try {
+    if (!PAUSES.includes(req.body.minutes)) return res.status(400).json({ message: `minutes must be one of ${PAUSES.join(', ')}` });
+    const restaurant = await restaurantQueries.pauseRestaurant(req.user.userId, req.body.minutes);
+    if (!restaurant) return res.status(404).json({ message: 'You have no restaurant yet' });
+    res.json(restaurant);
+  } catch (error) {
+    console.error('pause:', error.message);
+    res.status(500).json({ message: 'Error pausing the restaurant' });
+  }
+};
+
 module.exports = {
+  pause,
   createRestaurant,
   getRestaurant,
   updateRestaurant,

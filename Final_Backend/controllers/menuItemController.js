@@ -1,5 +1,6 @@
 // controllers/menuItemController.js
 const menuItemQueries = require('../queries/menuItemQueries');
+const { readOptions } = require('../services/options');
 const { isAdmin, forbidden } = require('../utils/access');
 
 // The dashboard sends availability_status, older callers availabilityStatus
@@ -31,6 +32,9 @@ const createMenuItem = async (req, res) => {
       return res.status(400).json({ message: 'Price must be greater than 0' });
     }
 
+    const { options, error } = readOptions(req.body.options ?? []);
+    if (error) return res.status(400).json({ message: error });
+
     const newMenuItem = await menuItemQueries.createMenuItem(
       name,
       price,
@@ -38,7 +42,8 @@ const createMenuItem = async (req, res) => {
       description,
       image,
       category,
-      readAvailability(req.body) ?? true
+      readAvailability(req.body) ?? true,
+      options
     );
 
     res.status(201).json(newMenuItem);
@@ -82,8 +87,13 @@ const updateMenuItem = async (req, res) => {
       return res.status(400).json({ message: 'Price must be greater than 0' });
     }
 
+    // Left as they are when they are not sent
+    const { options, error } = updates.options === undefined ? {} : readOptions(updates.options);
+    if (error) return res.status(400).json({ message: error });
+
     const updatedMenuItem = await menuItemQueries.updateMenuItem(menuItemId, {
       ...updates,
+      options,
       availabilityStatus: readAvailability(updates)
     });
     if (!updatedMenuItem) {

@@ -13,7 +13,8 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | 7 | Admin dashboard redesign | done | Same |
 | 8 | Live updates and notifications | built, apps still have to be linked to Expo | An order change reaches the other apps without reloading |
 | 9 | Security and performance pass | done | Lists are paged, load tested, Express 5, newer Node LTS |
-| 10 | Release readiness | **next** | Real payment tested, licensed photos, backups, deployment guide |
+| 10 | Professional ordering: options, addresses, promo codes, cash, fees, payouts, two-step delivery | done | Every rule is covered by tests, all four apps walked through |
+| 11 | Release readiness | **next** | Real payment tested, licensed photos, backups, deployment guide |
 
 The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
 
@@ -34,4 +35,4 @@ The approved design is on the [design board](https://claude.ai/artifact/SGowDa8L
 **Admin:** sign in, dashboard, restaurants, orders, categories, riders, users, account.
 
 ## Needs a business decision
-A commission or fee model, offers and coupons, an email provider, and where to host.
+The commission, the delivery fee, whether to accept cash, and an email provider. The first three are switches under Settings.

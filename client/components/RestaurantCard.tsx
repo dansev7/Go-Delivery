@@ -1,10 +1,13 @@
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { color, shadow } from '@shared/theme';
+import { isOpenAt } from '@shared/time';
 import { Photo, Rating, Sun, T } from '@shared/ui';
 import type { Restaurant } from '../lib/api';
 
 export const DEFAULT_MINUTES = 45;
+/** Open, and not paused because the kitchen is too busy */
+export const takesOrders = (r: Pick<Restaurant, 'opening_hours' | 'paused'>, minutes: number) => !r.paused && isOpenAt(r.opening_hours, minutes);
 
 export function useOpenRestaurant() {
   const router = useRouter();

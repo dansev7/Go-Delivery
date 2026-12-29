@@ -1,4 +1,5 @@
 const { query } = require('../config/db');
+const { getCashHeld } = require('../queries/riderQueries');
 
 // What a rider earned: totals, and each of the last 7 days (days without deliveries included)
 async function getRiderEarnings(req, res) {
@@ -25,7 +26,7 @@ async function getRiderEarnings(req, res) {
        GROUP BY series.day ORDER BY series.day`,
       [riderId]
     );
-    res.json({ ...totals, days });
+    res.json({ ...totals, cash_held: await getCashHeld(riderId), days });
   } catch (error) {
     console.error('Error fetching rider earnings:', error.message);
     res.status(500).json({ message: 'Error fetching earnings' });

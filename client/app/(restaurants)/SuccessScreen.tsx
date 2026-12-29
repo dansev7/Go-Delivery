@@ -28,7 +28,7 @@ export default function SuccessScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: moment.dark ? '#47203D' : moment.sky }}>
       <StatusBar style={moment.dark ? 'light' : 'dark'} />
-      <T as="hero" style={{ paddingTop: top + 40, paddingHorizontal: 20, color: moment.dark ? color.card : color.ink }}>{`Paid. The kitchen has your ${meal === 'food' ? 'order' : `${meal} order`}.`}</T>
+      <T as="hero" style={{ paddingTop: top + 40, paddingHorizontal: 20, color: moment.dark ? color.card : color.ink }}>{`${order?.payment_method === 'cash' ? 'Done.' : 'Paid.'} The kitchen has your ${meal === 'food' ? 'order' : `${meal} order`}.`}</T>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Sun size={260} time={order?.promised_at ? timeText(order.promised_at, clock) : ' '} label="at your door" style={{ alignSelf: 'center', marginBottom: -48 }} />
         <Skyline height={120} fill={color.ink} />

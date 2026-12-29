@@ -209,12 +209,12 @@ export function Choice<V extends string>({ options, value, onChange, label }: { 
 }
 
 /** Scrolls, reloads when pulled down, and keeps clear of the status bar unless a picture goes under it */
-export function Screen({ children, bleed = false, refreshing, onRefresh, footer, bottom = 28 }: {
-  children: ReactNode; bleed?: boolean; refreshing?: boolean; onRefresh?: () => void; footer?: ReactNode; bottom?: number;
+export function Screen({ children, bleed = false, refreshing, onRefresh, footer, bottom = 28, background = color.ground }: {
+  children: ReactNode; bleed?: boolean; refreshing?: boolean; onRefresh?: () => void; footer?: ReactNode; bottom?: number; background?: string;
 }) {
   const { top } = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: color.ground }}>
+    <View style={{ flex: 1, backgroundColor: background }}>
       <ScrollView
         contentContainerStyle={{ paddingTop: bleed ? 0 : top + 16, paddingHorizontal: bleed ? 0 : 20, paddingBottom: bottom }}
         keyboardShouldPersistTaps="handled"

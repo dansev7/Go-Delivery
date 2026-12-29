@@ -33,6 +33,12 @@ Severity: **critical** (security or lost orders), **high** (wrong or missing res
 | 19 | Medium | Anyone could send 20 MB requests without signing in, and as many as they liked | Fixed: 100 KB without photos, 300 requests a minute per person |
 | 20 | Medium | Every request wrote to the users table | Fixed: at most every 15 minutes |
 | 21 | Low | 25 API addresses no app used, some of them broken | Removed |
+| 22 | Critical | Deleting an unpaid order, or paying twice, could lose a customer's payment without a trace | Fixed: every attempt is kept and rechecked |
+| 23 | High | Accepting a delivery counted as picking it up, so customers read "on the way" while the food was cooking | Fixed: two steps |
+| 24 | High | Riders could page through the phone numbers of all past customers | Fixed |
+| 25 | High | Nobody could see what restaurants and riders are owed | Fixed: Money page |
+| 26 | Medium | Riders could take any number of orders, and could not give one back | Fixed: three at most, returnable until pickup |
+| 27 | Medium | Old database steps ran again at every start | Fixed: once |
 
 ## What is sound
 

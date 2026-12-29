@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as Location from 'expo-location';
-import type { Point } from './geo';
+import type { Point } from '@shared/geo';
 
 /** Where the rider is, kept up to date while the screen is open. Null without permission: everything else still works. */
 export function useMyPosition() {

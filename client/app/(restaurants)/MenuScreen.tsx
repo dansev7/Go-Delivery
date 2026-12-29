@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Phone, Plus, ShoppingBag } from '@shared/icons';
-import { color, lift, text } from '@shared/theme';
+import { Heart, Phone, Plus, ShoppingBag } from '@shared/icons';
+import { color, lift, text, tone } from '@shared/theme';
 import { birr, plural } from '@shared/format';
 import { clockText, dayText, isOpenAt, minutesOfDay, openingHours } from '@shared/time';
 import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Rating, Screen, Stars, Stepper, Sun, T, Tag, styles } from '@shared/ui';
@@ -11,6 +11,7 @@ import { useLoad } from '@shared/useLoad';
 import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
 import { getMenu, getRestaurants, getReviews } from '../../lib/api';
 import { useCart } from '../../lib/cart';
+import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
 
 const OTHER = 'Other';
@@ -21,6 +22,7 @@ export default function MenuScreen() {
   const id = Number(useLocalSearchParams<{ restaurantId: string }>().restaurantId);
   const { clock } = useSession();
   const cart = useCart();
+  const { favorites, like } = usePlaces();
   const [section, setSection] = useState<string>();
   const { data, error, reload } = useLoad(async () => {
     const [restaurants, menu, reviews] = await Promise.all([getRestaurants(), getMenu(id), getReviews(id)]);
@@ -36,7 +38,10 @@ export default function MenuScreen() {
   const now = minutesOfDay(new Date());
   const minutes = place.average_delivery_time || DEFAULT_MINUTES;
   const hours = openingHours(place.opening_hours);
-  const open = isOpenAt(place.opening_hours, now);
+  const paused = place.paused;
+  const inHours = isOpenAt(place.opening_hours, now);
+  const open = inHours && !paused;
+  const liked = favorites.includes(id);
   const sections = [...new Set(menu.map((d) => d.category || OTHER))];
   const current = section && sections.includes(section) ? section : sections[0];
   const dishes = menu.filter((d) => (d.category || OTHER) === current);
@@ -44,7 +49,7 @@ export default function MenuScreen() {
   const facts = [
     { top: <Rating value={place.rating} count={place.rating_count} />, bottom: place.rating_count ? plural(place.rating_count, 'review') : 'no reviews yet' },
     { top: <T as="name">{minutes} min</T>, bottom: 'usually' },
-    { top: <T as="name">{hours ? clockText(open ? hours.to : hours.from, clock) : 'Call'}</T>, bottom: hours ? (open ? 'open until' : 'opens at') : 'for hours' },
+    { top: <T as="name">{hours ? clockText(inHours ? hours.to : hours.from, clock) : 'Call'}</T>, bottom: hours ? (inHours ? 'open until' : 'opens at') : 'for hours' },
   ];
 
   return (
@@ -59,11 +64,12 @@ export default function MenuScreen() {
     >
       <Photo image={place.image ?? place.logo} label={place.name} style={{ height: 270 + top }} />
       <BackButton style={{ position: 'absolute', left: 16, top: top + 10 }} />
+      <Pressable onPress={() => like(id, !liked)} accessibilityRole="button" accessibilityLabel={liked ? `Remove ${place.name} from your favourites` : `Add ${place.name} to your favourites`} accessibilityState={{ selected: liked }} style={[styles.iconButton, { position: 'absolute', right: 16, top: top + 10 }]}><Heart size={24} color={liked ? tone.bad.fg : color.ink} fill={liked ? tone.bad.fg : 'none'} strokeWidth={2.2} /></Pressable>
       <View style={styles.sheet}>
-        <Sun size={122} time={clockText(open ? now + minutes : hours?.from ?? now, clock)} label={open ? 'at your door' : 'opens'} ring={color.ground} style={{ position: 'absolute', right: 20, top: -62 }} />
+        <Sun size={122} time={paused && inHours ? 'Busy' : clockText(open ? now + minutes : hours?.from ?? now, clock)} label={open ? 'at your door' : paused && inHours ? 'try later' : 'opens'} ring={color.ground} style={{ position: 'absolute', right: 20, top: -62 }} />
         <T as="title" style={{ paddingRight: 130, minHeight: 40 }}>{place.name}</T>
         <T style={{ color: color.muted, marginTop: 6 }}>{[place.category, place.location].filter(Boolean).join(', ')}</T>
-        {!open && <View style={{ marginTop: 10 }}><Tag kind="soon" title={hours ? `Closed now, opens at ${clockText(hours.from, clock)}` : 'Closed now'} /></View>}
+        {!open && <View style={{ marginTop: 10 }}><Tag kind="soon" title={paused && inHours ? 'Too busy for new orders right now' : hours ? `Closed now, opens at ${clockText(hours.from, clock)}` : 'Closed now'} /></View>}
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
           {facts.map((f, i) => <Card key={i} style={{ flex: 1, padding: 12, borderRadius: 18 }}>{f.top}<T as="small" style={{ fontSize: 14 }}>{f.bottom}</T></Card>)}
@@ -88,6 +94,7 @@ export default function MenuScreen() {
           {menu.length === 0 && <Notice title="No dishes right now" message="Everything is sold out. Please come back later." />}
           {dishes.map((d) => {
             const quantity = here ? cart.quantityOf(d.menu_item_id) : 0;
+            const plain = here ? cart.lines.find((l) => l.dish.menu_item_id === d.menu_item_id && !l.choices.length && !l.note) : undefined;
             const openDish = () => router.push({ pathname: '/FoodDetailScreen', params: { restaurantId: id, dishId: d.menu_item_id } });
             return (
               <Card key={d.menu_item_id} style={{ flexDirection: 'row', gap: 14, padding: 10 }}>
@@ -96,10 +103,10 @@ export default function MenuScreen() {
                   <T as="name" onPress={openDish}>{d.name}</T>
                   <T as="small" numberOfLines={2}>{d.description}</T>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
-                    <T as="name">{birr(d.price)}</T>
-                    {quantity > 0
-                      ? <Stepper value={quantity} name={d.name} onChange={(n) => cart.set(place, d, n)} />
-                      : <Pressable onPress={() => cart.set(place, d, 1)} accessibilityRole="button" accessibilityLabel={`Add ${d.name}`} style={[styles.center, { width: 44, height: 44, borderRadius: 14, backgroundColor: color.ink }]}><Plus size={21} color={color.card} strokeWidth={2.6} /></Pressable>}
+                    <View><T as="name">{birr(d.price)}</T>{quantity > 0 && !plain && <T as="small">{quantity} in your order</T>}</View>
+                    {plain && plain.quantity === quantity
+                      ? <Stepper value={quantity} name={d.name} onChange={(n) => cart.setQuantity(plain.key, n)} />
+                      : <Pressable onPress={() => (d.options.length ? openDish() : cart.add(place, { dish: d, choices: [], note: '', quantity: 1 }))} accessibilityRole="button" accessibilityLabel={`Add ${d.name}`} style={[styles.center, { width: 44, height: 44, borderRadius: 14, backgroundColor: color.ink }]}><Plus size={21} color={color.card} strokeWidth={2.6} /></Pressable>}
                   </View>
                 </View>
               </Card>

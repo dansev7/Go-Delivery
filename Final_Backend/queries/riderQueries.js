@@ -14,7 +14,7 @@ const createRider = async (riderId, vehicle_type, status, location) => {
 // Get rider details by rider ID
 const getRiderById = async (riderId) => {
   const result = await query(`
-    SELECT r.*, u.name AS rider_name, u.phone_number AS rider_phone
+    SELECT r.rider_id, r.vehicle_type, r.status, r.location, r.current_orders, r.created_at, r.updated_at, u.name AS rider_name, u.phone_number AS rider_phone
     FROM Riders r
     JOIN Users u ON r.rider_id = u.user_id
     WHERE r.rider_id = $1 AND u.role = 'rider'
@@ -44,29 +44,37 @@ const updateRider = async (riderId, vehicle_type, status, location) => {
   return result.rows[0];
 };
 
-// Delete a rider together with their account. Their past orders are kept.
-const deleteRider = async (riderId) => {
-  await query("DELETE FROM Users WHERE user_id = $1 AND role = 'rider'", [riderId]);
-};
+const savePosition = (riderId, latitude, longitude) => query(
+  'UPDATE Riders SET latitude = $2, longitude = $3, position_at = CURRENT_TIMESTAMP WHERE rider_id = $1',
+  [riderId, latitude, longitude]
+);
 
+// Cash from the door that the rider still has to hand in
+const getCashHeld = async (riderId) => (await query(
+  `SELECT COALESCE(SUM(total_price), 0) AS cash_held FROM Orders
+   WHERE rider_id = $1 AND payment_method = 'cash' AND order_status = 'delivered' AND cash_received_at IS NULL`,
+  [riderId]
+)).rows[0].cash_held;
 
 // Get all riders with their user details
 const getAllRiders = async () => {
   const result = await query(`
     SELECT r.*, u.name AS rider_name, u.phone_number AS rider_phone, u.email AS rider_email, u.profile_picture AS rider_picture,
-      (SELECT JSON_AGG(JSON_BUILD_OBJECT('order_id', o.order_id, 'address', o.delivery_address, 'promised_at', o.promised_at AT TIME ZONE CURRENT_SETTING('TimeZone')) ORDER BY o.order_id)
-         FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'on_the_way') AS delivering,
+      (SELECT JSON_AGG(JSON_BUILD_OBJECT('order_id', o.order_id, 'address', o.delivery_address, 'order_status', o.order_status, 'promised_at', o.promised_at AT TIME ZONE CURRENT_SETTING('TimeZone')) ORDER BY o.order_id)
+         FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status IN ('confirmed', 'preparing', 'ready', 'on_the_way')) AS delivering,
       (SELECT COUNT(*)::int FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'delivered'
          AND o.delivery_time >= CURRENT_DATE - 29) AS delivered
     FROM Riders r
     JOIN Users u ON r.rider_id = u.user_id
+    WHERE u.status IS DISTINCT FROM 'deleted'
     ORDER BY r.rider_id
   `);
   return result.rows;
 };
 
 const DELIVERY_COLUMNS = `
-  o.order_id, o.order_status, o.delivery_address, o.delivery_fee, o.promised_at, o.picked_up_at,
+  o.order_id, o.order_status, o.delivery_address, o.delivery_fee, o.promised_at, o.picked_up_at, o.ready_at,
+  o.payment_method, CASE WHEN o.payment_method = 'cash' THEN o.total_price END AS cash_to_collect,
   COALESCE(o.delivery_time, o.updated_at) AS delivered_at, o.updated_at,
   r.name AS restaurant_name, r.location AS restaurant_location, r.phone_number AS restaurant_phone,
   r.image AS restaurant_image, r.latitude, r.longitude,
@@ -75,39 +83,44 @@ const DELIVERY_COLUMNS = `
      FROM OrderItems oi JOIN MenuItems mi USING (menu_item_id) WHERE oi.order_id = o.order_id) AS item_summary`;
 
 // Orders waiting for a rider, most urgent first. The customer's phone number is
-// left out: a rider gets it by accepting the order.
+// and note are left out: a rider gets them by accepting the order.
 const getAvailableOrders = async () => {
   const { rows } = await query(`
-    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name, u.name
+    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name
     FROM Orders o
     JOIN Restaurants r USING (restaurant_id)
     JOIN Users u ON u.user_id = o.customer_id
-    WHERE o.order_status IN ('confirmed', 'preparing') AND o.rider_id IS NULL
+    WHERE o.order_status IN ('confirmed', 'preparing', 'ready') AND o.placed AND o.rider_id IS NULL
     ORDER BY o.promised_at NULLS LAST, o.order_id
     LIMIT 100`);
   return rows;
 };
 
-// A rider's own orders with the given status, newest first, a page at a time
-const getOrdersOfRider = async (riderId, status, { page = 1, size = 50 } = {}) => {
+// A rider's own orders with the given statuses, newest first, a page at a time. How to reach the
+// customer is only there while the delivery lasts.
+const getOrdersOfRider = async (riderId, statuses, { page = 1, size = 50 } = {}) => {
+  // With one status the index already has the right order; a list would mean sorting everything the rider ever delivered
+  const wanted = statuses.length === 1 ? '= ($2::text[])[1]' : '= ANY($2)';
   const { rows } = await query(`
-    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name, u.phone_number
+    SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name
+      ${statuses.includes('delivered') ? '' : ', u.phone_number, o.note, o.latitude AS customer_latitude, o.longitude AS customer_longitude'}
     FROM Orders o
     JOIN Restaurants r USING (restaurant_id)
     JOIN Users u ON u.user_id = o.customer_id
-    WHERE o.rider_id = $1 AND o.order_status = $2
+    WHERE o.rider_id = $1 AND o.order_status ${wanted}
     ORDER BY COALESCE(o.delivery_time, o.updated_at) DESC, o.order_id DESC
-    LIMIT $3 OFFSET $4`, [riderId, status, size, (page - 1) * size]);
+    LIMIT $3 OFFSET $4`, [riderId, statuses, size, (page - 1) * size]);
   return rows;
 };
 
 module.exports = {
+  savePosition,
+  getCashHeld,
   getAvailableOrders,
   getOrdersOfRider,
   updateRider,
   createRider,
   getRiderById,
   updateRiderStatus,
-  deleteRider,
   getAllRiders,
 };

@@ -41,15 +41,15 @@ const tell = async (userId, order, title, body) => {
 const tellCustomer = (order, title, body) => tell(order.customer_id, order, title, body);
 
 // Riders on duty who are not already delivering something
-const tellFreeRiders = async (order, restaurant) => {
+const tellFreeRiders = async (order, restaurant, title = 'New delivery waiting') => {
   const { rows } = await query(
     `SELECT t.token FROM PushTokens t JOIN Riders r ON r.rider_id = t.user_id
      WHERE r.status <> 'offline'
-       AND NOT EXISTS (SELECT 1 FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status = 'on_the_way')`
+       AND NOT EXISTS (SELECT 1 FROM Orders o WHERE o.rider_id = r.rider_id AND o.order_status IN ('confirmed', 'preparing', 'ready', 'on_the_way'))`
   );
   if (!rows.length) return;
   await send(rows.map((r) => r.token), {
-    title: 'New delivery waiting', body: `${Number(order.delivery_fee)} Br, pick up at ${restaurant}`, data: { orderId: order.order_id },
+    title, body: `${Number(order.delivery_fee)} Br, pick up at ${restaurant}`, data: { orderId: order.order_id },
   });
 };
 
@@ -65,15 +65,22 @@ const announce = async (order) => {
         tellCustomer(order, 'Your order is accepted', `${restaurant} is getting it ready.`),
         order.rider_id ? null : tellFreeRiders(order, restaurant),
       ]);
+    case 'ready':
+      return order.rider_id
+        ? tell(order.rider_id, order, `Order ${order.order_id} is ready`, `Pick it up at ${restaurant}.`)
+        : tellFreeRiders(order, restaurant, 'Food is ready and waiting');
     case 'on_the_way':
       return tellCustomer(order, 'Your food is on its way', rider ? `${rider} is bringing it from ${restaurant}.` : `It left ${restaurant}.`);
     case 'delivered':
       return tellCustomer(order, 'Your food is here', `Enjoy it! You can rate ${restaurant} in the app.`);
-    case 'cancelled':
+    case 'cancelled': {
+      const why = order.cancel_reason ? ` Reason: ${order.cancel_reason}.` : '';
+      const money = order.payment_status === 'paid' ? ' You get all your money back.' : '';
       return Promise.all([
-        order.payment_status === 'pending' ? null : tellCustomer(order, 'Your order was cancelled', `Your order from ${restaurant} will not come. You get all your money back.`),
+        order.placed ? tellCustomer(order, 'Your order was cancelled', `Your order from ${restaurant} will not come.${why}${money}`) : null,
         order.rider_id && tell(order.rider_id, order, `Order ${order.order_id} was cancelled`, 'You do not need to deliver it.'),
       ]);
+    }
     default:
       return null;
   }
@@ -85,9 +92,19 @@ const orderMoved = (order, before) => {
   announce(order).catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
 };
 
+/** A rider gave the delivery back: somebody else has to take it */
+const riderLeft = async (order) => {
+  try {
+    const { rows: [{ name }] } = await query('SELECT name FROM Restaurants WHERE restaurant_id = $1', [order.restaurant_id]);
+    await tellFreeRiders(order, name);
+  } catch (error) {
+    console.error('Notification not sent:', error.response?.status || error.message);
+  }
+};
+
 const moneyReturned = (order) => {
   tellCustomer(order, 'Your money is back', `We returned ${Number(order.total_price)} Br for order ${order.order_id}.`)
     .catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
 };
 
-module.exports = { isPushToken, saveToken, removeToken, orderMoved, moneyReturned };
+module.exports = { isPushToken, saveToken, removeToken, orderMoved, riderLeft, moneyReturned };

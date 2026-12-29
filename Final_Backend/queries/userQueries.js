@@ -25,11 +25,23 @@ const getAllUsers = async () => {
   return result.rows;
 };
 
+// A rider who still has food or cash cannot just disappear. Returns the reason, or nothing.
+const whyKeepRider = async (user_id) => {
+  const { rows: [r] } = await query(
+    `SELECT COUNT(*) FILTER (WHERE order_status IN ('confirmed', 'preparing', 'ready', 'on_the_way'))::int AS live,
+       COALESCE(SUM(total_price) FILTER (WHERE order_status = 'delivered' AND payment_method = 'cash' AND cash_received_at IS NULL), 0) AS cash
+     FROM Orders WHERE rider_id = $1`,
+    [user_id]
+  );
+  if (r.live) return 'This rider still has a delivery. Finish or give it to someone else first.';
+  if (Number(r.cash) > 0) return `This rider still holds ${Number(r.cash)} Br in cash. Record it under Money first.`;
+};
+
 // Delete an account. When orders refer to it, the person's details are erased and
 // the empty account stays, so the orders keep making sense.
 const deleteUser = async (user_id) => {
   const { rows: [{ keep }] } = await query(
-    `SELECT EXISTS (SELECT 1 FROM Orders WHERE customer_id = $1)
+    `SELECT EXISTS (SELECT 1 FROM Orders WHERE customer_id = $1 OR rider_id = $1)
          OR EXISTS (SELECT 1 FROM Restaurants r JOIN Orders o USING (restaurant_id) WHERE r.manager_id = $1) AS keep`,
     [user_id]
   );
@@ -38,7 +50,9 @@ const deleteUser = async (user_id) => {
     return result.rows[0];
   }
   await query('UPDATE Restaurants SET deleted_at = CURRENT_TIMESTAMP WHERE manager_id = $1 AND deleted_at IS NULL', [user_id]);
-  await query('DELETE FROM PushTokens WHERE user_id = $1', [user_id]);
+  for (const table of ['PushTokens', 'CustomerAddresses', 'Favorites']) await query(`DELETE FROM ${table} WHERE user_id = $1`, [user_id]);
+  await query("UPDATE Riders SET status = 'offline', location = NULL, latitude = NULL, longitude = NULL WHERE rider_id = $1", [user_id]);
+  await query('UPDATE Orders SET note = NULL, latitude = NULL, longitude = NULL WHERE customer_id = $1', [user_id]);
   const result = await query(
     `UPDATE Users SET status = 'deleted', name = 'Deleted user', email = 'deleted-' || user_id || '@deleted.invalid',
        password = '!', phone_number = NULL, address = NULL, profile_picture = NULL
@@ -77,6 +91,7 @@ const updatePassword = async (user_id, hashedPassword) => {
   return result.rows[0];
 };
 module.exports = {
+  whyKeepRider,
   createUser,
   getUserByEmail,
   getUserById,
