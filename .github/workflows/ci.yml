@@ -23,7 +23,7 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
-        working-directory: Final_Backend
+        working-directory: apps/api
     env:
       DB_PASSWORD: postgres
     steps:
@@ -32,7 +32,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-          cache-dependency-path: Final_Backend/package-lock.json
+          cache-dependency-path: apps/api/package-lock.json
       - run: npm ci
       - run: npm test
 
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: ['Admin Panel/admin_panel', 'Restaurant Panel/restaurant_panel']
+        app: [apps/admin, apps/restaurant]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [client, rider]
+        app: [apps/customer, apps/rider]
     defaults:
       run:
         working-directory: ${{ matrix.app }}

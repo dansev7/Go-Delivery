@@ -12,14 +12,14 @@ A food delivery platform for Addis Ababa: two mobile apps, two web dashboards an
 
 ## Run it
 
-You need Node.js 22.13 or newer and PostgreSQL. Set `DB_PASSWORD` in `Final_Backend/.env` first; [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) explains each step.
+You need Node.js 22.13 or newer and PostgreSQL. Set `DB_PASSWORD` in `apps/api/.env` first; [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) explains each step.
 
 ```bash
-node scripts/setup.mjs
+npm run setup
 ```
 
 ```bash
-node scripts/dev.mjs web
+npm run dev
 ```
 
 Admin opens on http://localhost:5174 and Restaurant on http://localhost:5175. For the phone apps, see [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md).
@@ -27,7 +27,7 @@ Admin opens on http://localhost:5174 and Restaurant on http://localhost:5175. Fo
 ## Test it
 
 ```bash
-npm --prefix Final_Backend test
+npm test
 ```
 
 The tests start the real server with its own temporary database and a stand-in for Chapa.

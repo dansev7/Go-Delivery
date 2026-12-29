@@ -9,3 +9,10 @@ backups/
 
 # Made by Expo on each computer
 .expo/
+
+# What stays of the folders used before December 2026, among it private settings
+/Final_Backend/
+/client/
+/rider/
+/Admin Panel/
+/Restaurant Panel/

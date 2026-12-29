@@ -1,10 +1,10 @@
 // Starts the development servers. Ctrl+C stops whatever this terminal started.
 //
-//   node scripts/dev.mjs web           backend + admin + restaurant together
-//   node scripts/dev.mjs backend       http://localhost:5000
+//   node scripts/dev.mjs web           API + admin + restaurant together
+//   node scripts/dev.mjs api           http://localhost:5000
 //   node scripts/dev.mjs admin         http://localhost:5174
 //   node scripts/dev.mjs restaurant    http://localhost:5175
-//   node scripts/dev.mjs client        customer app for the Android emulator
+//   node scripts/dev.mjs customer      customer app for the Android emulator
 //   node scripts/dev.mjs rider         rider app for the Android emulator
 //
 // Mobile options:
@@ -17,7 +17,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [target, ...options] = process.argv.slice(2);
+const [name, ...options] = process.argv.slice(2);
+const target = { backend: 'api', client: 'customer' }[name] ?? name; // the names used before
 
 const ADMIN_PORT = 5174;
 const RESTAURANT_PORT = 5175;
@@ -25,11 +26,11 @@ const RESTAURANT_PORT = 5175;
 const ALLOWED_ORIGINS = [ADMIN_PORT, RESTAURANT_PORT, 3000, 8081].map((port) => `http://localhost:${port}`).join(',');
 
 const SERVERS = {
-  backend: ['Final_Backend', 'npm run dev', { ALLOWED_ORIGINS }],
-  admin: ['Admin Panel/admin_panel', `npm run dev -- --port ${ADMIN_PORT} --strictPort`],
-  restaurant: ['Restaurant Panel/restaurant_panel', `npm run dev -- --port ${RESTAURANT_PORT} --strictPort`],
+  api: ['apps/api', 'npm run dev', { ALLOWED_ORIGINS }],
+  admin: ['apps/admin', `npm run dev -- --port ${ADMIN_PORT} --strictPort`],
+  restaurant: ['apps/restaurant', `npm run dev -- --port ${RESTAURANT_PORT} --strictPort`],
 };
-const MOBILE = { client: 8081, rider: 8082 };
+const MOBILE = { customer: 8081, rider: 8082 };
 
 function lanAddress() {
   const virtual = /vethernet|wsl|virtualbox|vmware|docker|hyper-v|loopback|tailscale|zerotier/i;
@@ -69,8 +70,8 @@ if (target === 'web') {
   // Expo can fail to detect the LAN address and put 127.0.0.1 in the QR code
   if (host !== '10.0.2.2') env.REACT_NATIVE_PACKAGER_HOSTNAME = host;
   else console.log('This is for the Android emulator. For a phone, add --device');
-  start(target, `npx expo start ${options.includes('--installed') ? '--dev-client' : '--go'} --port ${MOBILE[target]}`, env);
+  start(`apps/${target}`, `npx expo start ${options.includes('--installed') ? '--dev-client' : '--go'} --port ${MOBILE[target]}`, env);
 } else {
-  console.error('Usage: node scripts/dev.mjs <web|backend|admin|restaurant|client|rider> [--device | --ip <address>]');
+  console.error('Usage: node scripts/dev.mjs <web|api|admin|restaurant|customer|rider> [--device | --ip <address>]');
   process.exit(1);
 }

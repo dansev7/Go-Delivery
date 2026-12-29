@@ -1,0 +1,10 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "types": ["expo/types"],
+    "paths": { "@shared/*": ["../../packages/mobile/*"] }
+  },
+  "include": ["app", "components", "lib", "../../packages/mobile"]
+}

@@ -33,13 +33,13 @@ Local habits for cash and telebirr could not be confirmed from a published sourc
 
 | Original | Now |
 |---|---|
-| `Final_Backend/{routes,controllers,queries,utils}` | The same, plus `services` (business rules), `migrations` 004 to 013, `tests` |
-| `client`, `rider`: own copies of theme, buttons, API code | The same folders, sharing `mobile-shared` |
-| `Admin Panel`, `Restaurant Panel`: own copies | The same folders, sharing `web-shared` |
+| `Final_Backend/{routes,controllers,queries,utils}` | `apps/api`, plus `services` (business rules), `migrations` 004 to 013, `tests` |
+| `client`, `rider`: own copies of theme, buttons, API code | `apps/customer`, `apps/rider`, sharing `packages/mobile` |
+| `Admin Panel/admin_panel`, `Restaurant Panel/restaurant_panel`: own copies | `apps/admin`, `apps/restaurant`, sharing `packages/web` |
 | No scripts | `scripts`: setup, smoke test, load test, backup |
 | No documents beyond the README | `docs` |
 
-The names of the main folders were kept on purpose, so existing commands and habits still work.
+The folders got these names after the rest was finished (decision 14). `package.json` in the main folder starts and checks everything: `npm run setup`, `npm run dev`, `npm test`.
 
 Lines of code, original to now: customer app 3,093 to 1,900; rider app 1,890 to 960; admin 3,181 to 985; restaurant 2,106 to 850. The shared folders add 1,570. The API grew from 9,271 to 11,440, tests included.
 

@@ -1,0 +1,22 @@
+{
+  "name": "go-delivery",
+  "private": true,
+  "description": "Food delivery for Addis Ababa: customer and rider apps, restaurant and admin dashboards, and their API",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs web",
+    "api": "node scripts/dev.mjs api",
+    "admin": "node scripts/dev.mjs admin",
+    "restaurant": "node scripts/dev.mjs restaurant",
+    "customer": "node scripts/dev.mjs customer",
+    "customer:phone": "node scripts/dev.mjs customer --device",
+    "rider": "node scripts/dev.mjs rider",
+    "rider:phone": "node scripts/dev.mjs rider --device",
+    "test": "npm --prefix apps/api test",
+    "smoke": "node scripts/smoke-test.mjs",
+    "backup": "node scripts/backup.mjs"
+  }
+}

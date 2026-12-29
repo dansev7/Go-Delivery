@@ -20,12 +20,12 @@
 - Rider earnings for each of the last 7 days.
 - Restaurant dashboard redesigned: orders on a time line from paid to promised, switch a dish to sold out, sales compared with the period before, ratings by dish, and settings with opening hours and map position. It also works on a phone.
 - Admin dashboard redesigned: figures against the period before, a list of orders that need attention (late, not accepted, no rider, refund to make) with who to call, searchable orders and accounts, riders and what they are delivering.
-- `web-shared/`: one theme, sign-in and set of components for both dashboards.
+- `packages/web/`: one theme, sign-in and set of components for both dashboards.
 - Customer app redesigned: every screen, with arrival times first, a day slider on the home page, live order tracking, and standard or Ethiopian clock.
 - Rider app redesigned: live map with restaurants and the road to them, duty switch, slide to deliver, a dark screen after sunset, earnings by day, and history with early or late.
 - Unpaid orders can be paid later from the Orders page.
 - The order survives moving between screens, and a dish can be added from its own page.
-- `mobile-shared/`: one theme, API client and set of components for both mobile apps.
+- `packages/mobile/`: one theme, API client and set of components for both mobile apps.
 
 ### Security
 - Riders no longer get the phone number and place of past customers, and restaurants cannot look up riders.
@@ -37,6 +37,7 @@
 - API addresses that no app used are removed.
 
 ### Changed
+- Folders have clear names: `apps/{api,customer,rider,restaurant,admin}` and `packages/{mobile,web}`. Run `npm run setup` once after updating.
 - Unpaid orders are cancelled after an hour.
 - Database changes run once instead of at every start.
 - Customers and riders stay signed in for a month, restaurants and the office for a day.
@@ -65,7 +66,7 @@
 - Earnings no longer mix the same week or month of different years.
 - Restaurant managers get only their own restaurant from the restaurant list.
 
-After updating, run `npm --prefix Final_Backend run setup-db` once.
+After updating, run `npm --prefix apps/api run setup-db` once.
 
 ### Security
 - Upgrade Vite 5 to 8 in both dashboards, closing a critical advisory.
