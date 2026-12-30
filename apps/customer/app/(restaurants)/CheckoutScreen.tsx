@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banknote, ChevronRight, CreditCard, MapPin, TicketPercent, type LucideIcon } from '@shared/icons';
 import { errorText } from '@shared/api';
+import { newRequest } from '@shared/cartLines';
 import { Skyline } from '@shared/art';
 import { color, tone } from '@shared/theme';
 import { birr } from '@shared/format';
@@ -16,8 +17,6 @@ import { choiceNames, priceOf, toOrderLines, useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
 import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
-
-const newRequest = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 export default function CheckoutScreen() {
   const router = useRouter();
