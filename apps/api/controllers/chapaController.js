@@ -57,7 +57,8 @@ const initiatePayment = async (req, res) => {
       last_name: otherNames.join(' ') || firstName,
       tx_ref: reference,
       callback_url: `${PUBLIC_API_URL}/chapa/callback`,
-      return_url: `${PUBLIC_API_URL}/chapa/payment-success`
+      // The phone app closes its own page; the website comes back to the order
+      return_url: req.body.from === 'web' && process.env.WEB_URL ? `${process.env.WEB_URL.replace(/\/$/, '')}/orders/${order.order_id}?paid=1` : `${PUBLIC_API_URL}/chapa/payment-success`
     });
     await query('UPDATE Orders SET payment_ref = $1 WHERE order_id = $2', [reference, order.order_id]);
 

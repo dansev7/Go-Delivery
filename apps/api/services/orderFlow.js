@@ -5,6 +5,7 @@
 // A restaurant may skip steps (small dishes are ready at once) but not go back. A rider can take an
 // order from "confirmed" on and picks it up when it is there. Cancelling ends an order at any step.
 const { query, pool } = require('../config/db');
+const { orderChanged } = require('./live');
 const { orderMoved, riderLeft } = require('./push');
 
 const KITCHEN = ['pending', 'confirmed', 'preparing', 'ready'];
@@ -20,8 +21,11 @@ const MAX_DELIVERIES = 3; // more at once and the food gets cold
 class FlowError extends Error {}
 
 /** update('column = $2', 'order_id = $1', [...]) */
-const update = async (set, where, params) =>
-  (await query(`UPDATE Orders SET ${set}, updated_at = CURRENT_TIMESTAMP WHERE ${where} RETURNING *`, params)).rows[0];
+const update = async (set, where, params) => {
+  const { rows: [order] } = await query(`UPDATE Orders SET ${set}, updated_at = CURRENT_TIMESTAMP WHERE ${where} RETURNING *`, params);
+  if (order) orderChanged(order);
+  return order;
+};
 const NAMES = { pending: 'waiting', confirmed: 'accepted', preparing: 'being cooked', ready: 'ready', on_the_way: 'on its way', delivered: 'delivered', cancelled: 'cancelled' };
 const already = (order) => new FlowError(`This order is already ${NAMES[order.order_status]} and can no longer be changed that way`);
 
@@ -63,6 +67,7 @@ const acceptByRider = async (orderId, riderId) => {
     await db.query('SELECT 1 FROM Riders WHERE rider_id = $1 FOR UPDATE', [riderId]);
     const taken = await take(db, orderId, riderId);
     await db.query('COMMIT');
+    orderChanged(taken);
     return taken;
   } catch (error) {
     await db.query('ROLLBACK');

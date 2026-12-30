@@ -3,11 +3,14 @@ import { useState, type FormEvent } from 'react';
 import { LogOut } from 'lucide-react';
 import { api, errorText, token } from './api';
 import { useSession } from './session';
-import { Avatar, Button, Card, Field, PhotoButton, useToast } from './ui';
+import { setThemeMode, useThemeMode, type ThemeMode } from './themeMode';
+import { Avatar, Button, Card, Choice, Field, PhotoButton, useToast } from './ui';
 
-export function ProfileCards({ className }: { className: string }) {
+/** `address` is off where people have a list of addresses */
+export function ProfileCards({ className, address = true }: { className: string; address?: boolean }) {
   const { user, setUser, signOut } = useSession();
   const toast = useToast();
+  const mode = useThemeMode();
   const [form, setForm] = useState({ name: user.name, phone_number: user.phone_number ?? '', address: user.address ?? '', profile_picture: user.profile_picture });
   const [passwords, setPasswords] = useState({ previousPassword: '', newPassword: '', again: '' });
   const [problem, setProblem] = useState('');
@@ -50,10 +53,11 @@ export function ProfileCards({ className }: { className: string }) {
             <Field label="Name"><input required minLength={2} value={form.name} autoComplete="name" onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
             <Field label="Phone"><input type="tel" value={form.phone_number} autoComplete="tel" onChange={(e) => setForm({ ...form, phone_number: e.target.value })} /></Field>
           </div>
-          <Field label="Address"><input value={form.address} autoComplete="street-address" onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+          {address && <Field label="Address"><input value={form.address} autoComplete="street-address" onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>}
           <div><Button type="submit" busy={busy === 'profile'}>Save your details</Button></div>
         </form>
       </Card>
+      <Card title="Look" className={className}><Choice<ThemeMode> label="Look" value={mode} onChange={setThemeMode} options={[['auto', 'As this computer'], ['light', 'Light'], ['dark', 'Dark']]} /></Card>
       <Card title="Password" className={className}>
         <form className="stack" onSubmit={change}>
           <input type="hidden" name="username" autoComplete="username" value={user.email} readOnly />

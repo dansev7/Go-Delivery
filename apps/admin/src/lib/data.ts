@@ -1,4 +1,5 @@
 import { api, get } from '@shared/api';
+import type { Point, Source } from '@shared/insights';
 import type { Order as SharedOrder, OrderStatus } from '@shared/orders';
 
 export type Problem = 'refund' | 'not_accepted' | 'no_rider' | 'late';
@@ -81,3 +82,33 @@ export const deleteReview = (id: number) => api.delete(`/reviews/${id}`);
 export type Settings = { customer_fee: number; rider_fee: number; commission_percent: number; min_order: number; cash_enabled: boolean; cash_limit: number };
 export const getSettings = () => get<Settings>('/admin/settings');
 export const saveSettings = (settings: Settings) => api.put('/admin/settings', settings);
+
+export type OfficeInsights = {
+  days: number; odd_days: { date: string; what: string; value: number; usual: number; text: string }[];
+  steps: { key: string; name: string; minutes: number; aim: number }[]; slowest: string | null; late: number; delivered: number;
+  cancellations: { total: number; by: { name: string; orders: number }[]; reasons: { name: string; orders: number }[] };
+  needs_attention: { name: string; orders: number; cancelled: number; late: number; delivered: number; accept_minutes: number | null }[];
+  riders: { name: string; delivered: number; late: number; ride_minutes: number | null }[];
+};
+export const getInsights = (days: number) => get<OfficeInsights>(`/admin/insights?days=${days}`);
+export const getSummary = (days: number) => get<{ source: Source; points: Point[] }>(`/admin/insights/summary?days=${days}`);
+export type AiUsage = { on: boolean; model: string; daily_tokens: number; questions_today: number; tokens_today: number; input_30_days: number; output_30_days: number };
+export const getAiUsage = () => get<AiUsage>('/admin/ai-usage');
+
+export type Complaint = {
+  complaint_id: number; order_id: number; topic: 'late' | 'missing' | 'quality' | 'rider' | 'payment' | 'other'; message: string; status: 'open' | 'solved'; answer: string | null; created_at: string; solved_at: string | null;
+  customer_name: string; customer_phone: string | null; restaurant_name: string; restaurant_phone: string | null; rider_name: string | null; total_price: string; order_status: OrderStatus; payment_status: string; promised_at: string | null; delivery_time: string | null;
+};
+export const COMPLAINT_PAGE = 30;
+export const getComplaints = (status: Complaint['status'], before?: number) => get<Complaint[]>(`/admin/complaints?${params({ status, before })}`);
+export const solveComplaint = (id: number, answer: string) => api.post(`/admin/complaints/${id}/solve`, { answer });
+
+export type Application = {
+  application_id: number; kind: 'restaurant' | 'rider'; name: string; email: string; phone_number: string; business: string | null; location: string | null; vehicle: string | null; message: string | null;
+  status: 'new' | 'approved' | 'declined'; note: string | null; decided_at: string | null; created_at: string; has_account: boolean;
+};
+export const getApplications = (status: Application['status'], before?: number) => get<Application[]>(`/admin/applications?${params({ status, before })}`);
+export const approveApplication = async (id: number, note: string) => (await api.post<{ email: string; password: string }>(`/admin/applications/${id}/approve`, { note })).data;
+export const declineApplication = (id: number, note: string) => api.post(`/admin/applications/${id}/decline`, { note });
+/** What waits for somebody at the office */
+export const getWaiting = () => get<{ complaints: number; applications: number }>('/admin/waiting');

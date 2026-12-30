@@ -24,6 +24,15 @@ test('an order cannot be deleted once a payment was started, and late money beco
   assert.deepEqual([found.order_status, found.payment_status, found.problem], ['cancelled', 'paid', 'refund']);
 });
 
+test('after paying, the website comes back to the order and the phone app does not', async () => {
+  const { order_id } = await placeOrder();
+  await pay(order_id);
+  await call('POST', '/chapa/initiate-payment', { as: 'customer', body: { order_id, from: 'web' } });
+  const [phone, web] = [...chapa.transactions.values()].slice(-2).map((t) => t.return_url);
+  assert.match(phone, /\/chapa\/payment-success$/);
+  assert.equal(web, `https://shop.test/orders/${order_id}?paid=1`);
+});
+
 test('an earlier attempt that did go through pays the order', async () => {
   const { order_id } = await placeOrder();
   await pay(order_id);

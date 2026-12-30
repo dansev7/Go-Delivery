@@ -16,3 +16,6 @@ backups/
 /rider/
 /Admin Panel/
 /Restaurant Panel/
+
+# Settings of one computer. .env.example shows what can be set
+.env

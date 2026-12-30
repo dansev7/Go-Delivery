@@ -2,6 +2,21 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 19. The website is an app of its own (2026-12-30)
+Visitors must see food without installing or signing up. `apps/web` shares the sign-in and components of the dashboards and the cart rules of the phone app, so a price is worked out in one place. It is not rendered on the server: hosting stays free, but search engines see less.
+
+## 18. Live updates with server-sent events (2026-12-30)
+Only the server has something to say, so WebSockets would add work without use. The channel carries order numbers only.
+
+## 17. Search and suggestions without AI (2026-12-30)
+Rules understand prices, tastes and spelling mistakes in milliseconds and cost nothing. A vector database would be one more service for a few thousand dishes. Limits: words the rules do not know are searched literally.
+
+## 16. AI is optional and only reads (2026-12-30)
+Every question has a built-in answer, so a missing key, a full limit or a failure never stops anybody. Tools cannot change anything, and people decide about refunds, applications and complaints.
+
+## 15. Claude Haiku as the model (2026-12-30)
+The questions are short and the facts come from our database, so the cheapest current model should do. That fits the wish for almost free hosting. It has not been tried with a real key; `AI_MODEL` changes it without new code.
+
 ## 14. Folders `apps` and `packages` (2026-12-29)
 `Admin Panel/admin_panel`, `Final_Backend` and `client` mixed four ways of naming and repeated themselves. Now each program is one folder in `apps`, and shared code is in `packages`. The two phone apps stay separate because they are separate apps in the stores; the two websites because restaurants should not load the office's code. npm workspaces were not used: the phone apps and websites need different React versions, and Expo must decide its own.
 

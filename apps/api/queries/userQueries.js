@@ -45,6 +45,7 @@ const deleteUser = async (user_id) => {
          OR EXISTS (SELECT 1 FROM Restaurants r JOIN Orders o USING (restaurant_id) WHERE r.manager_id = $1) AS keep`,
     [user_id]
   );
+  await query('DELETE FROM Applications WHERE user_id = $1 OR LOWER(email) = (SELECT LOWER(email) FROM Users WHERE user_id = $1)', [user_id]);
   if (!keep) {
     const result = await query('DELETE FROM Users WHERE user_id = $1 RETURNING *', [user_id]);
     return result.rows[0];
@@ -52,6 +53,7 @@ const deleteUser = async (user_id) => {
   await query('UPDATE Restaurants SET deleted_at = CURRENT_TIMESTAMP WHERE manager_id = $1 AND deleted_at IS NULL', [user_id]);
   for (const table of ['PushTokens', 'CustomerAddresses', 'Favorites']) await query(`DELETE FROM ${table} WHERE user_id = $1`, [user_id]);
   await query("UPDATE Riders SET status = 'offline', location = NULL, latitude = NULL, longitude = NULL WHERE rider_id = $1", [user_id]);
+  await query("UPDATE Complaints SET message = 'Removed with the account' WHERE customer_id = $1", [user_id]);
   await query('UPDATE Orders SET note = NULL, latitude = NULL, longitude = NULL WHERE customer_id = $1', [user_id]);
   const result = await query(
     `UPDATE Users SET status = 'deleted', name = 'Deleted user', email = 'deleted-' || user_id || '@deleted.invalid',

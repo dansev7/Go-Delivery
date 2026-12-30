@@ -8,6 +8,7 @@ const { pool, query } = require('./config/db');
 const errorHandler = require('./middlewares/errorHandler');
 const { securityHeaders, limitRequests, readBody } = require('./middlewares/protection');
 const { tenantContext } = require('./middlewares/tenantMiddleware');
+const { hangUp } = require('./services/live');
 const { followRefunds } = require('./services/refunds');
 const { followPayments, cancelUnpaid } = require('./services/payments');
 const { UPLOAD_DIR, restoreImage } = require('./utils/images');
@@ -23,7 +24,7 @@ app.set('json replacer', function (key, value) {
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:8081'];
+  : ['http://localhost:3000', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:8081'];
 
 app.use(securityHeaders);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
@@ -58,7 +59,8 @@ if (process.env.TRUST_PROXY) {
   });
 }
 
-app.use(compression());
+// Live updates must arrive at once, not when a packet is full
+app.use(compression({ filter: (req, res) => !req.path.startsWith('/api/live') && compression.filter(req, res) }));
 app.use(limitRequests);
 app.use(readBody);
 app.use('/api', tenantContext);
@@ -69,10 +71,13 @@ if (process.env.ENABLE_SAAS === 'true') {
   app.use('/api/billing', require('./routes/billingRoutes'));
 }
 
+app.use('/api/public', require('./routes/publicRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/restaurants', require('./routes/restaurantRoutes'));
 app.use('/api/menu-items', require('./routes/menuItemRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/live', require('./routes/liveRoutes'));
+app.use('/api/assistant', require('./routes/assistantRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/order-items', require('./routes/orderItemRoutes'));
 app.use('/api/riders', require('./routes/riderRoutes'));
@@ -102,6 +107,7 @@ const server = app.listen(PORT, (error) => {
 
 // Finish what is being answered before stopping, so a new version loses no orders
 const stop = () => {
+  hangUp();
   server.close(() => pool.end().finally(() => process.exit(0)));
   server.closeIdleConnections();
   setTimeout(() => process.exit(0), 10000).unref();

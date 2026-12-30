@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [apps/admin, apps/restaurant]
+        app: [apps/admin, apps/restaurant, apps/web]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -53,6 +53,7 @@ jobs:
           cache-dependency-path: ${{ matrix.app }}/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test --if-present
       - run: npm run build
 
   mobile:

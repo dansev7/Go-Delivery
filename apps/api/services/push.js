@@ -107,4 +107,8 @@ const moneyReturned = (order) => {
     .catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
 };
 
-module.exports = { isPushToken, saveToken, removeToken, orderMoved, riderLeft, moneyReturned };
+const complaintSolved = (complaint) => {
+  tell(complaint.customer_id, complaint, 'We answered you', complaint.answer.slice(0, 150)).catch((error) => console.error('Notification not sent:', error.response?.status || error.message));
+};
+
+module.exports = { complaintSolved, isPushToken, saveToken, removeToken, orderMoved, riderLeft, moneyReturned };

@@ -1,13 +1,13 @@
-// Talks to the backend for both dashboards
+// Talks to the backend for every website
 import axios, { isAxiosError } from 'axios';
 
-const BASE_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export const BASE_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const TOKEN_KEY = 'authToken';
 
 export const token = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (value: string) => localStorage.setItem(TOKEN_KEY, value),
-  clear: () => localStorage.clear(), // earlier versions kept more than the token
+  clear: () => localStorage.removeItem(TOKEN_KEY), // the theme and an open order stay
 };
 
 let onExpired = () => {};

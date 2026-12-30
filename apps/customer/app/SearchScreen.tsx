@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { plural } from '@shared/format';
 import { Search, X } from '@shared/icons';
 import { color, font, shadow } from '@shared/theme';
 import { clockText, minutesOfDay } from '@shared/time';
 import { BackButton, Loading, Notice, Photo, Rating, Screen, T, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { DEFAULT_MINUTES, takesOrders, useOpenRestaurant } from '../components/RestaurantCard';
-import { categoriesOf, getCategories, getRestaurants } from '../lib/api';
+import { DishCard } from '../components/DishCard';
+import { categoriesOf, getCategories, getRestaurants, searchDishes } from '../lib/api';
 import { usePlaces } from '../lib/places';
 import { useSession } from '@shared/session';
 
@@ -27,6 +29,17 @@ export default function SearchScreen() {
     return { restaurants, categories: categoriesOf(categories, restaurants) };
   });
 
+  // Dishes are looked for on the server, a moment after the last letter
+  const [dishes, setDishes] = useState<{ for: string; found?: Awaited<ReturnType<typeof searchDishes>> }>();
+  const wish = query.trim();
+  useEffect(() => {
+    if (wish.length < 3) return undefined;
+    let current = true;
+    const timer = setTimeout(() => { searchDishes(wish).then((found) => { if (current) setDishes({ for: wish, found }); }, () => { if (current) setDishes({ for: wish }); }); }, 400);
+    return () => { current = false; clearTimeout(timer); };
+  }, [wish]);
+  const matching = wish.length >= 3 && dishes?.for === wish ? dishes.found : undefined;
+
   const now = minutesOfDay(new Date());
   const words = query.trim().toLowerCase();
   const searching = Boolean(words) || Object.values(on).some(Boolean);
@@ -43,7 +56,7 @@ export default function SearchScreen() {
         <BackButton />
         <View style={[{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, height: 56, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.card }, shadow]}>
           <Search size={22} color={color.plum} />
-          <TextInput autoFocus={!category} value={query} onChangeText={setQuery} accessibilityLabel="Search" placeholder="Restaurant or kind of food" placeholderTextColor={color.muted} returnKeyType="search" style={{ flex: 1, fontFamily: font.regular, fontSize: 17, color: color.ink, paddingVertical: 0 }} />
+          <TextInput autoFocus={!category} value={query} onChangeText={setQuery} accessibilityLabel="Search" placeholder="Spicy chicken under 300 birr" placeholderTextColor={color.muted} returnKeyType="search" style={{ flex: 1, fontFamily: font.regular, fontSize: 17, color: color.ink, paddingVertical: 0 }} />
           {query ? <Pressable onPress={() => setQuery('')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear"><X size={20} color={color.muted} /></Pressable> : null}
         </View>
       </View>
@@ -74,10 +87,19 @@ export default function SearchScreen() {
       )}
 
       {data && searching && (
-        found.length === 0
-          ? <Notice title="No restaurants found" message="Try another word, or fewer filters." action="See everything" onAction={() => { setQuery(''); setOn({}); }} />
+        found.length === 0 && !matching?.dishes.length
+          ? (wish.length >= 3 && dishes?.for !== wish ? <Loading rows={3} /> : <Notice title={matching?.wants.foreign_money ? 'Prices here are in birr' : 'Nothing found'} message={matching?.wants.foreign_money ? 'Write how much you want to spend in birr, such as: pizza under 500 birr.' : 'Try another word, a higher price or fewer filters.'} action="See everything" onAction={() => { setQuery(''); setOn({}); }} />)
           : (
             <View style={{ gap: 12 }}>
+              {matching && matching.dishes.length > 0 && (
+                <>
+                  <T as="section">{plural(matching.total, 'dish', 'dishes')}</T>
+                  {!matching.exact && <T as="small">Nothing fits exactly, but these come close.</T>}
+                  {matching.wants.tastes.some((t) => ['fasting', 'vegetarian'].includes(t)) && <T as="small">Found by name and description. If it must be strict, ask the restaurant.</T>}
+                  {matching.dishes.slice(0, 12).map((d) => <DishCard key={d.menu_item_id} dish={d} />)}
+                </>
+              )}
+              {found.length > 0 && matching && matching.dishes.length > 0 && <T as="section" style={{ marginTop: 14 }}>Restaurants</T>}
               {found.map((r) => (
                 <Pressable key={r.restaurant_id} onPress={() => openRestaurant(r)} accessibilityRole="button" style={({ pressed }) => [styles.card, { flexDirection: 'row', gap: 14, padding: 12, alignItems: 'center', opacity: pressed ? 0.8 : 1 }]}>
                   <Photo image={r.image ?? r.logo} style={{ width: 84, height: 84, borderRadius: 18 }} />

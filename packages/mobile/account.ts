@@ -16,5 +16,4 @@ export const createAccount = (api: ReturnType<typeof createApi>) => ({
     api.post(`/users/${userId}/change-password`, { previousPassword, newPassword }),
 });
 
-/** Shown on the contact pages and in the privacy policies */
-export const SUPPORT = { phone: '0940685349', email: 'danielayele077@gmail.com' };
+export { SUPPORT } from './support';
