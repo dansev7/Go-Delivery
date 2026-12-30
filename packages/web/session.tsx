@@ -77,3 +77,46 @@ export function SessionGate({ role, title, notAllowed, children }: { role: strin
   }
   return <SignIn role={role} title={title} notAllowed={notAllowed} onDone={setUser} />;
 }
+
+// --- Pages that visitors may see too -------------------------------------------
+type Visitor = {
+  /** Null for somebody without an account */ user: User | null; ready: boolean;
+  signIn: (email: string, password: string) => Promise<void>; signUp: (details: { name: string; email: string; phone_number: string; password: string }) => Promise<void>; signOut: () => void;
+};
+const VisitorContext = createContext<Visitor | null>(null);
+export const useVisitor = () => {
+  const visitor = useContext(VisitorContext);
+  if (!visitor) throw new Error('useVisitor needs a VisitorSession');
+  return visitor;
+};
+/** The account has another role than this page is for */
+export class WrongRole extends Error {}
+
+export function VisitorSession({ role, children }: { role: string; children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(() => !token.get());
+
+  useEffect(() => {
+    setOnExpired(() => { token.clear(); setUser(null); });
+    if (!token.get()) return;
+    get<{ data: { user: User } }>('/users/profile')
+      .then(({ data }) => { if (data.user.role === role) setUser(data.user); else token.clear(); })
+      .catch(() => {}) // offline: the pages say so themselves
+      .finally(() => setReady(true));
+  }, [role]);
+
+  const visitor = useMemo<Visitor>(() => {
+    const signIn = async (email: string, password: string) => {
+      const { data } = await api.post<{ token: string; user: User }>('/users/login', { email: email.trim(), password });
+      if (data.user.role !== role) throw new WrongRole();
+      token.set(data.token);
+      setUser((await get<{ data: { user: User } }>('/users/profile')).data.user);
+    };
+    return {
+      user, ready, signIn, signOut: () => { token.clear(); setUser(null); },
+      signUp: async (details) => { await api.post('/users/register', { ...details, role }); await signIn(details.email, details.password); },
+    };
+  }, [user, ready, role]);
+  const session = useMemo(() => user && { user, setUser, signOut: visitor.signOut }, [user, visitor]);
+  return <VisitorContext.Provider value={visitor}><Context.Provider value={session}>{children}</Context.Provider></VisitorContext.Provider>;
+}
