@@ -62,7 +62,8 @@ const adminDb = async (sql) => {
 
 /** Asks the test database directly */
 const sql = async (text) => {
-  const client = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: DB_NAME });
+  const client = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database: DB_NAME,
+    options: `-c TimeZone=${env.APP_TIMEZONE || 'Africa/Addis_Ababa'}` }); // the same "today" as the server, also just after midnight
   await client.connect();
   return (await client.query(text).finally(() => client.end())).rows;
 };
