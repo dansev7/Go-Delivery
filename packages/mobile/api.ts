@@ -37,7 +37,14 @@ export const createApi = (tokenKey: string) => {
       await SecureStore.setItemAsync(tokenKey, response.data.token);
     }
     return response;
-  }, (error) => {
+  }, async (error) => {
+    // Phone networks drop out for moments. Reading again is harmless; anything that changes something is left to the person.
+    const { config } = error;
+    if (config?.method === 'get' && !error.response && error.code !== 'ERR_CANCELED' && (config.tries ?? 0) < 2) {
+      config.tries = (config.tries ?? 0) + 1;
+      await new Promise((resolve) => { setTimeout(resolve, 600 * config.tries); });
+      return api.request(config);
+    }
     if (error.response?.status === 401 && !error.config?.url?.includes('/users/login')) onExpired();
     return Promise.reject(error);
   });
