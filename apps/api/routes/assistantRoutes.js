@@ -2,9 +2,11 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { askFood } = require('../services/ai/foodAssistant');
+const { askRestaurant } = require('../services/ai/restaurantAssistant');
 const { readConversation } = require('../services/ai/shapes');
+const { getRestaurantByManager } = require('../queries/restaurantQueries');
 const { authMiddleware } = require('../middlewares/authMiddleware');
-const { customerOnly } = require('../middlewares/roleMiddleware');
+const { customerOnly, restaurantManagerOnly } = require('../middlewares/roleMiddleware');
 const { handle } = require('../utils/handle');
 const { positionOf } = require('../utils/position');
 
@@ -19,5 +21,10 @@ router.use((req, res, next) => {
 });
 
 router.post('/food', customerOnly(), handle(async (req, res) => res.json(await askFood(req.user.userId, req.messages, positionOf(req.query)))));
+router.post('/restaurant', restaurantManagerOnly(), handle(async (req, res) => {
+  const restaurant = await getRestaurantByManager(req.user.userId);
+  if (!restaurant) return res.status(404).json({ message: 'You have no restaurant yet' });
+  res.json(await askRestaurant(req.user.userId, restaurant.restaurant_id, req.messages));
+}));
 
 module.exports = router;
