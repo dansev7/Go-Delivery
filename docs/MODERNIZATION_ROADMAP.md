@@ -14,9 +14,24 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | 8 | Live updates and notifications | built, apps still have to be linked to Expo | An order change reaches the other apps without reloading |
 | 9 | Security and performance pass | done | Lists are paged, load tested, Express 5, newer Node LTS |
 | 10 | Professional ordering: options, addresses, promo codes, cash, fees, payouts, two-step delivery | done | Every rule is covered by tests, all four apps walked through |
-| 11 | Release readiness | **next** | Real payment tested, licensed photos, backups, deployment guide |
+| 11 | Smart platform: website, assistants, insights, complaints, applications, live updates, dark theme, demo data | **now** | Each point below is ticked |
+| 12 | Release readiness | next | Real payment tested, licensed photos, backups, deployment guide |
 
 The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
+
+## Milestone 11 tasks
+In this order, because later points build on earlier ones.
+
+- [ ] Foundation: audit, environment files, standards, development log
+- [ ] Design system: dark theme, skeletons, charts, menus, live updates
+- [ ] Discovery API: public menus, search in plain words, suggestions, own insights
+- [ ] AI service: provider, limits, cost control, built-in fallback
+- [ ] Customer website with a public landing page
+- [ ] Restaurant insights and assistant
+- [ ] Rider: skip, best first, arrival estimate, statistics
+- [ ] Office: complaints, applications, insights and assistant
+- [ ] Phone apps: welcome, suggestions, assistant, help
+- [ ] Tests, demo data, documents, screenshots
 
 ## Milestone 2 tasks
 - [x] Record accepted, picked up and delivered times
