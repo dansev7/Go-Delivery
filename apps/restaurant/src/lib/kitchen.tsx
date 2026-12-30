@@ -1,5 +1,6 @@
 // The manager's restaurant and the orders it is working on, kept up to date for every page
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { Waiting } from '@shared/ui';
 import { useRinging } from './bell';
@@ -15,7 +16,8 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   const { data, error, reload } = useLoad(async () => {
     const restaurant = await getRestaurant();
     return { restaurant, orders: restaurant ? await getActive(restaurant.restaurant_id) : [] };
-  }, '', 10000, true);
+  }, '', 15000, true);
+  useLive(() => void reload());
   const kitchen = useMemo(() => data && { ...data, error, reload }, [data, error, reload]);
 
   const waiting = data?.orders.filter((o) => o.order_status === 'pending').length ?? 0;
