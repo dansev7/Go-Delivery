@@ -9,12 +9,12 @@ const { handle } = require('../utils/handle');
 const router = express.Router();
 router.get('/', authMiddleware, handle(async (req, res) => {
   const { userId, role } = req.user;
-  if (isAdmin(req.user)) return follow(req, res, () => true);
+  if (isAdmin(req.user)) return follow(req, res, userId, () => true);
   if (role === 'restaurant_manager') {
     const mine = (await getRestaurantByManager(userId))?.restaurant_id;
-    return follow(req, res, (order) => order.restaurant_id === mine);
+    return follow(req, res, userId, (order) => order.restaurant_id === mine);
   }
-  follow(req, res, (order) => order.customer_id === userId || order.rider_id === userId);
+  follow(req, res, userId, (order) => order.customer_id === userId || order.rider_id === userId);
 }));
 
 module.exports = router;
