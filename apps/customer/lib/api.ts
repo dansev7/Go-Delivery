@@ -1,3 +1,4 @@
+import type { OptionGroup, OrderLine } from '@shared/cartLines';
 import { createAccount } from '@shared/account';
 import { createApi } from '@shared/api';
 
@@ -11,7 +12,6 @@ export type Restaurant = {
   /** Takes no new orders for a while */ paused: boolean;
 };
 export type Category = { category_id: number; name: string; image: string | null };
-export type OptionGroup = { id: string; name: string; required: boolean; max: number; choices: { id: string; name: string; price: number; available: boolean }[] };
 export type Dish = {
   menu_item_id: number; restaurant_id: number; name: string; price: string; description: string | null; image: string | null;
   category: string | null; rating: string; rating_count: number; options: OptionGroup[];
@@ -32,7 +32,6 @@ export type OrderDetails = Order & { rider_name: string | null; rider_phone: str
 export type OrderItem = { order_item_id: number; menu_item_id: number; name: string; price: string; quantity: number; image: string | null; options: { group: string; name: string; price: number }[]; note: string | null };
 export type Address = { address_id: number; label: string; address: string; note: string | null; latitude: number | null; longitude: number | null };
 export type Quote = { food_price: string; discount: string; customer_fee: string; total_price: string; promo_error: string | null; cash: boolean };
-export type OrderLine = { menu_item_id: number; quantity: number; choices: string[]; note?: string };
 export type Review = { review_id: number; rating: number; review_text: string | null; customer_name: string; food_name: string | null; created_at: string };
 
 const get = async <R>(url: string) => (await api.get<R>(url)).data;
