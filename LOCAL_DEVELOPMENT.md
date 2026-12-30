@@ -1,12 +1,13 @@
 # Local development
 
-One backend and one PostgreSQL database serve all four apps.
+One backend and one PostgreSQL database serve all five apps.
 
 | App | Folder | Address |
 |---|---|---|
 | Backend API | `apps/api` | http://localhost:5000 (health check: `/health`) |
 | Admin dashboard | `apps/admin` | http://localhost:5174 |
 | Restaurant dashboard | `apps/restaurant` | http://localhost:5175 |
+| Customer website | `apps/web` | http://localhost:5176 |
 | Customer app (Expo) | `apps/customer` | Expo dev server on port 8081 |
 | Rider app (Expo) | `apps/rider` | Expo dev server on port 8082 |
 
@@ -52,6 +53,16 @@ All use the password `Test1234` and exist only for local development.
 | Customer | `customer@godelivery.test` |
 | Rider | `rider@godelivery.test` |
 
+### Demo city
+
+To see the project with life in it, fill your local database with a made-up city: 8 restaurants, 60 customers, 8 riders and 70 days of orders. It refuses to run in production.
+
+```bash
+npm run demo
+```
+
+All use the password `Test1234`: `customer1@demo.godelivery.test`, `rider1@demo.godelivery.test`, and for the restaurants `bella`, `merkato`, `sheger`, `green`, `roast`, `buna`, `lake` or `arada`, each with `@demo.godelivery.test`.
+
 ## Every day
 
 **PostgreSQL** normally starts with the computer. If it doesn't:
@@ -60,7 +71,7 @@ All use the password `Test1234` and exist only for local development.
 - Linux: `sudo systemctl start postgresql`
 - macOS (Homebrew): `brew services start postgresql@16`
 
-**Backend and both dashboards**, in one terminal:
+**Backend, website and both dashboards**, in one terminal:
 
 ```bash
 npm run dev
@@ -80,6 +91,10 @@ npm run admin
 npm run restaurant
 ```
 
+```bash
+npm run shop
+```
+
 **Mobile apps**, each in its own terminal, with the backend running:
 
 ```bash
@@ -92,7 +107,7 @@ npm run rider
 
 **Stop:** press `Ctrl+C` in each terminal. PostgreSQL can stay running.
 
-**Run the security tests** (needs PostgreSQL; uses its own temporary database):
+**Run all tests** (needs PostgreSQL; uses its own temporary database):
 
 ```bash
 npm test
@@ -146,6 +161,10 @@ CHAPA_AUTH=<your Chapa test secret key>
 
 Chapa rejects email addresses whose domain can't receive mail, so `customer@godelivery.test` can browse but not pay. To test a payment, sign up in the customer app with a real email address and enter a first and last name.
 
+## AI
+
+Without a key the assistants answer from built-in rules. To try real AI, see [docs/AI.md](docs/AI.md).
+
 ## Installable Android builds
 
 This guide covers Expo Go. A standalone APK also needs:
@@ -155,8 +174,10 @@ This guide covers Expo Go. A standalone APK also needs:
 
 ## Putting it online
 
-- **Backend:** set `NODE_ENV=production`, `JWT_SECRET` (a long random text), `DATABASE_URL`, `DB_SSL=true`, `TRUST_PROXY=1`, `ALLOWED_ORIGINS` (the dashboards' addresses), `PUBLIC_API_URL` and `CHAPA_AUTH`. Run `npm run setup-db` once, then `npm start`. `UPLOAD_DIR` must be on a disk that survives restarts, or uploaded photos are lost.
-- **Dashboards:** build with `VITE_API_URL=https://your-api/api npm run build` and host the `dist` folder. Send every address to `index.html`.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps for Render and Neon. In short:
+
+- **Backend:** set `NODE_ENV=production`, `JWT_SECRET` (a long random text), `DATABASE_URL`, `DB_SSL=true`, `TRUST_PROXY=1`, `ALLOWED_ORIGINS` (the addresses of the three websites), `WEB_URL` (the customer website), `PUBLIC_API_URL` and `CHAPA_AUTH`. Run `npm run setup-db` once, then `npm start`. `UPLOAD_DIR` must be on a disk that survives restarts, or uploaded photos are lost.
+- **Websites:** build with `VITE_API_URL=https://your-api/api npm run build` and host the `dist` folder. Send every address to `index.html`.
 
 ## Problems
 
