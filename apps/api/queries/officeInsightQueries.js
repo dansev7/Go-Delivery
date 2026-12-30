@@ -3,11 +3,14 @@ const { query } = require('../config/db');
 
 /** Each of the last `n` days, today included */
 const getDaily = async (n = 43) => (await query(
-  `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, EXTRACT(DOW FROM d)::int AS weekday, COUNT(o.order_id) FILTER (WHERE o.order_status <> 'cancelled')::int AS orders,
-     COUNT(o.order_id) FILTER (WHERE o.order_status = 'cancelled')::int AS cancelled, COALESCE(SUM(o.food_price) FILTER (WHERE o.order_status <> 'cancelled'), 0) AS sales,
-     ROUND(EXTRACT(EPOCH FROM AVG(o.delivery_time - COALESCE(o.paid_at, o.order_time)) FILTER (WHERE o.order_status = 'delivered' AND o.payment_method = 'chapa')) / 60)::int AS minutes
-   FROM GENERATE_SERIES(CURRENT_DATE - $1::int + 1, CURRENT_DATE, '1 day') d LEFT JOIN Orders o ON o.placed AND o.order_time >= d AND o.order_time < d + INTERVAL '1 day'
-   GROUP BY d ORDER BY d`, [n])).rows;
+  // Counted per day first: comparing every day with every order takes seconds
+  `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, EXTRACT(DOW FROM d)::int AS weekday, COALESCE(orders, 0) AS orders, COALESCE(cancelled, 0) AS cancelled, COALESCE(sales, 0) AS sales, minutes
+   FROM GENERATE_SERIES(CURRENT_DATE - $1::int + 1, CURRENT_DATE, '1 day') d
+   LEFT JOIN (SELECT order_time::date AS day, COUNT(*) FILTER (WHERE order_status <> 'cancelled')::int AS orders, COUNT(*) FILTER (WHERE order_status = 'cancelled')::int AS cancelled,
+                SUM(food_price) FILTER (WHERE order_status <> 'cancelled') AS sales,
+                ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - COALESCE(paid_at, order_time)) FILTER (WHERE order_status = 'delivered' AND payment_method = 'chapa')) / 60)::int AS minutes
+              FROM Orders WHERE placed AND order_time >= CURRENT_DATE - $1::int + 1 GROUP BY 1) o ON o.day = d::date
+   ORDER BY d`, [n])).rows;
 
 /** Orders up to this time of the day, today and on the same weekday of the weeks before */
 const getSoFar = async () => (await query(

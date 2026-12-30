@@ -1,8 +1,7 @@
 // "For you": dishes scored by what this customer really ordered, liked and paid. Each one says why it is there.
 const { query } = require('../config/db');
-const discover = require('../queries/discoverQueries');
-const { getSold } = require('./popularity');
-const { show } = require('./discover');
+const { distanceKm } = require('../utils/position');
+const { getOpenDishes } = require('./discover');
 
 /** What the last half year says about a customer */
 const getTaste = async (userId) => {
@@ -54,9 +53,11 @@ const weigh = (dish, taste, most) => {
 
 /** `personal` is false for people without orders: they see what others like */
 const suggest = async (userId, { from = null, limit = 12 } = {}) => {
-  const [taste, dishes, sold] = await Promise.all([getTaste(userId), discover.searchDishes({ limit: 5000 }), getSold()]);
-  const most = Math.max(0, ...sold.values());
-  const scored = dishes.map((d) => show(d, sold, from)).filter((d) => d.open).map((d) => ({ dish: d, ...weigh(d, taste, most) })).filter((s) => s.score > -50).sort((a, b) => b.score - a.score);
+  const [taste, all] = await Promise.all([getTaste(userId), getOpenDishes()]);
+  // What has to do with this customer, and what everybody likes. Weighing the whole city would change nothing.
+  const dishes = all.filter((d, i) => i < 150 || taste.dishes.has(d.menu_item_id) || taste.restaurants.has(d.restaurant_id) || taste.liked.has(d.restaurant_id) || (taste.categories.get(d.category ?? d.restaurant_category) ?? 0) > 0.15);
+  const most = all[0]?.sold ?? 0;
+  const scored = dishes.map(({ at, ...d }) => ({ ...d, distance_km: distanceKm(from, at) })).map((d) => ({ dish: d, ...weigh(d, taste, most) })).filter((s) => s.score > -50).sort((a, b) => b.score - a.score);
   // Not ten dishes of one kitchen
   const perPlace = new Map();
   const chosen = [];

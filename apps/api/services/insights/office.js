@@ -1,5 +1,6 @@
 // What the office should know: days that are not normal, the slowest step, and why orders are cancelled
 const q = require('../../queries/officeInsightQueries');
+const { remember } = require('../../utils/remember');
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const median = (values) => { const s = [...values].sort((a, b) => a - b); return s.length ? (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2 : 0; };
@@ -47,7 +48,8 @@ const readSteps = (steps) => {
   return { steps: list, slowest: over[0]?.key ?? null };
 };
 
-const getInsights = async (days) => {
+/** A minute old is new enough for figures over weeks, and the summary asks for the same ones */
+const getInsights = remember(async (days) => {
   const [daily, soFar, steps, restaurants, riders, cancellations] = await Promise.all([q.getDaily(), q.getSoFar(), q.getSteps(days), q.getRestaurants(days), q.getRiders(days), q.getCancellations(days)]);
   const share = (r) => r.cancelled / Math.max(1, r.orders + r.cancelled);
   return {
@@ -58,7 +60,7 @@ const getInsights = async (days) => {
       .map((r) => ({ name: r.name, orders: r.orders, cancelled: r.cancelled, late: r.late, delivered: r.delivered, accept_minutes: r.accept_minutes })).slice(0, 8),
     riders: riders.slice(0, 10), restaurants: restaurants.slice(0, 10),
   };
-};
+}, process.env.NODE_ENV === 'test' ? 0 : 60 * 1000);
 
 const describe = (f) => {
   const points = f.odd_days.slice(0, 3).map((o) => ({ kind: o.what === 'orders' && o.value > o.usual ? 'good' : 'act', text: o.text }));

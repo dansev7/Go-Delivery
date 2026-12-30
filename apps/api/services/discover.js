@@ -4,13 +4,10 @@ const { isOpen } = require('../utils/hours');
 const { distanceKm } = require('../utils/position');
 const { understand, alike, correct, TASTES } = require('./foodWords');
 const { getSold } = require('./popularity');
+const { remember } = require('../utils/remember');
 
 const FAST = 30; // minutes
-let vocabulary = { at: 0, words: [] };
-const getVocabulary = async () => {
-  if (Date.now() - vocabulary.at > 5 * 60 * 1000) vocabulary = { at: Date.now(), words: await discover.getVocabulary() };
-  return vocabulary.words;
-};
+const getVocabulary = remember(() => discover.getVocabulary(), 5 * 60 * 1000);
 
 /** What the apps need of a dish, without the working of the restaurant */
 const show = (d, sold, from) => {
@@ -51,14 +48,20 @@ const search = async (text, options) => {
   return { wants, ...await findDishes(wants, options) };
 };
 
+/** Everything on all menus that are open now. Half a minute old at most: an order is checked again anyway. */
+const getOpenDishes = remember(async () => {
+  const [rows, sold] = await Promise.all([discover.searchDishes({ limit: 20000 }), getSold()]);
+  return rows.map((d) => ({ ...show(d, sold, null), at: { latitude: d.latitude, longitude: d.longitude } })).filter((d) => d.open).sort((a, b) => b.sold - a.sold);
+}, 30 * 1000);
+
 const popular = async (limit = 8) => {
-  const { dishes } = await findDishes({ popular: true }, { limit: 5000 });
+  const dishes = (await getOpenDishes()).map(({ at, ...d }) => d);
   const places = new Map();
-  return dishes.sort((a, b) => Number(b.open) - Number(a.open) || b.sold - a.sold).filter((d) => {
+  return dishes.filter((d) => {
     const n = places.get(d.restaurant_id) ?? 0;
     places.set(d.restaurant_id, n + 1);
     return n < 2;
   }).slice(0, limit);
 };
 
-module.exports = { popular, search, findDishes, show };
+module.exports = { popular, getOpenDishes, search, findDishes, show };
