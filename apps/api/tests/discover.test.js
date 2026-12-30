@@ -1,7 +1,7 @@
 // Finding food, with and without an account
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { start, stop, call, sql } = require('./helpers');
+const { start, stop, call, sql, users, deliveredOrder } = require('./helpers');
 
 let restaurant;
 before(async () => { ({ restaurant } = await start()); });
@@ -45,4 +45,34 @@ test('search survives odd input', async () => {
   assert.equal((await call('GET', `/public/search?q=${'x'.repeat(400)}`)).status, 400);
   assert.ok((await search('pizza', '&lat=9.01&lng=38.76')).dishes[0].distance_km > 0);
   assert.equal((await search('pizza', '&lat=900&lng=x')).dishes[0].distance_km, null);
+});
+
+test('suggestions follow what a customer orders and rates, and say why', async () => {
+  const get = async (as) => (await call('GET', '/customers/suggestions', { as })).data;
+  const fresh = await get('other');
+  assert.equal(fresh.personal, false);
+  assert.ok(fresh.dishes.length > 0 && fresh.dishes.every((d) => d.reason && d.open));
+
+  const { order_id } = await deliveredOrder();
+  const mine = await get('customer');
+  assert.equal(mine.personal, true);
+  assert.equal(mine.dishes[0].restaurant_id, restaurant.restaurant_id);
+  assert.match(mine.dishes[0].reason, /pizza|before|had/i);
+
+  const [{ menu_item_id }] = await sql(`SELECT menu_item_id FROM OrderItems WHERE order_id = ${order_id} LIMIT 1`);
+  await call('POST', '/reviews', { as: 'customer', body: { menu_item_id, restaurant_id: restaurant.restaurant_id, rating: 1, review_text: 'Cold' } });
+  assert.ok(!(await get('customer')).dishes.some((d) => d.menu_item_id === menu_item_id), 'not after a bad rating');
+  assert.equal((await call('GET', '/customers/suggestions', { as: 'manager1' })).status, 403);
+});
+
+test('insights are the customer\'s own', async () => {
+  const get = async (as) => (await call('GET', '/customers/insights', { as })).data;
+  const [{ sum }] = await sql(`SELECT SUM(total_price) FROM Orders WHERE customer_id = ${users.customer.id} AND placed`);
+  const mine = await get('customer');
+  assert.equal(mine.spent, sum);
+  assert.equal(mine.months.length, 6);
+  assert.equal(mine.months.at(-1).spent, sum);
+  assert.equal(mine.restaurants[0].name, restaurant.name);
+  const other = await get('other');
+  assert.deepEqual([other.orders, Number(other.spent), other.restaurants], [0, 0, []]);
 });
