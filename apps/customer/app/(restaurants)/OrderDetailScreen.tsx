@@ -7,7 +7,7 @@ import { Skyline } from '@shared/art';
 import { errorText } from '@shared/api';
 import { distance, kmText } from '@shared/geo';
 import { color, tone } from '@shared/theme';
-import { birr } from '@shared/format';
+import { birr, plural } from '@shared/format';
 import { dayText, minutesOfDay, partOfDay, timeText } from '@shared/time';
 import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
@@ -115,7 +115,7 @@ export default function OrderDetailScreen() {
         {order.rider_name && live && (
           <Card style={[styles.row, { gap: 13, padding: 13 }]}>
             <Avatar name={order.rider_name} />
-            <View style={{ flex: 1 }}><T as="name">{order.rider_name}</T><T as="small">{near !== null ? `About ${kmText(near)} from you` : order.rider_vehicle ? `Comes by ${order.rider_vehicle}` : 'Your rider'}</T></View>
+            <View style={{ flex: 1 }}><T as="name">{order.rider_name}</T><T as="small">{near !== null ? `${kmText(near)} from you${order.arrives_in !== null ? `, about ${plural(order.arrives_in, 'minute')}` : ''}` : order.rider_vehicle ? `Comes by ${order.rider_vehicle}` : 'Your rider'}</T></View>
             {order.rider_phone && <Button title="Call" icon={Phone} height={50} onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />}
           </Card>
         )}
@@ -138,6 +138,7 @@ export default function OrderDetailScreen() {
           {order.order_status === 'cancelled' && order.payment_status === 'paid' && <T as="small">You get your {birr(order.total_price)} back.</T>}
           {order.payment_status === 'refunded' && <T as="small">We returned your {birr(order.total_price)}.</T>}
         </Card>
+        {order.placed && <Button title="Something went wrong" kind="plain" onPress={() => router.push({ pathname: '/ComplainScreen', params: { orderId } })} />}
         {order.order_status === 'pending' && <Button title="Cancel order" kind="danger" onPress={cancel} />}
         {order.restaurant_phone && <Button title={`Call ${order.restaurant_name}`} icon={Phone} kind="plain" onPress={() => Linking.openURL(`tel:${order.restaurant_phone}`)} />}
       </View>

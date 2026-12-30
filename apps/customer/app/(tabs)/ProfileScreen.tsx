@@ -1,7 +1,7 @@
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CircleQuestionMark, Clock3, FileText, Info, LockKeyhole, MapPin, MessageCircle, Pencil, ShieldCheck } from '@shared/icons';
+import { ChartColumn, CircleAlert, CircleQuestionMark, Clock3, FileText, Info, LockKeyhole, MapPin, MessageCircle, Pencil, ShieldCheck } from '@shared/icons';
 import { Skyline } from '@shared/art';
 import { color } from '@shared/theme';
 import { plural } from '@shared/format';
@@ -46,6 +46,7 @@ export default function ProfileScreen() {
         </Card>
         <Card style={list}>
           <LinkRow icon={MapPin} title="Addresses" value={address?.label ?? 'Add'} onPress={() => router.push('/AddressesScreen')} />
+          <LinkRow icon={ChartColumn} title="Your habits" onPress={() => router.push('/HabitsScreen')} />
           <View style={[styles.linkRow, { minHeight: 68 }]}>
             <Tile icon={Clock3} size={40} /><T as="strong" style={{ flex: 1, fontSize: 17 }}>Clock</T>
             <Choice label="Clock" value={clock} onChange={setClock} options={[{ value: 'standard', title: '1:20 PM' }, { value: 'ethiopian', title: '7:20' }]} />
@@ -56,6 +57,7 @@ export default function ProfileScreen() {
           <LinkRow icon={LockKeyhole} title="Change password" onPress={() => router.push('/ChangePassword')} last />
         </Card>
         <Card style={list}>
+          <LinkRow icon={CircleAlert} title="Help with an order" onPress={() => router.push('/HelpScreen')} />
           <LinkRow icon={CircleQuestionMark} title="Questions" onPress={() => router.push('/FAQ')} />
           <LinkRow icon={MessageCircle} title="Contact us" onPress={() => router.push('/ContactSupport')} />
           <LinkRow icon={Info} title="About" onPress={() => router.push('/AboutUs')} />
