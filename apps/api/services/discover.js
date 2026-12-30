@@ -7,6 +7,7 @@ const { getSold } = require('./popularity');
 const { remember } = require('../utils/remember');
 
 const FAST = 30; // minutes
+const MOST = 3000; // dishes looked at before the best are chosen
 const getVocabulary = remember(() => discover.getVocabulary(), 5 * 60 * 1000);
 
 /** What the apps need of a dish, without the working of the restaurant */
@@ -22,11 +23,11 @@ const findDishes = async (wants, { from = null, limit = 24, restaurantId = null 
   const groups = [...(wants.words ?? []).map((w) => alike(correct(w, words))), ...tastes.map((t) => TASTES[t].finds).filter((finds) => finds.length)];
   const base = { without: tastes.flatMap((t) => TASTES[t].not ?? []), minPrice: wants.min_price ?? null, maxPrice: wants.max_price ?? null, restaurantId };
   let exact = true;
-  let found = await discover.searchDishes({ ...base, groups });
+  let found = await discover.searchDishes({ ...base, groups, limit: MOST });
   // Nothing has all of it: show what has some of it, and say so
   if (!found.length && groups.length > 1) {
     exact = false;
-    found = await discover.searchDishes({ ...base, groups: [groups.flat()] });
+    found = await discover.searchDishes({ ...base, groups: [groups.flat()], limit: MOST });
   }
   const sold = await getSold();
   let dishes = found.map((d) => show(d, sold, from));
