@@ -44,5 +44,6 @@
 | `apps/api/demo/images/eggs.webp` | [Unsplash photo 1525351484163-7529414344d8](https://images.unsplash.com/photo-1525351484163-7529414344d8), cropped | [Unsplash License](https://unsplash.com/license) |
 | `apps/api/demo/images/rice.webp` | [Unsplash photo 1512058564366-18510be2db19](https://images.unsplash.com/photo-1512058564366-18510be2db19), cropped | [Unsplash License](https://unsplash.com/license) |
 | `apps/api/demo/images/curry.webp` | [Unsplash photo 1455619452474-d2be8b1e70cd](https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd), cropped | [Unsplash License](https://unsplash.com/license) |
+| `apps/api/demo/images/{beyaynetu,doro,kitfo,shiro,tibs}.webp` | Drawn for this project | Part of this project |
 
 The photographers' names still have to be added. Everything in `apps/customer/assets/images` and `apps/rider/assets/images` predates this list: its licences are unknown and it is used only for development data. Replace it before release.
