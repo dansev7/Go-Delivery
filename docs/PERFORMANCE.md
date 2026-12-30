@@ -36,3 +36,21 @@ What helped most: indexes in the order the lists are shown, looking only at unfi
 | Kitchen: live orders | 86 | | |
 
 No request failed. The test caught one mistake before release: history had gone to 319 ms because the query no longer matched its index. The two office pages add up a month of 200,000 orders and are slow only when 100 people open them at the same moment.
+
+## After the smart platform milestone (30 December 2026)
+
+95% within, in ms, same test. The profile page took 72 ms, as on the day before.
+
+| Request | ms | Request | ms |
+|---|---|---|---|
+| Visitor: all restaurants (new) | 61 | Kitchen: live orders | 86 |
+| Visitor: search in words (new) | 1062 | Kitchen: sales, 30 days | 118 |
+| Customer: restaurants | 139 | Kitchen: insights, 30 days (new) | 815 |
+| Customer: my orders | 80 | Kitchen: menu | 87 |
+| Customer: dishes for you (new) | 402 | Kitchen: reviews | 78 |
+| Customer: own habits (new) | 100 | Office: overview, 30 days | 1128 |
+| Rider: deliveries waiting | 107 | Office: insights, 30 days (new) | 46 |
+| Rider: my history | 106 | Office: money, 30 days | 739 |
+| Rider: earnings | 127 | Office: orders that need you | 191 |
+
+No request failed. The first version of two new pages was too slow: office insights took 8,749 ms, because every day was compared with every order, and dishes for you 1,290 ms, because every customer weighed the whole city. Days are now counted first, and the open menus are read once for everybody and kept for half a minute. Office insights are kept for a minute, so the 46 ms are mostly answers from memory.
