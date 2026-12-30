@@ -17,7 +17,7 @@ const jwt = require('jsonwebtoken');
 const DB_NAME = `go_delivery_load_${process.pid}`;
 const PORT = 5990;
 const PEOPLE = 100; // asking at the same moment
-const SECONDS = 3; // for each kind of request
+const SECONDS = 2; // for each kind of request
 const env = { ...process.env, DB_NAME, PORT, NODE_ENV: 'production', ENABLE_SAAS: 'false' };
 const connect = async (database) => {
   const db = new Client({ host: env.DB_HOST, port: env.DB_PORT, user: env.DB_USER, password: env.DB_PASSWORD, database });
@@ -101,14 +101,20 @@ try {
     await load('customer: my profile', () => '/users/profile', are('customer')),
     await load('customer: restaurants', () => '/restaurants', are('customer')),
     await load('customer: my orders', () => '/orders/customer/orders', are('customer')),
+    await load('visitor: all restaurants', () => '/public/restaurants', are('customer')),
+    await load('visitor: search in words', () => `/public/search?q=${encodeURIComponent('dish 7 under 300 birr')}`, are('customer')),
+    await load('customer: dishes for you', () => '/customers/suggestions', are('customer')),
+    await load('customer: own habits', () => '/customers/insights', are('customer')),
     await load('rider: deliveries waiting', () => '/riders/available-orders', are('rider')),
     await load('rider: my history', () => '/riders/delivered-orders', are('rider')),
     await load('rider: earnings', (u) => `/earnings/${u.user_id}`, are('rider')),
     await load('kitchen: live orders', (u) => `/orders/restaurant/${u.restaurant_id}?active=true`, are('restaurant_manager')),
     await load('kitchen: sales, 30 days', () => '/restaurants/sales?days=30', are('restaurant_manager')),
+    await load('kitchen: insights, 30 days', () => '/restaurants/insights?days=30', are('restaurant_manager')),
     await load('kitchen: menu', (u) => `/menu-items/restaurants/${u.restaurant_id}`, are('restaurant_manager')),
     await load('kitchen: reviews', (u) => `/reviews?restaurant_id=${u.restaurant_id}`, are('restaurant_manager')),
     await load('office: overview, 30 days', () => '/admin/overview?days=30', are('admin')),
+    await load('office: insights, 30 days', () => '/admin/insights?days=30', are('admin')),
     await load('office: money, 30 days', () => '/admin/money?days=30', are('admin')),
     await load('office: orders that need you', () => '/admin/orders?state=problem', are('admin')),
   ];
