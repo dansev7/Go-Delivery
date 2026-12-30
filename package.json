@@ -10,6 +10,7 @@
     "demo": "npm --prefix apps/api run demo",
     "dev": "node scripts/dev.mjs web",
     "api": "node scripts/dev.mjs api",
+    "shop": "node scripts/dev.mjs shop",
     "admin": "node scripts/dev.mjs admin",
     "restaurant": "node scripts/dev.mjs restaurant",
     "customer": "node scripts/dev.mjs customer",
