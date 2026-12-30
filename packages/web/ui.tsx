@@ -141,7 +141,14 @@ export function Head({ title, text, children }: { title: string; text?: ReactNod
   return <div className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children && <div className="actions">{children}</div>}</div>;
 }
 export const Empty = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => <div className="empty"><h2>{title}</h2>{text && <p>{text}</p>}{children}</div>;
-export const Waiting = ({ error, retry }: { error?: string; retry: () => void }) => (error ? <Card><Empty title="Could not load this page" text={error}><Button onClick={retry}>Try again</Button></Empty></Card> : <div className="waiting" role="status" aria-label="Loading" />);
+/** Grey shapes where the page will be, so nothing jumps when it arrives */
+export const Bones = ({ rows = 3 }: { rows?: number }) => (
+  <div role="status" aria-label="Loading" className="stack">
+    <div className="grid">{[1, 2, 3, 4].map((n) => <span key={n} className="bone c3" style={{ height: 104 }} />)}</div>
+    <Card><div className="stack" style={{ gap: 14 }}>{Array.from({ length: rows }, (_, i) => <span key={i} className="bone" style={{ height: 44, width: `${100 - i * 9}%` }} />)}</div></Card>
+  </div>
+);
+export const Waiting = ({ error, retry }: { error?: string; retry: () => void }) => (error ? <Card><Empty title="Could not load this page" text={error}><Button onClick={retry}>Try again</Button></Empty></Card> : <Bones />);
 
 /** One bar a day. Hover or tab to a bar for its numbers; the last one is today. */
 export function DayBars({ label, days }: { label: string; days: { key: string; name: string; value: number; tip: string }[] }) {
