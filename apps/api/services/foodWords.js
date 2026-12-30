@@ -26,7 +26,11 @@ const understand = (input) => {
 
   if (!wants.foreign_money) {
     const between = find(`between ${PRICE}(?: ?(?:birr|br|etb))? (?:and|to) ${PRICE}`);
-    const most = find(`(?:under|below|less than|max(?:imum)?|up to|at most|for|within|budget(?: of| is)?|have|only) (?:br ?|etb ?)?${PRICE}(?: ?(?:birr|br|etb))?\\b`) ?? find(`${PRICE} ?(?:birr|br|etb)\\b`);
+    // "for 2" are people and "within 30 minutes" is time: without a word for money such a number needs to look like a price
+    const NOT_MONEY = '(?! ?(?:people|persons?|friends|of us|minutes?|mins?|hours?|km|kilomet|pieces?|dish|portion|[ap]m\\b))';
+    const most = find(`(?:under|below|less than|max(?:imum)?|up to|at most|budget(?: of| is)?) (?:br ?|etb ?)?${PRICE}\\b${NOT_MONEY}`)
+      ?? find(`${PRICE} ?(?:birr|br|etb)\\b`) ?? find(`\\b(?:birr|br|etb) ?${PRICE}\\b`)
+      ?? find(`(?:for|within|have|only) ([4-9]\\d|\\d{3,6})\\b${NOT_MONEY}`);
     const least = find(`(?:over|above|more than|at least) (?:br ?|etb ?)?${PRICE}`);
     if (between) [wants.min_price, wants.max_price] = [number(between[1]), number(between[2])].sort((a, b) => a - b);
     else {

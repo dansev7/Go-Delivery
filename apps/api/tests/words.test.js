@@ -11,6 +11,14 @@ test('prices are understood in many ways', () => {
   assert.deepEqual(price('between 500 and 200 birr'), [200, 500]);
   assert.deepEqual(price('more than 400'), [400, null]);
   assert.deepEqual(price('pizza'), [null, null]);
+  assert.deepEqual(price('I have 300'), [null, 300]);
+  assert.deepEqual(price('ETB 450 at most'), [null, 450]);
+  // Not every number is a price
+  assert.deepEqual(price('lunch for 2'), [null, null]);
+  assert.deepEqual(price('something within 30 minutes'), [null, null]);
+  assert.deepEqual(price('food for 12 people'), [null, null]);
+  assert.deepEqual(price('dinner for 4 under 600'), [null, 600]);
+  assert.deepEqual(price('up to 5 km'), [null, null]);
 });
 
 test('dollars are not taken for birr', () => {
