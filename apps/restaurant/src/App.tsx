@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ChartColumn, Settings, Soup, Star, Utensils } from 'lucide-react';
+import { ChartColumn, Settings, Soup, Sparkles, Star, Utensils } from 'lucide-react';
 import { SessionGate, useSession } from '@shared/session';
 import { Shell, Toasts } from '@shared/ui';
 import { KitchenProvider, useKitchen } from './lib/kitchen';
@@ -10,6 +10,7 @@ import LivePage from './pages/LivePage';
 const MenuPage = lazy(() => import('./pages/MenuPage'));
 const SalesPage = lazy(() => import('./pages/SalesPage'));
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'));
+const InsightsPage = lazy(() => import('./pages/InsightsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 
 function Pages() {
@@ -19,6 +20,7 @@ function Pages() {
     { to: '/orders', title: 'Orders', icon: Soup, count: orders.filter((o) => o.order_status === 'pending').length },
     { to: '/menu', title: 'Menu', icon: Utensils },
     { to: '/sales', title: 'Sales', icon: ChartColumn },
+    { to: '/insights', title: 'Insights', icon: Sparkles },
     { to: '/reviews', title: 'Reviews', icon: Star },
     { to: '/settings', title: 'Settings', icon: Settings },
   ];
@@ -31,6 +33,7 @@ function Pages() {
               <Route path="/orders" element={<LivePage />} />
               <Route path="/menu" element={<MenuPage />} />
               <Route path="/sales" element={<SalesPage />} />
+              <Route path="/insights" element={<InsightsPage />} />
               <Route path="/reviews" element={<ReviewsPage />} />
             </>
           )}

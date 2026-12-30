@@ -1,4 +1,5 @@
 import { api, get } from '@shared/api';
+import type { ForecastDay, Point, Source } from '@shared/insights';
 import type { Order as SharedOrder, OrderStatus } from '@shared/orders';
 
 export type Restaurant = {
@@ -37,3 +38,14 @@ export const getReviews = (restaurantId: number, rating: ReviewFilter, before?: 
   get<Review[]>(`/reviews?restaurant_id=${restaurantId}${rating && `&rating=${rating}`}${before ? `&before=${before}` : ''}`);
 export const getReviewSummary = (restaurantId: number) =>
   get<{ stars: { rating: number; count: number }[]; dishes: { name: string; count: number; average: string }[] }>(`/reviews/summary/${restaurantId}`);
+
+export type DishFacts = { menu_item_id: number; name: string; price: string; image: string | null; available: boolean; rating: string; rating_count: number; sold: number; sold_before: number; revenue: string; change: number | null; trend: 'rising' | 'falling' | 'unsold' | 'steady' };
+export type Insights = {
+  days: number;
+  totals: { orders: number; orders_before: number; revenue: string; revenue_before: string; cancelled: number; accept_minutes: number | null; cook_minutes: number | null; customers: number; returning: number; change: number | null };
+  dishes: DishFacts[]; busy: { hours: { weekday: number; hour: number; orders: number }[]; busiest_hour: number | null; busiest_day: string | null };
+  forecast: { days: ForecastDay[]; weeks: number; off_by_percent: number | null } | null;
+  feedback: { reviews: number; average: number | null; themes: { theme: string; good: number; bad: number; good_quote: string | null; bad_quote: string | null }[] };
+};
+export const getInsights = (days: number) => get<Insights>(`/restaurants/insights?days=${days}`);
+export const getSummary = (days: number) => get<{ source: Source; points: Point[] }>(`/restaurants/insights/summary?days=${days}`);
