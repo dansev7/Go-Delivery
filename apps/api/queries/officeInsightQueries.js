@@ -14,10 +14,12 @@ const getSoFar = async () => (await query(
   `SELECT (CURRENT_DATE - order_time::date) / 7 AS weeks_ago, COUNT(*)::int AS orders FROM Orders
    WHERE placed AND order_time >= CURRENT_DATE - 42 AND order_time::time <= LOCALTIME AND (CURRENT_DATE - order_time::date) % 7 = 0 GROUP BY 1`)).rows;
 
+/** When the restaurant got the order. A cash order is paid at the door, long after that. */
+const PLACED_AT = "CASE payment_method WHEN 'cash' THEN order_time ELSE COALESCE(paid_at, order_time) END";
 const MINUTES = (from, to) => `ROUND(EXTRACT(EPOCH FROM AVG(${to} - ${from})) / 60)::int`;
 /** How long each step takes. PERCENTILE would be fairer, an average is easier to explain. */
 const getSteps = async (days) => (await query(
-  `SELECT ${MINUTES("CASE payment_method WHEN 'cash' THEN order_time ELSE paid_at END", 'confirmed_at')} AS accept, ${MINUTES('confirmed_at', 'ready_at')} AS cook,
+  `SELECT ${MINUTES(PLACED_AT, 'confirmed_at')} AS accept, ${MINUTES('confirmed_at', 'ready_at')} AS cook,
      ${MINUTES('confirmed_at', 'rider_accepted_at')} AS find_rider, ${MINUTES('COALESCE(ready_at, rider_accepted_at)', 'picked_up_at')} AS wait_for_pickup, ${MINUTES('picked_up_at', 'delivery_time')} AS ride,
      COUNT(*) FILTER (WHERE delivery_time > promised_at)::int AS late, COUNT(*)::int AS delivered
    FROM Orders WHERE order_status = 'delivered' AND order_time >= CURRENT_DATE - $1::int + 1`, [days])).rows[0];
@@ -25,7 +27,7 @@ const getSteps = async (days) => (await query(
 const getRestaurants = async (days) => (await query(
   `SELECT r.name, COUNT(*) FILTER (WHERE order_status <> 'cancelled')::int AS orders, COALESCE(SUM(food_price) FILTER (WHERE order_status <> 'cancelled'), 0) AS sales,
      COUNT(*) FILTER (WHERE order_status = 'cancelled')::int AS cancelled, COUNT(*) FILTER (WHERE delivery_time > promised_at)::int AS late,
-     COUNT(*) FILTER (WHERE order_status = 'delivered')::int AS delivered, ${MINUTES('COALESCE(paid_at, order_time)', 'confirmed_at')} AS accept_minutes, r.rating, r.rating_count
+     COUNT(*) FILTER (WHERE order_status = 'delivered')::int AS delivered, ${MINUTES(PLACED_AT, 'confirmed_at')} AS accept_minutes, r.rating, r.rating_count
    FROM Orders o JOIN Restaurants r USING (restaurant_id) WHERE placed AND order_time >= CURRENT_DATE - $1::int + 1 GROUP BY r.restaurant_id ORDER BY orders DESC`, [days])).rows;
 
 const getRiders = async (days) => (await query(

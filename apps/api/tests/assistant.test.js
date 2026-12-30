@@ -138,6 +138,15 @@ test('the office assistant explains the platform without personal data of custom
   for (const as of ['manager2', 'rider']) assert.equal((await office('hi', as)).status, 403);
 });
 
+test('a cash order is answered after it was placed, not before it was paid', async () => {
+  const { order_id } = await deliveredOrder();
+  await sql(`UPDATE Orders SET payment_method = 'cash', order_time = LOCALTIMESTAMP - INTERVAL '40 min', confirmed_at = LOCALTIMESTAMP - INTERVAL '35 min', paid_at = LOCALTIMESTAMP WHERE order_id = ${order_id}`);
+  await sql(`UPDATE Orders SET order_time = paid_at, confirmed_at = paid_at WHERE order_id <> ${order_id} AND confirmed_at IS NOT NULL`);
+  const { data } = await call('GET', '/admin/insights?days=30', { as: 'admin' });
+  assert.ok(data.restaurants[0].accept_minutes >= 0, String(data.restaurants[0].accept_minutes));
+  assert.ok(data.steps.every((s) => s.minutes >= 0));
+});
+
 test('office insights and AI usage are for the office only', async () => {
   const { status, data } = await call('GET', '/admin/insights?days=30', { as: 'admin' });
   assert.equal(status, 200);
