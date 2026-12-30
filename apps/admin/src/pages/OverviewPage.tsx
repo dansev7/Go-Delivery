@@ -82,7 +82,7 @@ export default function OverviewPage() {
 
 function Riders({ delivering, free, off_duty, team }: { delivering: number; free: number; off_duty: number; team: number }) {
   if (!team) return <p className="small">No riders yet. Add one under Riders.</p>;
-  const parts: [string, number, string][] = [['delivering', delivering, 'var(--plum)'], ['free', free, 'var(--sun)'], ['off duty', off_duty, '#d8cad3']];
+  const parts: [string, number, string][] = [['delivering', delivering, 'var(--plum)'], ['free', free, 'var(--sun)'], ['off duty', off_duty, 'var(--edge)']];
   return (
     <>
       <div aria-hidden style={{ display: 'flex', gap: 2, height: 14, borderRadius: 7, overflow: 'hidden' }}>{parts.map(([name, n, background]) => n > 0 && <span key={name} style={{ flex: n, background }} />)}</div>
