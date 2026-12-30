@@ -224,6 +224,8 @@ test('a skipped delivery is gone for that rider only', async () => {
   assert.ok((await sees('rider')).distance_km > 0);
   assert.equal((await rider('skip', order_id)).status, 204);
   assert.equal(await sees('rider'), undefined);
+  await sql('UPDATE SkippedDeliveries SET skipped_at = skipped_at - INTERVAL \'20 minutes\'');
+  assert.ok(await sees('rider'), 'after a while it comes back, so no paid order is forgotten');
   assert.ok((await call('GET', `/orders/${order_id}`, { as: 'admin' })).data.rider_id === null);
   const { data } = await call('GET', '/riders/stats', { as: 'rider' });
   assert.ok(data.delivered >= 1 && data.on_time <= data.delivered && Array.isArray(data.busy_hours));
