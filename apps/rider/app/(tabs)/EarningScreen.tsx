@@ -6,10 +6,10 @@ import { birr, plural } from '@shared/format';
 import { useSession } from '@shared/session';
 import { Banknote } from '@shared/icons';
 import { color, font, tone } from '@shared/theme';
-import { dayText, timeText } from '@shared/time';
+import { clockText, dayText, partOfDay, timeText } from '@shared/time';
 import { Card, Loading, Notice, Photo, Screen, T, Tile, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { account, getDelivered, getEarnings } from '../../lib/api';
+import { account, getDelivered, getEarnings, getStats } from '../../lib/api';
 
 const noon = (date: string) => new Date(`${date}T12:00:00+03:00`);
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -21,12 +21,12 @@ export default function EarningScreen() {
   const [picked, setPicked] = useState<number | null>(null);
   const { data, error, refreshing, refresh } = useLoad(async () => {
     const id = user?.user_id ?? (await account.getProfile()).user_id;
-    const [earnings, delivered] = await Promise.all([getEarnings(id), getDelivered()]);
-    return { earnings, delivered };
+    const [earnings, delivered, stats] = await Promise.all([getEarnings(id), getDelivered(), getStats()]);
+    return { earnings, delivered, stats };
   });
   if (!data) return <Screen><T as="hero" style={{ marginBottom: 18 }}>Earnings</T>{error ? <Notice title="Could not load your earnings" message={error} action="Try again" onAction={refresh} /> : <Loading />}</Screen>;
 
-  const { earnings, delivered } = data;
+  const { earnings, delivered, stats } = data;
   const { days } = earnings;
   const most = Math.max(1, ...days.map((d) => Number(d.earnings)));
   const shown = picked === null ? null : days[picked];
@@ -57,6 +57,15 @@ export default function EarningScreen() {
         </Card>
         {Number(earnings.cash_held) > 0 && (
           <Card style={[styles.row, { gap: 13 }]}><Tile icon={Banknote} bg={tone.soon.bg} fg={tone.soon.fg} /><View style={{ flex: 1 }}><T as="name">{birr(earnings.cash_held)} to hand in</T><T as="small">Cash you collected for the office</T></View></Card>
+        )}
+        {stats.delivered > 0 && (
+          <Card style={{ gap: 12 }}>
+            <T as="section">Your last 30 days</T>
+            <View style={{ flexDirection: 'row' }}>
+              {[[`${Math.round((stats.on_time / stats.delivered) * 100)}%`, 'on time'], [stats.ride_minutes === null ? 'No data' : `${stats.ride_minutes} min`, 'per ride'], [String(Math.round((stats.delivered / Math.max(1, stats.days)) * 10) / 10), 'a day']].map(([n, label]) => <View key={label} accessible style={{ flex: 1 }}><T as="name" style={{ fontSize: 22 }}>{n}</T><T as="small">{label}</T></View>)}
+            </View>
+            {stats.busy_hours.length > 0 && <T style={{ color: color.muted }}>{`Most orders in the city come around ${stats.busy_hours.map((h) => `${clockText(h * 60, clock)} ${partOfDay(h * 60, clock)}`).join(', ')}.`}</T>}
+          </Card>
         )}
         <View style={[styles.row, { justifyContent: 'space-between', marginTop: 8 }]}>
           <T as="section">Today</T>
