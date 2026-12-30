@@ -74,6 +74,7 @@ main { padding: 26px 32px 48px; min-width: 0; max-width: 1480px; width: 100%; }
 .field textarea { padding: 11px 14px; resize: vertical; } .field [aria-invalid=true] { border-color: var(--bad); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 16px; }
 .search { position: relative; display: flex; align-items: center; } .search svg { position: absolute; left: 13px; color: var(--plum); } .search input { min-height: 44px; width: 250px; max-width: 100%; border: 1px solid var(--edge); border-radius: 12px; padding: 0 14px 0 42px; background: var(--card); }
+.check { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; font-weight: 600; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 .problem { color: var(--bad); font-weight: 650; }
 .choice { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: var(--quiet-bg); }
 .choice button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 9px; background: none; font-weight: 650; } .choice [aria-pressed=true] { background: var(--card); box-shadow: 0 1px 3px rgba(50, 16, 42, .18); }
