@@ -4,7 +4,7 @@ import { whenText } from '@shared/orders';
 import { Button, Card, Choice, Dialog, Empty, Field, Head, Tag, Waiting } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
-import { getComplaints, PAGE, solveComplaint, type Complaint } from '../lib/data';
+import { getComplaints, COMPLAINT_PAGE, solveComplaint, type Complaint } from '../lib/data';
 import { useSave } from '../lib/useSave';
 
 const TOPICS: Record<Complaint['topic'], string> = { late: 'Too late', missing: 'Something missing', quality: 'Food not good', rider: 'The rider', payment: 'Payment', other: 'Something else' };
@@ -42,7 +42,7 @@ export default function ComplaintsPage() {
     for (let page = 0; page < pages; page++) {
       const next = await getComplaints(show, list.at(-1)?.complaint_id);
       list = [...list, ...next];
-      if (next.length < PAGE) return { list, more: false };
+      if (next.length < COMPLAINT_PAGE) return { list, more: false };
     }
     return { list, more: true };
   }, `${show} ${pages}`, 60000);

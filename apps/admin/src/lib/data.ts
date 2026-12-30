@@ -1,4 +1,3 @@
-import type { Point, Source } from '@shared/insights';
 import { api, get } from '@shared/api';
 import type { Point, Source } from '@shared/insights';
 import type { Order as SharedOrder, OrderStatus } from '@shared/orders';
@@ -100,7 +99,7 @@ export type Complaint = {
   complaint_id: number; order_id: number; topic: 'late' | 'missing' | 'quality' | 'rider' | 'payment' | 'other'; message: string; status: 'open' | 'solved'; answer: string | null; created_at: string; solved_at: string | null;
   customer_name: string; customer_phone: string | null; restaurant_name: string; restaurant_phone: string | null; rider_name: string | null; total_price: string; order_status: OrderStatus; payment_status: string; promised_at: string | null; delivery_time: string | null;
 };
-export const PAGE = 30;
+export const COMPLAINT_PAGE = 30;
 export const getComplaints = (status: Complaint['status'], before?: number) => get<Complaint[]>(`/admin/complaints?${params({ status, before })}`);
 export const solveComplaint = (id: number, answer: string) => api.post(`/admin/complaints/${id}/solve`, { answer });
 
