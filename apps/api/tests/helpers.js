@@ -33,6 +33,9 @@ const env = {
   EXPO_PUSH_URL: `http://localhost:${CHAPA_PORT}/push`,
   EXPO_ACCESS_TOKEN: '',
   CHAPA_WEBHOOK_SECRET: '',
+  ANTHROPIC_API_KEY: 'test-key',
+  ANTHROPIC_BASE_URL: `http://localhost:${CHAPA_PORT}`, // a stand-in: tests never reach the real service
+  AI_DAILY_QUESTIONS: '8',
   ENABLE_SAAS: 'true', // off by default, but its rules are still checked
   NO_PROXY: 'localhost',
   no_proxy: 'localhost',
@@ -41,6 +44,8 @@ const env = {
 // Notifications the server sent. Tokens in `removed` answer as phones without the app.
 const push = { sent: [], removed: new Set() };
 const chapa = { transactions: new Map(), refunds: new Map(), refundAnswer: 200 }; // reference -> { amount, status, ... }
+// The stand-in for Claude. `answer` gets each request and returns the content of the reply, or a status that fails.
+const ai = { requests: [], answer: () => ({ status: 500 }) };
 let server, chapaServer, log = '';
 const serverLog = () => log;
 const users = {};
@@ -116,6 +121,13 @@ const start = async () => {
         chapa.transactions.set(data.tx_ref, { ...data, status: 'pending' });
         return reply(200, { status: 'success', data: { checkout_url: 'http://checkout.test/pay' } });
       }
+      if (req.url.startsWith('/v1/messages')) {
+        const request = JSON.parse(body);
+        ai.requests.push(request);
+        const { status = 200, content = [], stop_reason = 'end_turn' } = ai.answer(request, ai.requests.length);
+        if (status !== 200) return reply(status, { type: 'error', error: { type: 'api_error', message: 'stand-in' } });
+        return reply(200, { id: 'msg_test', type: 'message', role: 'assistant', model: request.model, content, stop_reason, stop_sequence: null, usage: { input_tokens: 100, output_tokens: 20 } });
+      }
       if (req.url === '/push') {
         const messages = JSON.parse(body);
         push.sent.push(...messages);
@@ -174,4 +186,5 @@ const stop = async () => {
 const runJob = (name) => promisify(execFile)(process.execPath, ['-e', `require('./services/payments').${name}().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); })`], { cwd: ROOT, env });
 
 module.exports = {
-  runJob, sql, start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };
+  runJob,
+  ai, sql, start, stop, call, login, register, placeOrder, confirmedOrder, deliveredOrder, users, chapa, push, serverLog, env, API, ROOT, PASSWORD };

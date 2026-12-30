@@ -74,6 +74,7 @@ app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/restaurants', require('./routes/restaurantRoutes'));
 app.use('/api/menu-items', require('./routes/menuItemRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/assistant', require('./routes/assistantRoutes'));
 app.use('/api/customers', require('./routes/customerRoutes'));
 app.use('/api/order-items', require('./routes/orderItemRoutes'));
 app.use('/api/riders', require('./routes/riderRoutes'));
