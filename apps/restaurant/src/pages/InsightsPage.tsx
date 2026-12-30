@@ -45,7 +45,7 @@ export default function InsightsPage() {
           <Fact label="You accept within" value={data.totals.accept_minutes === null ? 'No data' : `${data.totals.accept_minutes} min`}><p className="small">{data.totals.cook_minutes === null ? 'Press Ready to see your cooking time' : `and cook in ${data.totals.cook_minutes} min`}</p></Fact>
           <Card title="Dishes" className="c7">
             {dishes!.length === 0 ? <Empty title="Your menu is empty" /> : (
-              <div className="scroll"><table style={{ minWidth: 500 }}>
+              <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways"><table style={{ minWidth: 500 }}>
                 <thead><tr><th>Dish</th><th className="num">Portions</th><th className="num">Before</th><th className="num">Sales</th><th>Trend</th></tr></thead>
                 <tbody>{dishes!.map((d) => <tr key={d.menu_item_id}><td><div className="row"><Photo image={d.image} width={44} height={44} /><b>{d.name}</b></div></td><td className="num">{d.sold}</td><td className="num">{d.sold_before}</td><td className="num">{birr(Math.round(Number(d.revenue)))}</td><td><Trend dish={d} /></td></tr>)}</tbody>
               </table></div>

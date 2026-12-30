@@ -40,7 +40,7 @@ export default function OrdersPage() {
         {!data ? <Waiting error={error} retry={reload} /> : (
           <Card>
             {data.orders.length === 0 ? <Empty title={query ? 'No order matches' : filter === 'problem' ? 'Nothing needs you' : 'No orders here'} text={filter === 'problem' && !query ? 'Late orders, unanswered ones and refunds show up here.' : undefined} /> : (
-              <div className="scroll">
+              <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
                 <table style={{ minWidth: 820 }}>
                   <thead><tr><th>Order</th><th>Placed</th><th>Restaurant</th><th>Customer</th><th>Rider</th><th className="num">Total</th><th>State</th></tr></thead>
                   <tbody>
