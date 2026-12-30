@@ -84,15 +84,16 @@ const DELIVERY_COLUMNS = `
 
 // Orders waiting for a rider, most urgent first. The customer's phone number is
 // and note are left out: a rider gets them by accepting the order.
-const getAvailableOrders = async () => {
+const getAvailableOrders = async (riderId) => {
   const { rows } = await query(`
     SELECT ${DELIVERY_COLUMNS}, u.name AS customer_name
     FROM Orders o
     JOIN Restaurants r USING (restaurant_id)
     JOIN Users u ON u.user_id = o.customer_id
     WHERE o.order_status IN ('confirmed', 'preparing', 'ready') AND o.placed AND o.rider_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM SkippedDeliveries s WHERE s.rider_id = $1 AND s.order_id = o.order_id)
     ORDER BY o.promised_at NULLS LAST, o.order_id
-    LIMIT 100`);
+    LIMIT 100`, [riderId]);
   return rows;
 };
 
@@ -113,7 +114,29 @@ const getOrdersOfRider = async (riderId, statuses, { page = 1, size = 50 } = {})
   return rows;
 };
 
+/** Passes on a delivery that nobody has taken yet */
+const skipOrder = (riderId, orderId) => query(
+  `INSERT INTO SkippedDeliveries (rider_id, order_id) SELECT $1, order_id FROM Orders WHERE order_id = $2 AND rider_id IS NULL ON CONFLICT DO NOTHING`, [riderId, orderId]);
+
+/** How a rider is doing: the last 30 days, and the best hours of the whole city */
+const getStats = async (riderId) => {
+  const [{ rows: [own] }, { rows: hours }] = await Promise.all([
+    query(
+      `SELECT COUNT(*)::int AS delivered, COUNT(*) FILTER (WHERE delivery_time <= promised_at)::int AS on_time,
+         ROUND(EXTRACT(EPOCH FROM AVG(delivery_time - picked_up_at)) / 60)::int AS ride_minutes, COALESCE(ROUND(AVG(delivery_fee), 2), 0) AS average_fee,
+         COUNT(DISTINCT delivery_time::date)::int AS days
+       FROM Orders WHERE rider_id = $1 AND order_status = 'delivered' AND delivery_time >= CURRENT_DATE - 29`, [riderId]),
+    // Not a promise, but where the work was
+    query(
+      `SELECT EXTRACT(HOUR FROM order_time)::int AS hour, COUNT(*)::int AS orders FROM Orders
+       WHERE placed AND order_status <> 'cancelled' AND order_time >= CURRENT_DATE - 27 GROUP BY 1 ORDER BY 2 DESC LIMIT 3`),
+  ]);
+  return { ...own, busy_hours: hours.map((h) => h.hour).sort((a, b) => a - b) };
+};
+
 module.exports = {
+  skipOrder,
+  getStats,
   savePosition,
   getCashHeld,
   getAvailableOrders,

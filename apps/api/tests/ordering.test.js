@@ -211,9 +211,23 @@ test('the customer sees where the rider is, only while the food is moving', asyn
   assert.equal((await get(order_id, 'customer')).rider_latitude, null);
   await rider('picked-up', order_id);
   assert.equal((await get(order_id, 'customer')).rider_latitude, 9.01);
+  await sql(`UPDATE Orders SET latitude = 9.02, longitude = 38.77 WHERE order_id = ${order_id}`);
+  assert.ok((await get(order_id, 'customer')).arrives_in > 3, 'and about when it arrives');
   await sql("UPDATE Riders SET position_at = LOCALTIMESTAMP - INTERVAL '5 minutes'");
   assert.equal((await get(order_id, 'customer')).rider_latitude, null, 'an old position says nothing');
   await rider('mark-delivered', order_id);
+});
+
+test('a skipped delivery is gone for that rider only', async () => {
+  const { order_id } = await confirmedOrder();
+  const sees = async (as) => (await call('GET', '/riders/available-orders?lat=9.01&lng=38.76', { as })).data.find((o) => o.order_id === order_id);
+  assert.ok((await sees('rider')).distance_km > 0);
+  assert.equal((await rider('skip', order_id)).status, 204);
+  assert.equal(await sees('rider'), undefined);
+  assert.ok((await call('GET', `/orders/${order_id}`, { as: 'admin' })).data.rider_id === null);
+  const { data } = await call('GET', '/riders/stats', { as: 'rider' });
+  assert.ok(data.delivered >= 1 && data.on_time <= data.delivered && Array.isArray(data.busy_hours));
+  assert.equal((await call('GET', '/riders/stats', { as: 'customer' })).status, 403);
 });
 
 test('addresses and favourites belong to one customer', async () => {
