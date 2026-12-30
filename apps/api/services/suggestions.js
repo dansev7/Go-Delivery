@@ -32,7 +32,7 @@ const getTaste = async (userId) => {
   };
 };
 
-const weigh = (dish, taste) => {
+const weigh = (dish, taste, most) => {
   const reasons = [];
   const add = (points, reason) => { if (points > 0) reasons.push([points, reason]); };
   const category = dish.category ?? dish.restaurant_category;
@@ -42,7 +42,7 @@ const weigh = (dish, taste) => {
   add((taste.restaurants.get(dish.restaurant_id) ?? 0) * 2, `You like ${dish.restaurant_name}`);
   add(before ? Math.min(3, before.times * 0.6) : 0, before?.times > 1 ? `You had this ${before.times} times` : 'You had this before');
   add((taste.ratings.get(dish.menu_item_id) ?? 0) >= 4 ? 2 : 0, 'You rated this highly');
-  add(Math.log2(1 + dish.sold) * 0.6, 'Popular this month');
+  add((Math.log2(1 + dish.sold) / Math.log2(2 + most)) * 1.2, 'Popular this month'); // a hint, not stronger than their own taste
   add(dish.rating_count >= 2 && Number(dish.rating) >= 4 ? (Number(dish.rating) - 3) * 1.5 : 0, `Rated ${Number(dish.rating).toFixed(1)} by others`);
   let score = reasons.reduce((sum, [points]) => sum + points, 0);
   if ((taste.ratings.get(dish.menu_item_id) ?? 5) <= 2) score -= 100; // never again
@@ -55,7 +55,8 @@ const weigh = (dish, taste) => {
 /** `personal` is false for people without orders: they see what others like */
 const suggest = async (userId, { from = null, limit = 12 } = {}) => {
   const [taste, dishes, sold] = await Promise.all([getTaste(userId), discover.searchDishes({ limit: 5000 }), getSold()]);
-  const scored = dishes.map((d) => show(d, sold, from)).filter((d) => d.open).map((d) => ({ dish: d, ...weigh(d, taste) })).filter((s) => s.score > -50).sort((a, b) => b.score - a.score);
+  const most = Math.max(0, ...sold.values());
+  const scored = dishes.map((d) => show(d, sold, from)).filter((d) => d.open).map((d) => ({ dish: d, ...weigh(d, taste, most) })).filter((s) => s.score > -50).sort((a, b) => b.score - a.score);
   // Not ten dishes of one kitchen
   const perPlace = new Map();
   const chosen = [];
