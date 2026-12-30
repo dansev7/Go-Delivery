@@ -2,6 +2,7 @@
 
 ```mermaid
 flowchart LR
+  W[Customer website<br/>React] --> API
   C[Customer app<br/>Expo] --> API
   R[Rider app<br/>Expo] --> API
   K[Restaurant dashboard<br/>React] --> API
@@ -9,16 +10,21 @@ flowchart LR
   API[API<br/>Express] --> DB[(PostgreSQL)]
   API --> F[Uploaded images<br/>on disk]
   API <--> P[Chapa payments]
+  API --> AI[Claude<br/>only with a key]
+  API --> N[Expo<br/>notifications]
   R --> O[OSRM<br/>road routes]
 ```
 
 | Part | Folder |
 |---|---|
 | API | `apps/api`: `routes` (who may call), `controllers` (what happens), `queries` (SQL), `utils/access.js` (who owns what) |
+| Customer website | `apps/web` |
 | Customer app | `apps/customer` |
 | Rider app | `apps/rider` |
 | Restaurant dashboard | `apps/restaurant` |
 | Admin dashboard | `apps/admin` |
+| Shared by the websites | `packages/web`: sign-in, components, charts, assistant panel, live updates |
+| Shared by the phone apps | `packages/mobile`: the same for phones. Its rules for carts, prices, times and legal texts also serve the website |
 | Setup and checks | `scripts` |
 
 ## Life of an order
@@ -54,6 +60,16 @@ A rider can take an order from `confirmed` on (`rider_id`), at most three at onc
 
 The restaurant gets food - commission. The platform keeps commission + fee - discount - rider pay. Each order stores its own amounts, so changing a setting never changes the past. `services/ordering.js` prices both the checkout and the order.
 
+## Live updates
+
+A page that is open listens at `GET /api/live`. When an order changes, the server sends its number to the customer, the restaurant, the rider and the office, and the page fetches the order in the usual way. So no private data passes through this channel. Pages also ask again now and then, in case the connection was lost.
+
+This works within one server. With several, they need a shared channel, for example PostgreSQL's `LISTEN`.
+
+## Discovery, insights and AI
+
+Search, suggestions, forecasts and unusual days are calculations in `services/` that need no AI. The assistants are a layer on top: they look things up through the same functions. [AI.md](AI.md) describes the limits and what happens without a key.
+
 ## Records
 
 The database records when each step happened. `promised_at` is the payment time plus the restaurant's usual delivery time.
@@ -64,7 +80,8 @@ Deleting a dish or restaurant hides it. Deleting a person who has orders erases 
 
 1. Clients never send prices, fees or payment results that are trusted.
 2. Every route names the roles allowed, and every record is checked for ownership.
-3. Database changes are additive migrations in `apps/api/migrations`, run by `npm run setup-db`, safe to repeat, and run once unless a file changes.
+3. AI only reads. Whatever changes something is pressed by a person.
+4. Database changes are additive migrations in `apps/api/migrations`, run by `npm run setup-db`, safe to repeat, and run once unless a file changes.
 
 Setup is described in [LOCAL_DEVELOPMENT.md](../LOCAL_DEVELOPMENT.md).
 
