@@ -7,7 +7,7 @@ const TOKEN_KEY = 'authToken';
 export const token = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (value: string) => localStorage.setItem(TOKEN_KEY, value),
-  clear: () => localStorage.clear(), // earlier versions kept more than the token
+  clear: () => localStorage.removeItem(TOKEN_KEY), // the theme and an open order stay
 };
 
 let onExpired = () => {};
