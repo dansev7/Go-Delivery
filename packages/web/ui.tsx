@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Camera, Search, Star, TrendingDown, TrendingUp, Utensils, X, type LucideProps } from 'lucide-react';
 import { initials } from '../mobile/format';
@@ -121,12 +121,13 @@ export function Toasts({ children }: { children: ReactNode }) {
   return <ToastContext.Provider value={show}>{children}<div role="status" className={`toast ${message?.bad ? 'bad' : ''}`}>{message?.text}</div></ToastContext.Provider>;
 }
 
-export type NavItem = { to: string; title: string; icon: Icon; count?: number };
+/** `group` starts a new part of the menu */
+export type NavItem = { to: string; title: string; icon: Icon; count?: number; group?: string };
 export const Shell = ({ brand, items, name, detail, picture }: { brand: string; items: NavItem[]; name: string; detail: string; picture?: string | null }) => (
   <div className="shell">
     <nav className="side" aria-label="Main">
       <div className="brand">{brand}</div>
-      {items.map(({ to, title, icon: I, count }) => <NavLink key={to} to={to}><I size={21} aria-hidden />{title}{count ? <span className="count">{count}</span> : null}</NavLink>)}
+      {items.map(({ to, title, icon: I, count, group }) => <Fragment key={to}>{group && <span className="group">{group}</span>}<NavLink to={to}><I size={21} aria-hidden />{title}{count ? <span className="count">{count}</span> : null}</NavLink></Fragment>)}
       <div className="who"><Avatar name={name} image={picture} /><span><b>{name}</b><small>{detail}</small></span></div>
     </nav>
     <main><Outlet /></main>
