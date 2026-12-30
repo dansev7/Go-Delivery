@@ -13,6 +13,9 @@ type Cart = Saved & {
 const Context = createContext<Cart | null>(null);
 export const useCart = () => useContext(Context)!;
 
+/** Without the menu and reviews a page may have passed along */
+const brief = ({ restaurant_id, name, average_delivery_time, opening_hours, paused }: CartPlace): CartPlace => ({ restaurant_id, name, average_delivery_time, opening_hours, paused });
+
 const KEY = 'cart';
 const EMPTY: Saved = { place: null, lines: [] };
 const read = (): Saved => {
@@ -31,12 +34,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ...cart, count: countOf(cart.lines), total: totalOf(cart.lines),
     quantityOf: (id) => cart.lines.filter((l) => l.dish.menu_item_id === id).reduce((sum, l) => sum + l.quantity, 0),
     add: (place, next, done) => {
-      const apply = (lines: Line<Dish>[]) => { setCart({ place, lines: next.reduce(mergeLine<Dish>, lines) }); done?.(); };
+      const apply = (lines: Line<Dish>[]) => { setCart({ place: brief(place), lines: next.reduce(mergeLine<Dish>, lines) }); done?.(); };
       if (!cart.lines.length || cart.place?.restaurant_id === place.restaurant_id) return apply(cart.lines);
       setInstead(() => () => apply([])); // one restaurant at a time
     },
     setQuantity: (key, quantity) => setCart((c) => { const lines = c.lines.map((l) => (l.key === key ? { ...l, quantity } : l)).filter((l) => l.quantity > 0); return { place: lines.length ? c.place : null, lines }; }),
-    clear: () => setCart(EMPTY),
+    // Written at once: the browser may leave for the payment page before React gets to it
+    clear: () => { localStorage.setItem(KEY, JSON.stringify(EMPTY)); setCart(EMPTY); },
   }), [cart]);
   return (
     <Context.Provider value={value}>
