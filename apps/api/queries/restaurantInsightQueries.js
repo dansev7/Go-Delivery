@@ -5,9 +5,10 @@ const SOLD = "o.restaurant_id = $1 AND o.placed AND o.order_status <> 'cancelled
 
 /** Orders of each of the last `n` days, today not included */
 const getDailyOrders = async (id, n = 63) => (await query(
-  `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COUNT(o.order_id)::int AS orders
-   FROM GENERATE_SERIES(CURRENT_DATE - $2::int, CURRENT_DATE - 1, '1 day') d LEFT JOIN Orders o ON ${SOLD} AND o.order_time >= d AND o.order_time < d + INTERVAL '1 day'
-   GROUP BY d ORDER BY d`, [id, n])).rows;
+  `SELECT TO_CHAR(d, 'YYYY-MM-DD') AS date, COALESCE(n, 0) AS orders
+   FROM GENERATE_SERIES(CURRENT_DATE - $2::int, CURRENT_DATE - 1, '1 day') d
+   LEFT JOIN (SELECT order_time::date AS day, COUNT(*)::int AS n FROM Orders o WHERE ${SOLD} AND order_time >= CURRENT_DATE - $2::int AND order_time < CURRENT_DATE GROUP BY 1) o ON o.day = d::date
+   ORDER BY d`, [id, n])).rows;
 
 /** Every dish on the menu with this period and the one before */
 const getDishes = async (id, days) => (await query(
