@@ -88,7 +88,6 @@ td { border-top: 1px solid var(--line); padding: 13px 12px 13px 0; vertical-alig
 tr.go { cursor: pointer; } tr.go:hover td { background: var(--ground); }
 .row { display: flex; align-items: center; gap: 13px; } .row > .grow { flex: 1; min-width: 0; } .list > li { border-top: 1px solid var(--line); padding: 12px 0; } .list > li:first-child { border-top: 0; }
 .empty { text-align: center; padding: 34px 20px; } .empty h2 { font-size: 22px; } .empty p { color: var(--muted); margin: 6px auto 16px; max-width: 34em; }
-.waiting { height: 180px; border-radius: 16px; background: var(--quiet-bg); animation: wait 1.4s infinite alternate; } @keyframes wait { to { opacity: .5; } }
 
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); color: inherit; box-shadow: 0 24px 70px rgba(50, 16, 42, .35); }
 dialog::backdrop { background: rgba(50, 16, 42, .5); } .sheet { padding: 22px 24px 24px; display: grid; gap: 16px; } .sheet > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; } .sheet h2 { font-size: 24px; font-weight: 800; }
@@ -114,3 +113,21 @@ dialog::backdrop { background: rgba(50, 16, 42, .5); } .sheet { padding: 22px 24
   h1 { font-size: 27px; } .head { margin-bottom: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Loading: the shape of what is coming */
+.bone { display: block; border-radius: 10px; background: linear-gradient(100deg, var(--quiet-bg) 40%, var(--ground) 50%, var(--quiet-bg) 60%) 100% 0 / 220% 100%; animation: shine 1.5s infinite linear; } @keyframes shine { to { background-position: -120% 0; } }
+
+/* Points: what the figures say, in words */
+.points { display: grid; gap: 14px; } .points li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; } .points li > span:first-child { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+.points .good { color: var(--good); background: var(--good-bg); } .points .act { color: var(--soon); background: var(--soon-bg); } .points .note { color: var(--quiet); background: var(--quiet-bg); } .points p { padding-top: 5px; }
+
+/* Expected orders: a bar for the most likely number, a line for the range */
+.expect { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; height: 200px; } .expect li { display: grid; grid-template-rows: 1fr auto; text-align: center; gap: 6px; min-width: 0; font-size: 14px; } .expect .plot { position: relative; border-bottom: 1px solid var(--edge); }
+.expect .bar { position: absolute; left: 50%; bottom: 0; width: min(40px, 80%); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--plum); opacity: .85; } .expect .range { position: absolute; left: 50%; width: 2px; background: var(--ink); } .expect .range::before, .expect .range::after { content: ''; position: absolute; left: -4px; width: 10px; height: 2px; background: var(--ink); } .expect .range::after { bottom: 0; } .expect b { position: absolute; left: 0; right: 0; }
+
+/* Orders by weekday and hour */
+.heat { display: grid; gap: 3px; min-width: 560px; font-size: 14px; } .heat > div { display: grid; grid-template-columns: 44px repeat(var(--hours), minmax(0, 1fr)); gap: 3px; align-items: center; } .heat i { height: 26px; border-radius: 5px; background: color-mix(in srgb, var(--plum) calc(var(--share) * 100%), var(--tint)); } .heat .tops span { text-align: center; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+/* The assistant */
+.chat { display: grid; gap: 14px; } .chat .said { max-width: 46rem; padding: 12px 16px; border-radius: 16px; background: var(--quiet-bg); overflow-wrap: anywhere; } .chat .mine { justify-self: end; background: var(--solid); color: var(--on-solid); border-bottom-right-radius: 5px; } .chat .theirs { justify-self: start; border-bottom-left-radius: 5px; }
+.chat form { display: flex; gap: 10px; } .chat form input { flex: 1; min-width: 0; min-height: 50px; border: 1px solid var(--edge); border-radius: 14px; padding: 0 16px; background: var(--card); } .thinking { display: inline-flex; gap: 5px; padding: 6px 0; } .thinking i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: hop 1s infinite alternate; } .thinking i:nth-child(2) { animation-delay: .2s; } .thinking i:nth-child(3) { animation-delay: .4s; } @keyframes hop { to { transform: translateY(-5px); opacity: .5; } }
