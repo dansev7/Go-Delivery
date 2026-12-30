@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Added
+- A customer website: browse without an account, order, pay, follow the order. Its start page presents the service.
+- Search in plain words, dishes for you, and a food assistant, on the website and in the app.
+- Insights for restaurants (forecast, dishes, busy hours, what guests write about) and for the office (trends, unusual days), each with an assistant for questions.
+- Help with an order: customers report what went wrong, the office answers.
+- Restaurants and riders can apply to join. The office approves, and only then an account is made.
+- Riders see the best delivery first, can skip one, and see how punctual they are.
+- Own habits for customers, and welcome pages in the app.
+- Changes of an order appear at once on open websites.
+- A dark theme for the websites.
+- `npm run demo`: a made-up city with 70 days of orders.
+- Component tests of the website.
 - Dishes can have options (size, extras) with prices, and customers can leave a note for the kitchen.
 - Several addresses with a note and the exact spot for the rider, favourite restaurants, and ordering the same again.
 - Promo codes, a delivery fee, a smallest order and payment in cash, all set by the office and off at first.
@@ -28,6 +39,9 @@
 - `packages/mobile/`: one theme, API client and set of components for both mobile apps.
 
 ### Security
+- Assistants only read, only what the asker may see, and within daily limits. The AI key stays on the server.
+- `.env` files of the apps are no longer in the project.
+- Deleting an account also removes complaints' texts and the application.
 - Riders no longer get the phone number and place of past customers, and restaurants cannot look up riders.
 - A rider who holds cash or has a delivery cannot be deleted.
 - The server refuses orders and payments when a restaurant is closed.
