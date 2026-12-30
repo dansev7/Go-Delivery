@@ -13,7 +13,7 @@ export default function TermsAndConditions() {
         ['5. Changes to Terms', 'We reserve the right to modify or update these terms at any time. It is your responsibility to review the terms regularly. Continued use of the app following any changes indicates your acceptance of the revised terms.'],
         ['6. Termination', 'We reserve the right to terminate your access to the application at any time if you breach any of these terms or for any other reason, with or without notice.'],
         // Must be completed by the owner before release, see docs/KNOWN_ISSUES.md
-        ['7. Governing Law', 'These terms and conditions are governed by and construed in accordance with the laws of [Your Country]. Any disputes arising from these terms will be subject to the jurisdiction of the courts in [Your City].'],
+        ['7. Governing Law', 'These terms and conditions are governed by and construed in accordance with the laws of Ethiopia. Any disputes arising from these terms will be subject to the jurisdiction of the courts in Addis Ababa.'],
       ]}
     />
   );

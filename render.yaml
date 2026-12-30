@@ -23,6 +23,8 @@ services:
       - { key: CHAPA_AUTH, sync: false }
       - { key: PUBLIC_API_URL, sync: false }
       - { key: ALLOWED_ORIGINS, sync: false }
+      - { key: WEB_URL, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
 
   - type: web
     name: go-delivery-admin
@@ -38,6 +40,15 @@ services:
       - { path: /*, name: X-Frame-Options, value: DENY }
       - { path: /*, name: X-Content-Type-Options, value: nosniff }
       - { path: /*, name: Referrer-Policy, value: no-referrer }
+
+  - type: web
+    name: go-delivery
+    runtime: static
+    buildCommand: cd apps/web && npm ci --include=dev && npm run build
+    staticPublishPath: apps/web/dist
+    envVars: *dashboard
+    routes: *pages
+    headers: *headers
 
   - type: web
     name: go-delivery-restaurant

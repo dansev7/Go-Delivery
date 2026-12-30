@@ -2,15 +2,16 @@ import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPin, Search, ShoppingBag } from '@shared/icons';
+import { MapPin, Search, ShoppingBag, MessageCircleQuestion } from '@shared/icons';
 import { color, lift, shadow, text } from '@shared/theme';
 import { birr } from '@shared/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay } from '@shared/time';
-import { Button, Card, Loading, Notice, Photo, Screen, Sun, T } from '@shared/ui';
+import { Button, Card, Loading, Notice, Photo, Screen, Sun, T, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { DaySlider } from '../../components/DaySlider';
 import { DEFAULT_MINUTES, RestaurantCard, takesOrders, useOpenRestaurant } from '../../components/RestaurantCard';
-import { categoriesOf, getCategories, getRestaurants } from '../../lib/api';
+import { DishCard } from '../../components/DishCard';
+import { categoriesOf, getCategories, getRestaurants, getSuggestions } from '../../lib/api';
 import { useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
 import { usePlaces } from '../../lib/places';
@@ -30,6 +31,8 @@ export default function HomeScreen() {
     const [restaurants, categories] = await Promise.all([getRestaurants(), getCategories()]);
     return { restaurants, categories: categoriesOf(categories, restaurants), now: minutesOfDay(new Date()) };
   }, { every: 60000 });
+
+  const { data: suggested } = useLoad(getSuggestions); // the page works without them
 
   const now = data?.now ?? minutesOfDay(new Date());
   const at = picked ?? now;
@@ -92,9 +95,13 @@ export default function HomeScreen() {
           </View>
         </Card>
 
-        <Pressable onPress={() => router.push('/SearchScreen')} accessibilityRole="search" accessibilityLabel="Search for a restaurant or kind of food" style={[{ flexDirection: 'row', alignItems: 'center', gap: 11, height: 56, paddingHorizontal: 18, borderRadius: 18, backgroundColor: color.card, marginTop: 16 }, shadow]}>
+        <Pressable onPress={() => router.push('/SearchScreen')} accessibilityRole="search" accessibilityLabel="Search for a dish or a restaurant" style={[{ flexDirection: 'row', alignItems: 'center', gap: 11, height: 56, paddingHorizontal: 18, borderRadius: 18, backgroundColor: color.card, marginTop: 16 }, shadow]}>
           <Search size={22} color={color.plum} />
-          <T style={{ color: color.muted, fontSize: 17 }}>Restaurant or kind of food</T>
+          <T style={{ color: color.muted, fontSize: 17 }}>Shiro for less than 250 birr</T>
+        </Pressable>
+        <Pressable onPress={() => router.push('/AssistantScreen')} accessibilityRole="button" style={({ pressed }) => [styles.row, { gap: 13, marginTop: 12, padding: 14, borderRadius: 22, backgroundColor: color.ink, opacity: pressed ? 0.85 : 1 }]}>
+          <View style={[styles.center, { width: 44, height: 44, borderRadius: 22, backgroundColor: color.sun }]}><MessageCircleQuestion size={24} color={color.ink} /></View>
+          <View style={{ flex: 1 }}><T as="name" style={{ color: color.card }}>No idea what to eat?</T><T style={{ color: color.onInk }}>Ask, and get dishes of today</T></View>
         </Pressable>
 
         {!data && !error && <View style={{ marginTop: 26 }}><Loading /></View>}
@@ -110,6 +117,15 @@ export default function HomeScreen() {
                   <T as="strong" numberOfLines={1} style={[text.strong, { fontSize: 15, marginTop: 7 }]}>{c.name}</T>
                 </Pressable>
               ))}
+            </ScrollView>
+          </>
+        )}
+
+        {picked === null && suggested && suggested.dishes.length > 0 && (
+          <>
+            <T as="section" style={{ marginTop: 26, marginBottom: 12 }}>{suggested.personal ? 'For you' : 'Popular right now'}</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20, paddingBottom: 6 }}>
+              {suggested.dishes.slice(0, 8).map((d) => <DishCard key={d.menu_item_id} dish={d} width={196} />)}
             </ScrollView>
           </>
         )}

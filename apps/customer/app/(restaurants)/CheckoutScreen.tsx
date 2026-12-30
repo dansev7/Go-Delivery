@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banknote, ChevronRight, CreditCard, MapPin, TicketPercent, type LucideIcon } from '@shared/icons';
 import { errorText } from '@shared/api';
+import { newRequest } from '@shared/cartLines';
 import { Skyline } from '@shared/art';
 import { color, tone } from '@shared/theme';
 import { birr } from '@shared/format';
@@ -16,8 +17,6 @@ import { choiceNames, priceOf, toOrderLines, useCart } from '../../lib/cart';
 import { momentAt } from '../../lib/day';
 import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
-
-const newRequest = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -52,7 +51,9 @@ export default function CheckoutScreen() {
   const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
   const riderNote = note ?? address?.note ?? '';
   // Names this order. Sent again after a lost answer it is the same order; anything changed makes another one.
-  const requestId = useMemo(newRequest, [wanted, address, riderNote, paying]);
+  // A new price question (`asked`) is not a change: pressing again after a lost answer must stay the same order.
+  const same = JSON.stringify([place?.restaurant_id, toOrderLines(lines), code, address?.address_id, riderNote, paying]);
+  const requestId = useMemo(newRequest, [same]);
 
   if (!place || lines.length === 0) {
     return <Screen><BackButton /><Notice title="Nothing in your order yet" message="Pick a place to eat and add a dish." action="See what is open" onAction={() => router.replace('/HomeScreen')} /></Screen>;

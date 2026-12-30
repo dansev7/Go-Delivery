@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Card, Field, Head, Switch, Waiting } from '@shared/ui';
+import { Button, Card, Field, Head, Switch, Tag, Waiting } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
-import { getSettings, saveSettings, type Settings } from '../lib/data';
+import { getAiUsage, getSettings, saveSettings, type Settings } from '../lib/data';
 import { useSave } from '../lib/useSave';
 
 const EXAMPLE = 500;
@@ -46,7 +46,24 @@ function Form({ settings }: { settings: Settings }) {
   );
 }
 
+/** What the assistants cost is decided here and at the provider, so the office must see it */
+function Ai() {
+  const { data } = useLoad(getAiUsage);
+  if (!data) return null;
+  const share = Math.min(100, Math.round((data.tokens_today / data.daily_tokens) * 100));
+  return (
+    <div style={{ marginTop: 20 }}><Card title="AI assistants" side={data.on ? <Tag tone="good">On, {data.model}</Tag> : <Tag>Off</Tag>}>
+      {data.on ? (
+        <div className="stack" style={{ gap: 10 }}>
+          <span className="meter" role="img" aria-label={`${share}% of today's limit used`}><i style={{ width: `${share}%` }} /></span>
+          <p className="small">{data.questions_today} questions today, {share}% of the daily limit. In 30 days: {Math.round(data.input_30_days / 1000).toLocaleString('en')} thousand tokens read, {Math.round(data.output_30_days / 1000).toLocaleString('en')} thousand written.</p>
+        </div>
+      ) : <p>The assistants answer by fixed rules and cost nothing. To use AI, set ANTHROPIC_API_KEY on the server. <br /><small>The key never goes into a browser or phone.</small></p>}
+    </Card></div>
+  );
+}
+
 export default function SettingsPage() {
   const { data, error, reload } = useLoad(getSettings);
-  return <><Head title="Settings" text="Changes count for new orders. Orders that exist keep their prices." />{data ? <Form settings={data} /> : <Waiting error={error} retry={reload} />}</>;
+  return <><Head title="Settings" text="Changes count for new orders. Orders that exist keep their prices." />{data ? <Form settings={data} /> : <Waiting error={error} retry={reload} />}<Ai /></>;
 }

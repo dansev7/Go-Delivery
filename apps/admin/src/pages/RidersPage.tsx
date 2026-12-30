@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Phone } from 'lucide-react';
 import { Avatar, Button, Card, Choice, Confirm, Dialog, Empty, Field, Head, IconButton, Tag, Waiting } from '@shared/ui';
+import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { plural } from '../../../../packages/mobile/format';
 import { timeText } from '../../../../packages/mobile/time';
@@ -37,6 +38,7 @@ function Edit({ rider: r, onClose, onSaved }: { rider: Rider; onClose: () => voi
 
 export default function RidersPage() {
   const { data: riders, error, reload } = useLoad(getRiders, '', 15000);
+  useLive(() => void reload());
   const [show, setShow] = useState<Doing | 'all'>('all');
   const [editing, setEditing] = useState<Rider>();
   const count = (d: Doing) => riders?.filter((r) => doing(r) === d).length ?? 0;

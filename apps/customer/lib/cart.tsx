@@ -1,11 +1,12 @@
 // What the customer is about to order. One restaurant at a time.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Alert } from 'react-native';
-import type { Dish, OrderLine, Restaurant } from './api';
+import { countOf, mergeLine, totalOf, type Line as CartLine, type NewLine as NewCartLine } from '@shared/cartLines';
+import type { Dish, Restaurant } from './api';
 
-export type Line = { key: string; dish: Dish; choices: string[]; note: string; quantity: number };
 export type Place = Pick<Restaurant, 'restaurant_id' | 'name' | 'average_delivery_time' | 'opening_hours' | 'paused'>;
-type NewLine = Omit<Line, 'key'>;
+export type Line = CartLine<Dish>;
+type NewLine = NewCartLine<Dish>;
 type Cart = {
   place: Place | null; lines: Line[]; count: number; total: number;
   quantityOf: (dishId: number) => number;
@@ -18,21 +19,7 @@ type Cart = {
 };
 const Context = createContext<Cart | null>(null);
 
-const keyOf = ({ dish, choices, note }: NewLine) => [dish.menu_item_id, ...[...choices].sort(), note.trim()].join('|');
-/** One portion with its options. The server has the last word on the price. */
-export const priceOf = (dish: Dish, choices: string[]) =>
-  Number(dish.price) + dish.options.flatMap((g) => g.choices).filter((c) => choices.includes(c.id)).reduce((sum, c) => sum + c.price, 0);
-export const choiceNames = (dish: Dish, choices: string[]) =>
-  dish.options.flatMap((g) => g.choices).filter((c) => choices.includes(c.id)).map((c) => c.name).join(', ');
-export const toOrderLines = (lines: Line[]): OrderLine[] =>
-  lines.map((l) => ({ menu_item_id: l.dish.menu_item_id, quantity: l.quantity, choices: l.choices, ...(l.note.trim() && { note: l.note.trim() }) }));
-
-const merge = (lines: Line[], next: NewLine) => {
-  const key = keyOf(next);
-  return lines.some((l) => l.key === key)
-    ? lines.map((l) => (l.key === key ? { ...l, dish: next.dish, quantity: Math.min(99, l.quantity + next.quantity) } : l))
-    : [...lines, { ...next, key }];
-};
+export { choiceNames, priceOf, toOrderLines } from '@shared/cartLines';
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [place, setPlace] = useState<Place | null>(null);
@@ -45,17 +32,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ]);
     return {
       place, lines,
-      count: lines.reduce((sum, l) => sum + l.quantity, 0),
-      total: lines.reduce((sum, l) => sum + l.quantity * priceOf(l.dish, l.choices), 0),
+      count: countOf(lines),
+      total: totalOf(lines),
       quantityOf: (dishId) => lines.filter((l) => l.dish.menu_item_id === dishId).reduce((sum, l) => sum + l.quantity, 0),
       add: (nextPlace, line) => {
-        const apply = (current: Line[]) => { setPlace(nextPlace); setLines(merge(current, line)); };
+        const apply = (current: Line[]) => { setPlace(nextPlace); setLines(mergeLine(current, line)); };
         if (!lines.length || place?.restaurant_id === nextPlace.restaurant_id) return apply(lines);
         askToEmpty(() => apply([]));
       },
       setQuantity: (key, quantity) => setLines(lines.map((l) => (l.key === key ? { ...l, quantity } : l)).filter((l) => l.quantity > 0)),
       replace: (nextPlace, next, done) => {
-        const apply = () => { setPlace(nextPlace); setLines(next.reduce(merge, [])); done(); };
+        const apply = () => { setPlace(nextPlace); setLines(next.reduce<Line[]>(mergeLine, [])); done(); };
         if (lines.length) askToEmpty(apply); else apply();
       },
       clear: () => { setPlace(null); setLines([]); },

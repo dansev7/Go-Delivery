@@ -1,8 +1,10 @@
+const { bestFirst } = require('../services/dispatch');
+const { handle } = require('../utils/handle');
 const { whyKeepRider, deleteUser } = require('../queries/userQueries');
 const riderQueries = require('../queries/riderQueries');
 const userQueries = require('../queries/userQueries');
 const { FlowError, WITH_RIDER, acceptByRider, releaseByRider, pickUpByRider, deliverByRider } = require('../services/orderFlow');
-const { validPosition } = require('../utils/position');
+const { positionOf, validPosition } = require('../utils/position');
 const {
   validateVehicleType,
   validateRiderStatus,
@@ -221,7 +223,7 @@ const deleteRider = async (req, res) => {
 // Get available orders
 const getAvailableOrders = async (req, res) => {
   try {
-    res.json(await riderQueries.getAvailableOrders());
+    res.json(bestFirst(await riderQueries.getAvailableOrders(req.user.userId), positionOf(req.query)));
   } catch (error) {
     console.error('Error fetching available orders:', error.message);
     res.status(500).json({ message: 'Error fetching available orders' });
@@ -287,6 +289,8 @@ module.exports = {
   deleteRider,
   getAllRiders,
   getAvailableOrders,
+  skip: handle(async (req, res) => { await riderQueries.skipOrder(req.user.userId, req.params.order_id); res.status(204).end(); }),
+  stats: handle(async (req, res) => res.json(await riderQueries.getStats(req.user.userId))),
   acceptOrder,
   releaseOrder,
   pickUpOrder,

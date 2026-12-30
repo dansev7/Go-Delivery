@@ -7,19 +7,15 @@ import { color, shadow, tone } from '@shared/theme';
 import { birr, plural } from '@shared/format';
 import { BackButton, Button, Card, Field, Loading, Notice, Photo, Screen, Stars, Stepper, T, Tag, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
-import { getMenu, getRestaurants, type OptionGroup } from '../../lib/api';
+import { missingGroups, pressChoice, type OptionGroup } from '@shared/cartLines';
+import { getMenu, getRestaurants } from '../../lib/api';
 import { priceOf, useCart } from '../../lib/cart';
 
 /** One group of options: a single choice, or several up to a limit */
 function Options({ group, chosen, onChange, missing }: { group: OptionGroup; chosen: string[]; onChange: (choices: string[]) => void; missing: boolean }) {
   const mine = group.choices.filter((c) => chosen.includes(c.id)).map((c) => c.id);
   const single = group.max === 1;
-  const press = (id: string) => {
-    const others = chosen.filter((c) => !mine.includes(c));
-    if (mine.includes(id)) return onChange(single && group.required ? chosen : [...others, ...mine.filter((c) => c !== id)]);
-    if (single) return onChange([...others, id]);
-    if (mine.length < group.max) onChange([...chosen, id]);
-  };
+  const press = (id: string) => onChange(pressChoice(group, chosen, id));
   return (
     <Card style={{ marginTop: 14, paddingVertical: 8 }}>
       <View style={[styles.row, { justifyContent: 'space-between', gap: 10, minHeight: 44 }]}>
@@ -60,7 +56,7 @@ export default function FoodDetailScreen() {
   const { place, dish } = data;
   if (!place || !dish) return <Screen><BackButton /><Notice title="Sold out" message="This dish is not on the menu right now." action="Back to the menu" onAction={() => router.back()} /></Screen>;
 
-  const missing = (g: OptionGroup) => g.required && !g.choices.some((c) => choices.includes(c.id));
+  const missing = (g: OptionGroup) => missingGroups(dish, choices).includes(g);
   const inOrder = cart.place?.restaurant_id === restaurantId ? cart.quantityOf(dishId) : 0;
   const add = () => {
     setTried(true);

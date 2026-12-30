@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Camera, Search, Star, TrendingDown, TrendingUp, Utensils, X, type LucideProps } from 'lucide-react';
 import { initials } from '../mobile/format';
@@ -89,12 +89,12 @@ export function PhotoButton({ label, onPick }: { label: string; onPick: (image: 
 }
 
 /** A window on top of the page. Mount it to open it. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, onClose, stay = false, children }: { title: string; onClose: () => void; /** Only its own button closes it: what it shows cannot be seen again */ stay?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
   return (
-    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="sheet"><header><h2>{title}</h2><IconButton label="Close" icon={X} onClick={onClose} /></header>{children}</div>
+    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!stay) onClose(); }} onClick={(e) => { if (e.target === ref.current && !stay) onClose(); }}>
+      <div className="sheet"><header><h2>{title}</h2>{!stay && <IconButton label="Close" icon={X} onClick={onClose} />}</header>{children}</div>
     </dialog>
   );
 }
@@ -121,12 +121,13 @@ export function Toasts({ children }: { children: ReactNode }) {
   return <ToastContext.Provider value={show}>{children}<div role="status" className={`toast ${message?.bad ? 'bad' : ''}`}>{message?.text}</div></ToastContext.Provider>;
 }
 
-export type NavItem = { to: string; title: string; icon: Icon; count?: number };
+/** `group` starts a new part of the menu */
+export type NavItem = { to: string; title: string; icon: Icon; count?: number; group?: string };
 export const Shell = ({ brand, items, name, detail, picture }: { brand: string; items: NavItem[]; name: string; detail: string; picture?: string | null }) => (
   <div className="shell">
     <nav className="side" aria-label="Main">
       <div className="brand">{brand}</div>
-      {items.map(({ to, title, icon: I, count }) => <NavLink key={to} to={to}><I size={21} aria-hidden />{title}{count ? <span className="count">{count}</span> : null}</NavLink>)}
+      {items.map(({ to, title, icon: I, count, group }) => <Fragment key={to}>{group && <span className="group">{group}</span>}<NavLink to={to}><I size={21} aria-hidden />{title}{count ? <span className="count">{count}</span> : null}</NavLink></Fragment>)}
       <div className="who"><Avatar name={name} image={picture} /><span><b>{name}</b><small>{detail}</small></span></div>
     </nav>
     <main><Outlet /></main>
@@ -141,7 +142,14 @@ export function Head({ title, text, children }: { title: string; text?: ReactNod
   return <div className="head"><div><h1>{title}</h1>{text && <p>{text}</p>}</div>{children && <div className="actions">{children}</div>}</div>;
 }
 export const Empty = ({ title, text, children }: { title: string; text?: string; children?: ReactNode }) => <div className="empty"><h2>{title}</h2>{text && <p>{text}</p>}{children}</div>;
-export const Waiting = ({ error, retry }: { error?: string; retry: () => void }) => (error ? <Card><Empty title="Could not load this page" text={error}><Button onClick={retry}>Try again</Button></Empty></Card> : <div className="waiting" role="status" aria-label="Loading" />);
+/** Grey shapes where the page will be, so nothing jumps when it arrives */
+export const Bones = ({ rows = 3 }: { rows?: number }) => (
+  <div role="status" aria-label="Loading" className="stack">
+    <div className="grid">{[1, 2, 3, 4].map((n) => <span key={n} className="bone c3" style={{ height: 104 }} />)}</div>
+    <Card><div className="stack" style={{ gap: 14 }}>{Array.from({ length: rows }, (_, i) => <span key={i} className="bone" style={{ height: 44, width: `${100 - i * 9}%` }} />)}</div></Card>
+  </div>
+);
+export const Waiting = ({ error, retry }: { error?: string; retry: () => void }) => (error ? <Card><Empty title="Could not load this page" text={error}><Button onClick={retry}>Try again</Button></Empty></Card> : <Bones />);
 
 /** One bar a day. Hover or tab to a bar for its numbers; the last one is today. */
 export function DayBars({ label, days }: { label: string; days: { key: string; name: string; value: number; tip: string }[] }) {

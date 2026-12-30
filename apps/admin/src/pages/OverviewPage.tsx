@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Phone, Star } from 'lucide-react';
 import { dayName } from '@shared/orders';
 import { Button, Card, Change, Choice, DayBars, Empty, Fact, Head, Photo, Tag, Waiting } from '@shared/ui';
+import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../packages/mobile/format';
 import { getOrders, getOverview, type Order } from '../lib/data';
@@ -41,6 +42,7 @@ export default function OverviewPage() {
     const [overview, problems] = await Promise.all([getOverview(days), getOrders('problem')]);
     return { overview, problems, now: Date.now() };
   }, days, 15000);
+  useLive(() => void reload());
   const o = data?.overview;
   const riders = o?.riders;
   const team = riders ? riders.delivering + riders.free + riders.off_duty : 0;
@@ -64,7 +66,7 @@ export default function OverviewPage() {
           )}
           <NeedsYou orders={data.problems} count={o.problems} now={data.now} onChanged={reload} />
           <Card title="Restaurants, by orders" className={days > 1 ? 'c8' : ''} side={<Link to="/restaurants">All restaurants</Link>}>
-            <div className="scroll">
+            <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
               <table style={{ minWidth: 640 }}>
                 <thead><tr><th>Restaurant</th><th className="num">Orders</th><th className="num">Food sold</th><th className="num">Accepts in</th><th className="num">Delivered in</th><th className="num">Rating</th></tr></thead>
                 <tbody>
@@ -82,7 +84,7 @@ export default function OverviewPage() {
 
 function Riders({ delivering, free, off_duty, team }: { delivering: number; free: number; off_duty: number; team: number }) {
   if (!team) return <p className="small">No riders yet. Add one under Riders.</p>;
-  const parts: [string, number, string][] = [['delivering', delivering, 'var(--plum)'], ['free', free, 'var(--sun)'], ['off duty', off_duty, '#d8cad3']];
+  const parts: [string, number, string][] = [['delivering', delivering, 'var(--plum)'], ['free', free, 'var(--sun)'], ['off duty', off_duty, 'var(--edge)']];
   return (
     <>
       <div aria-hidden style={{ display: 'flex', gap: 2, height: 14, borderRadius: 7, overflow: 'hidden' }}>{parts.map(([name, n, background]) => n > 0 && <span key={name} style={{ flex: n, background }} />)}</div>

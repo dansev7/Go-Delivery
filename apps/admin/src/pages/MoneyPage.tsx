@@ -54,7 +54,7 @@ export default function MoneyPage() {
           </Card>
           <Card title="Restaurants" className="c8" side={m.restaurants.length > 0 ? <Button kind="line" icon={Download} onClick={() => download(`restaurants-${days}-days.csv`, [['Restaurant', 'Phone', 'Orders', 'Food (Br)', 'Commission (Br)', 'To pay (Br)'], ...m.restaurants.map((r) => [r.name, r.phone_number ?? '', r.orders, r.food, r.commission, r.payout])])}>Download</Button> : undefined}>
             {m.restaurants.length === 0 ? <Empty title="No orders in this period" /> : (
-              <div className="scroll"><table style={{ minWidth: 520 }}>
+              <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways"><table style={{ minWidth: 520 }}>
                 <thead><tr><th>Restaurant</th><th className="num">Orders</th><th className="num">Food</th><th className="num">Commission</th><th className="num">To pay</th></tr></thead>
                 <tbody>{m.restaurants.map((r) => <tr key={r.restaurant_id}><td><b>{r.name}</b></td><td className="num">{r.orders}</td><td className="num">{birr(r.food)}</td><td className="num">{birr(r.commission)}</td><td className="num"><b>{birr(r.payout)}</b></td></tr>)}</tbody>
               </table></div>
