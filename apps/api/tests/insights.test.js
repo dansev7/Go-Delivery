@@ -39,3 +39,26 @@ test('themes are counted from what guests wrote', () => {
   assert.match(about('Temperature').bad_quote, /cold/);
   assert.equal(about('Price'), undefined);
 });
+
+const { findOddDays, isOdd, readSteps } = require('../services/insights/office');
+const daily = (f) => Array.from({ length: 43 }, (_, i) => ({ date: `day ${i}`, weekday: i % 7, orders: 50, cancelled: 1, minutes: 35, ...f(i) }));
+
+test('an ordinary week raises no alarm, an odd day does', () => {
+  assert.deepEqual(findOddDays(daily((i) => ({ orders: 50 + (i % 3) }))), []);
+  const [odd, ...others] = findOddDays(daily((i) => (i === 40 ? { orders: 4 } : {})));
+  assert.deepEqual([odd.what, odd.value, odd.usual, others.length], ['orders', 4, 50, 0]);
+  assert.equal(findOddDays(daily((i) => (i === 41 ? { cancelled: 14 } : {})))[0].what, 'cancelled');
+  assert.equal(findOddDays(daily((i) => (i === 39 ? { minutes: 95 } : {})))[0].what, 'minutes');
+  assert.equal(findOddDays(daily(() => ({})), [{ weeks_ago: 0, orders: 2 }, { weeks_ago: 1, orders: 30 }, { weeks_ago: 2, orders: 31 }, { weeks_ago: 3, orders: 29 }])[0].usual, 30);
+});
+
+test('chance and too little history are not called odd', () => {
+  assert.equal(isOdd(8, [5, 6, 4, 5]), false);
+  assert.equal(isOdd(100, [5, 6]), false);
+  assert.equal(isOdd(0, [0, 0, 0, 0]), false);
+});
+
+test('the slowest step is the one furthest over its aim', () => {
+  assert.equal(readSteps({ accept: 4, find_rider: 20, cook: 30, wait_for_pickup: 3, ride: 20 }).slowest, 'find_rider');
+  assert.equal(readSteps({ accept: 1, find_rider: null, cook: 10, wait_for_pickup: 1, ride: 9 }).slowest, null);
+});
