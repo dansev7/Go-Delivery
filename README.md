@@ -38,4 +38,4 @@ The tests start the real server with its own temporary database and a stand-in f
 - An order counts as paid only after the server has checked it with Chapa.
 - Each person can reach only their own records.
 
-More: [architecture](docs/ARCHITECTURE.md), [strategy](docs/ARCHITECTURE_STRATEGY.md), [roadmap](docs/PROJECT_ROADMAP.md), [decisions](docs/TECHNICAL_DECISIONS.md), [audit](docs/PROJECT_AUDIT.md), [known issues](docs/KNOWN_ISSUES.md), [technologies](docs/TECHNOLOGY_INVENTORY.md), [changelog](docs/CHANGELOG.md).
+More: [architecture](docs/ARCHITECTURE_OVERVIEW.md), [strategy](docs/ARCHITECTURE_STRATEGY.md), [roadmap](docs/MODERNIZATION_ROADMAP.md), [decisions](docs/TECHNICAL_DECISIONS.md), [audit](docs/PROJECT_AUDIT.md), [known issues](docs/KNOWN_ISSUES.md), [technologies](docs/TECHNOLOGY_INVENTORY.md), [changelog](docs/CHANGELOG.md).

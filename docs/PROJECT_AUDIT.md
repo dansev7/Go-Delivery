@@ -20,7 +20,7 @@ Not planned, because they would add cost or risk without use today: microservice
 
 ## What exists
 
-Customers order food in a mobile app and pay through Chapa. Restaurants confirm paid orders in a web dashboard. Riders accept and deliver them in a second mobile app. Admins manage everything in another dashboard. One API and one PostgreSQL database serve all four. See [the architecture](ARCHITECTURE.md).
+Customers order food in a mobile app and pay through Chapa. Restaurants confirm paid orders in a web dashboard. Riders accept and deliver them in a second mobile app. Admins manage everything in another dashboard. One API and one PostgreSQL database serve all four. See [the architecture](ARCHITECTURE_OVERVIEW.md).
 
 ## Findings
 
