@@ -31,5 +31,4 @@
 .group { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
 .choice-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 44px 44px; gap: 8px; align-items: center; } .choice-row input, .group-head input { width: 100%; min-height: 44px; border: 1px solid var(--edge); border-radius: 10px; padding: 0 12px; background: var(--card); }
 .choice-row.off input { color: var(--muted); text-decoration: line-through; } .group-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
-.check { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; font-weight: 600; } .check input { width: 20px; height: 20px; accent-color: var(--ink); }
 @media (max-width: 560px) { .choice-row { grid-template-columns: minmax(0, 1fr) 44px 44px; } .choice-row input:first-child { grid-column: 1 / -1; } .choice-row { padding-bottom: 8px; } }
