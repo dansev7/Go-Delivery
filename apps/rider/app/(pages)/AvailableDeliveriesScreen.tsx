@@ -1,18 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { errorText } from '@shared/api';
 import { birr, plural } from '@shared/format';
-import { Banknote, Package, PackageCheck, Soup } from '@shared/icons';
+import { Banknote, Package, PackageCheck, Soup, Star } from '@shared/icons';
 import { useSession } from '@shared/session';
 import { color, lift } from '@shared/theme';
 import { timeText } from '@shared/time';
 import { BackButton, Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, styles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { Stops } from '../../components/Stops';
-import { accept, getAvailable, type Delivery } from '../../lib/api';
-import { pointOf } from '../../lib/geo';
-import { distance, kmText } from '@shared/geo';
+import { accept, getAvailable, skip, type Delivery } from '../../lib/api';
+import { kmText } from '@shared/geo';
 import { useMyPosition } from '../../lib/useMyPosition';
 
 export default function AvailableDeliveriesScreen() {
@@ -21,7 +20,16 @@ export default function AvailableDeliveriesScreen() {
   const me = useMyPosition();
   const [taking, setTaking] = useState<number>();
   const [open, setOpen] = useState<number>();
-  const { data, error, refreshing, refresh, reload } = useLoad(getAvailable, { every: 10000 });
+  const { data, error, refreshing, refresh, reload } = useLoad(() => getAvailable(me), { every: 10000 });
+  // The first list came before the phone knew where it is
+  const located = Boolean(me);
+  useEffect(() => { if (located) void reload(); }, [located, reload]);
+
+  const pass = async (d: Delivery) => {
+    try { await skip(d.order_id); } catch (e) { Alert.alert('Not skipped', errorText(e, 'Please try again.')); }
+    setOpen(undefined);
+    reload();
+  };
 
   const take = async (d: Delivery) => {
     setTaking(d.order_id);
@@ -34,7 +42,7 @@ export default function AvailableDeliveriesScreen() {
       reload();
     }
   };
-  const away = (d: Delivery) => { const p = pointOf(d); return me && p ? `${kmText(distance(me, p))} from you` : null; };
+  const away = (d: { distance_km: number | null }) => (d.distance_km === null ? null : `${kmText(d.distance_km)} from you`);
   const current = data?.find((d) => d.order_id === open) ?? data?.[0];
 
   return (
@@ -49,6 +57,7 @@ export default function AvailableDeliveriesScreen() {
             <Photo image={current.restaurant_image} style={{ height: 160, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} />
             <View style={{ position: 'absolute', left: 14, top: 14, gap: 6 }}>
               <Tag title={`Order ${current.order_id}, ${plural(current.item_count, 'item')}`} kind="quiet" icon={Package} />
+              {data!.length > 1 && current === data![0] && current.distance_km !== null && <Tag title="Best for you now" kind="soon" icon={Star} />}
               {current.order_status === 'ready' ? <Tag title="Ready now" kind="good" icon={PackageCheck} /> : <Tag title="Still cooking" kind="cook" icon={Soup} />}
               {current.cash_to_collect && <Tag title={`Collect ${birr(current.cash_to_collect)} in cash`} kind="soon" icon={Banknote} />}
             </View>
@@ -58,6 +67,7 @@ export default function AvailableDeliveriesScreen() {
               <T style={{ color: color.muted, marginTop: 4, marginBottom: 18 }}>{['for you', away(current)].filter(Boolean).join(', ')}</T>
               <Stops from={current.restaurant_name} fromDetail={current.restaurant_location} to={current.customer_name} toDetail={current.delivery_address} />
               <Button title="Take this delivery" height={64} busy={taking === current.order_id} disabled={taking !== undefined && taking !== current.order_id} onPress={() => take(current)} style={{ marginTop: 20 }} />
+              <Button title="Not this one" kind="soft" height={50} disabled={taking !== undefined} onPress={() => pass(current)} style={{ marginTop: 10 }} />
             </View>
           </View>
         )}
