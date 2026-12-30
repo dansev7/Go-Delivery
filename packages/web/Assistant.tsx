@@ -27,7 +27,7 @@ export function Assistant<A extends Answer = Answer>({ url, hello, starters, pla
     setText('');
     setBusy(true);
     try {
-      const { data } = await api.post<A>(url, { messages: asked.map((s) => ({ role: s.role, text: s.text })) }, { timeout: 90000 });
+      const { data } = await api.post<A>(url, { messages: asked.slice(-9).map((s) => ({ role: s.role, text: s.text })) }, { timeout: 90000 });
       setSaid([...asked, { role: 'assistant', text: data.reply, answer: data }]);
     } catch (e) {
       setSaid([...asked, { role: 'assistant', text: errorText(e, 'I could not answer that. Please try again.'), failed: true }]);

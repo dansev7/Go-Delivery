@@ -1,6 +1,7 @@
 // The assistants: what they may see, what they may say, and what happens when AI fails
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { readConversation } = require('../services/ai/shapes');
 const { start, stop, call, sql, users, ai, deliveredOrder } = require('./helpers');
 
 let restaurant, items;
@@ -32,6 +33,8 @@ test('the assistant looks at the real menu and shows dishes as the database has 
 test('an invented price is not passed on', async () => {
   ai.answer = () => say({ reply: 'The Margherita is only 99 birr today!', dish_ids: [items[0].menu_item_id], next: [] });
   assert.ok(!(await food('pizza please')).data.reply.includes('99'));
+  ai.answer = () => say({ reply: 'Only ETB 99 today', dish_ids: [items[0].menu_item_id], next: [] });
+  assert.ok(!(await food('pizza please')).data.reply.includes('99'), 'the currency may stand first');
   ai.answer = () => say({ reply: 'These cost less than 400 Br.', dish_ids: [items[0].menu_item_id], next: [] });
   assert.match((await food('pizza under 400')).data.reply, /400 Br/, 'what the customer said may be repeated');
 });
@@ -63,6 +66,12 @@ test('one person cannot use up everything', async () => {
   assert.equal(answers.filter((s) => s === 'ai').length, 8);
 });
 
+test('a long conversation goes on', () => {
+  const messages = Array.from({ length: 61 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', text: `line ${i}` }));
+  assert.equal(readConversation(messages).at(-1).content, 'line 60');
+  assert.ok(readConversation(messages).length <= 9);
+});
+
 test('only customers ask about food, and only with a question', async () => {
   assert.equal((await call('POST', '/assistant/food', { body: { messages: [{ role: 'user', text: 'hi' }] } })).status, 401);
   assert.equal((await food('hi', 'manager1')).status, 403);
@@ -88,7 +97,7 @@ test('a manager gets answers about their own restaurant only, whatever the quest
   ai.requests.length = 0;
   await manager('Sales of the last week?', 'manager2');
   assert.equal(seen.orders, 0, 'the other manager sees their own zero');
-  assert.equal((await manager('hi', 'customer')).status, 403);
+  assert.equal((await manager('hi', 'rider')).status, 403);
 });
 
 test('the usual questions of a manager are answered without AI too', async () => {

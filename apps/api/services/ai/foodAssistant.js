@@ -61,7 +61,7 @@ const tools = (userId, from) => ({
   },
 });
 
-const amounts = (text_) => [...text_.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:br\b|birr|etb|ብር)/gi)].map((m) => Number(m[1].replaceAll(',', '')));
+const amounts = (text_) => [...text_.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:br\b|birr|etb|ብር)|(?:\bbr\.?|birr|etb|ብር)\s*(\d[\d,]*(?:\.\d+)?)/gi)].map((m) => Number((m[1] ?? m[2]).replaceAll(',', '')));
 
 /** Shows the dishes as the database has them, and drops a sentence with a price that nobody gave */
 const check = (said, from) => async (answer) => {
