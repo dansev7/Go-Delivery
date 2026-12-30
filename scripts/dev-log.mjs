@@ -21,7 +21,7 @@ writeFileSync('docs/DEVELOPMENT_LOG.md', `# Development log
 
 Every change of the smart platform milestone, oldest first. Written by \`node scripts/dev-log.mjs\` from the Git history; do not edit it by hand.
 
-Before each push all API tests, type checks, lint and builds ran; GitHub repeats them for every push. What was tested beyond that is in [FINAL_REPORT.md](FINAL_REPORT.md).
+Type checks and the tests of the changed part ran before a commit; the whole set ran several times and at the end. The results are in [FINAL_REPORT.md](FINAL_REPORT.md).
 
 | # | Commit | Date | Phase | What | Where |
 |---|---|---|---|---|---|
