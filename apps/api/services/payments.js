@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const { query, pool } = require('../config/db');
 const chapa = require('./chapa');
+const { orderChanged } = require('./live');
 
 const CURRENCY = 'ETB';
 /** An order that is not paid in this time is cancelled: its prices, dishes and promo code are not held for ever */
@@ -55,6 +56,7 @@ const confirmPayment = async (reference) => {
       ? await db.query("UPDATE Orders SET payment_status = 'paid', payment_ref = $2 WHERE order_id = $1 RETURNING *", [order.order_id, reference])
       : { rows: [order] };
     await db.query('COMMIT');
+    if (first) orderChanged(updated);
     if (!first) console.warn(`Order ${order.order_id} was paid twice: ${reference} has to go back`);
     return updated;
   } catch (error) {

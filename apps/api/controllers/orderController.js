@@ -1,5 +1,6 @@
 // controllers/orderController.js
 const { useAddress } = require('../queries/customerQueries');
+const { orderChanged } = require('../services/live');
 const { arrivesIn } = require('../services/dispatch');
 const orderQueries = require('../queries/orderQueries');
 const { FlowError, WITH_RIDER, cancelByCustomer, moveByOffice, moveByRestaurant } = require('../services/orderFlow');
@@ -172,6 +173,7 @@ const updatePaymentStatus = async (req, res) => {
     if (!updatedOrder) {
       return res.status(404).json({ message: 'Order not found' });
     }
+    orderChanged(updatedOrder);
     res.json(updatedOrder);
   } catch (error) {
     console.error('updatePaymentStatus:', error.message);

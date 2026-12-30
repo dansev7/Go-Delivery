@@ -3,6 +3,7 @@
 // pays something else than was shown.
 const { pool } = require('../config/db');
 const { isOpen } = require('../utils/hours');
+const { orderChanged } = require('./live');
 const { pickChoices } = require('./options');
 const { getSettings } = require('./settings');
 
@@ -119,6 +120,7 @@ const placeOrder = async ({ paymentMethod = 'chapa', address, requestId = null, 
       );
     }
     await db.query('COMMIT');
+    orderChanged(order);
     return { order, isNew: true };
   } catch (error) {
     await db.query('ROLLBACK');
