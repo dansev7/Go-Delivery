@@ -51,4 +51,14 @@ const search = async (text, options) => {
   return { wants, ...await findDishes(wants, options) };
 };
 
-module.exports = { search, findDishes, show };
+const popular = async (limit = 8) => {
+  const { dishes } = await findDishes({ popular: true }, { limit: 5000 });
+  const places = new Map();
+  return dishes.sort((a, b) => Number(b.open) - Number(a.open) || b.sold - a.sold).filter((d) => {
+    const n = places.get(d.restaurant_id) ?? 0;
+    places.set(d.restaurant_id, n + 1);
+    return n < 2;
+  }).slice(0, limit);
+};
+
+module.exports = { popular, search, findDishes, show };

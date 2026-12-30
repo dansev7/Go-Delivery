@@ -40,6 +40,11 @@ test('sold out and deleted dishes and closed restaurants are treated as such', a
   await sql('UPDATE Restaurants SET paused_until = NULL');
 });
 
+test('popular dishes come from several kitchens', async () => {
+  const { data } = await call('GET', '/public/popular');
+  assert.ok(data.length >= 2 && data.every((d) => data.filter((x) => x.restaurant_id === d.restaurant_id).length <= 2));
+});
+
 test('search survives odd input', async () => {
   for (const odd of ["'; DROP TABLE Orders; --", '100% _\\', '((', '']) assert.ok(Array.isArray((await search(odd)).dishes), odd);
   assert.equal((await call('GET', `/public/search?q=${'x'.repeat(400)}`)).status, 400);

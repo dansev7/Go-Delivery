@@ -3,7 +3,7 @@ const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { ApplicationError, apply } = require('../services/applications');
 const discover = require('../queries/discoverQueries');
-const { search } = require('../services/discover');
+const { popular, search } = require('../services/discover');
 const { numericParams } = require('../utils/access');
 const { handle } = require('../utils/handle');
 const { positionOf } = require('../utils/position');
@@ -20,6 +20,8 @@ router.get('/restaurants/:id', numericParams('id'), handle(async (req, res) => {
   const [menu, reviews] = await Promise.all([discover.getMenu(place.restaurant_id), discover.getPlaceReviews(place.restaurant_id)]);
   res.json({ ...place, menu, reviews });
 }));
+// What sells most right now, from kitchens that are open; not more than two dishes of one
+router.get('/popular', handle(async (req, res) => res.json(await popular())));
 // ?q=spicy chicken under 300 birr &lat= &lng=
 router.get('/search', handle(async (req, res) => {
   const text = typeof req.query.q === 'string' ? req.query.q.trim() : '';

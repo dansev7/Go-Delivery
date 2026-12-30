@@ -24,7 +24,7 @@ app.set('json replacer', function (key, value) {
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3000', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:8081'];
+  : ['http://localhost:3000', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:8081'];
 
 app.use(securityHeaders);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
