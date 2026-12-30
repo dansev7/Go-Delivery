@@ -60,4 +60,8 @@ test('an application becomes an account only after the office agreed', async () 
   const signedIn = await call('POST', '/users/login', { body: data });
   assert.deepEqual([signedIn.status, signedIn.data.user.role], [200, 'rider']);
   assert.ok(!JSON.stringify(await sql('SELECT * FROM Applications')).includes(data.password), 'the password is kept nowhere');
+
+  // Who leaves takes their details along
+  assert.equal((await call('DELETE', `/riders/${signedIn.data.user.user_id}`, { as: 'admin' })).status, 200);
+  assert.deepEqual((await sql('SELECT name FROM Applications')).map((a) => a.name), ['Sara']);
 });
