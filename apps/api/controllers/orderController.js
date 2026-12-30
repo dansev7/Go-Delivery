@@ -1,7 +1,8 @@
 // controllers/orderController.js
 const { useAddress } = require('../queries/customerQueries');
+const { arrivesIn } = require('../services/dispatch');
 const orderQueries = require('../queries/orderQueries');
-const { FlowError, cancelByCustomer, moveByOffice, moveByRestaurant } = require('../services/orderFlow');
+const { FlowError, WITH_RIDER, cancelByCustomer, moveByOffice, moveByRestaurant } = require('../services/orderFlow');
 const { OrderError, placeOrder, quoteOrder } = require('../services/ordering');
 const { isAdmin, managesRestaurant, canAccessOrder, forbidden } = require('../utils/access');
 const { validPosition } = require('../utils/position');
@@ -68,6 +69,10 @@ const getOrder = async (req, res) => {
     const details = await orderQueries.getOrderDetails(order.order_id);
     // What the platform keeps is between the office and the restaurant
     if (order.customer_id === req.user.userId || order.rider_id === req.user.userId) delete details.commission;
+    const at = (latitude, longitude) => ({ latitude, longitude });
+    details.arrives_in = arrivesIn(at(details.rider_latitude, details.rider_longitude), at(details.latitude, details.longitude));
+    // How to reach the customer is the rider's business only while the delivery lasts
+    if (order.rider_id === req.user.userId && !WITH_RIDER.includes(order.order_status)) for (const field of ['note', 'latitude', 'longitude']) details[field] = null;
     res.json(details);
   } catch (error) {
     console.error('getOrder:', error.message);

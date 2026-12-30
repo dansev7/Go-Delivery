@@ -17,6 +17,8 @@ router.get('/delivered-orders', authMiddleware, roleMiddleware.riderOnly(), ride
 router.put('/accept-order/:order_id', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.acceptOrder);
 router.put('/release/:order_id', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.releaseOrder);
 router.put('/picked-up/:order_id', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.pickUpOrder);
+router.put('/skip/:order_id', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.skip);
+router.get('/stats', authMiddleware, roleMiddleware.riderOnly(), riderController.stats);
 router.put('/position', authMiddleware, roleMiddleware.riderOnly(), riderController.updatePosition);
 router.put('/mark-delivered/:order_id', authMiddleware, numericParams('order_id'), roleMiddleware.riderOnly(), riderController.completeOrder);
 
