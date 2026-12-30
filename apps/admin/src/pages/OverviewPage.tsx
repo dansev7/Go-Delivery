@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Phone, Star } from 'lucide-react';
 import { dayName } from '@shared/orders';
 import { Button, Card, Change, Choice, DayBars, Empty, Fact, Head, Photo, Tag, Waiting } from '@shared/ui';
+import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../packages/mobile/format';
 import { getOrders, getOverview, type Order } from '../lib/data';
@@ -41,6 +42,7 @@ export default function OverviewPage() {
     const [overview, problems] = await Promise.all([getOverview(days), getOrders('problem')]);
     return { overview, problems, now: Date.now() };
   }, days, 15000);
+  useLive(() => void reload());
   const o = data?.overview;
   const riders = o?.riders;
   const team = riders ? riders.delivering + riders.free + riders.off_duty : 0;

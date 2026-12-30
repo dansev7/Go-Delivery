@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { stateOf, whenText } from '@shared/orders';
 import { Button, Card, Choice, Empty, Head, SearchBox, Tag, Waiting } from '@shared/ui';
+import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
 import { getOrders, PAGE, type Order, type OrderFilter } from '../lib/data';
@@ -27,6 +28,7 @@ export default function OrdersPage() {
     }
     return { orders, more, now: Date.now() };
   }, `${filter} ${pages} ${query}`, 15000);
+  useLive(() => void reload());
   const [openId, setOpenId] = useState<number>();
   const opened = data?.orders.find((o) => o.order_id === openId);
 
