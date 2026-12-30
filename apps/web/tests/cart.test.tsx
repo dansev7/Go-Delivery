@@ -41,7 +41,7 @@ const place = (id: number, name: string): CartPlace => ({ restaurant_id: id, nam
 function Shop() {
   const cart = useCart();
   const add = (p: CartPlace, id: number) => cart.add(p, [{ dish: { ...pizza, menu_item_id: id, options: [] } as unknown as Dish, choices: [], note: '', quantity: 1 }]);
-  return <><p>{cart.place?.name ?? 'empty'}: {cart.count} for {cart.total}</p><button onClick={() => add(place(1, 'Bella'), 1)}>From Bella</button><button onClick={() => add(place(2, 'Merkato'), 2)}>From Merkato</button></>;
+  return <><p>{cart.place?.name ?? 'empty'}: {cart.count} for {cart.total}</p><button onClick={() => add({ ...place(1, 'Bella'), menu: ['all of it'] } as CartPlace, 1)}>From Bella</button><button onClick={() => { cart.clear(); document.title = localStorage.getItem('cart')!; }}>Pay</button><button onClick={() => add(place(2, 'Merkato'), 2)}>From Merkato</button></>;
 }
 
 describe('the cart of the website', () => {
@@ -56,6 +56,13 @@ describe('the cart of the website', () => {
     await user.click(screen.getByText('From Merkato'));
     await user.click(screen.getByRole('button', { name: 'Start a new order' }));
     expect(screen.getByText('Merkato: 1 for 420')).toBeTruthy();
+  });
+  it('is empty the moment the browser leaves for the payment page', async () => {
+    render(<CartProvider><Shop /></CartProvider>);
+    await userEvent.click(screen.getByText('From Bella'));
+    expect(localStorage.getItem('cart')).not.toContain('all of it');
+    await userEvent.click(screen.getByText('Pay')); // keeps what is stored before React draws again
+    expect(JSON.parse(document.title)).toEqual({ place: null, lines: [] });
   });
   it('survives closing the page, and nonsense in the storage', async () => {
     const { unmount } = render(<CartProvider><Shop /></CartProvider>);
