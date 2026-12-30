@@ -69,6 +69,7 @@ if (process.env.ENABLE_SAAS === 'true') {
   app.use('/api/billing', require('./routes/billingRoutes'));
 }
 
+app.use('/api/public', require('./routes/publicRoutes'));
 app.use('/api/users', require('./routes/userRoutes'));
 app.use('/api/restaurants', require('./routes/restaurantRoutes'));
 app.use('/api/menu-items', require('./routes/menuItemRoutes'));
