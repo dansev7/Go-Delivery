@@ -17,6 +17,7 @@
     "rider:phone": "node scripts/dev.mjs rider --device",
     "test": "npm --prefix apps/api test",
     "smoke": "node scripts/smoke-test.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "check": "node scripts/check.mjs"
   }
 }
