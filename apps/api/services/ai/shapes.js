@@ -7,7 +7,7 @@ const shape = (properties) => ({ type: 'object', properties, required: Object.ke
 
 /** Conversations come from the app: keep only what a conversation needs, and not too much of it */
 const readConversation = (value) => {
-  if (!Array.isArray(value) || !value.length || value.length > 40) return null;
+  if (!Array.isArray(value)) return null; // however long it is, only the end counts
   const messages = value.slice(-9).map((m) => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', content: typeof m?.text === 'string' ? m.text.trim().slice(0, 600) : '' })).filter((m) => m.content);
   while (messages[0]?.role === 'assistant') messages.shift();
   return messages.at(-1)?.role === 'user' ? messages : null;

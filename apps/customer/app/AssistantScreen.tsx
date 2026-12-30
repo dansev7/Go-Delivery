@@ -28,7 +28,7 @@ export default function AssistantScreen() {
     setText('');
     setBusy(true);
     try {
-      const answer = await askFood(asked.map(({ role, text: t }) => ({ role, text: t })));
+      const answer = await askFood(asked.slice(-9).map(({ role, text: t }) => ({ role, text: t })));
       setSaid([...asked, { role: 'assistant', text: answer.reply, answer }]);
     } catch (e) {
       setSaid([...asked, { role: 'assistant', text: errorText(e, 'I could not answer that. Please try again.'), failed: true }]);
