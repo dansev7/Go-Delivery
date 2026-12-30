@@ -14,24 +14,26 @@ Status: done, **now**, next, later. A milestone is done when its acceptance line
 | 8 | Live updates and notifications | built, apps still have to be linked to Expo | An order change reaches the other apps without reloading |
 | 9 | Security and performance pass | done | Lists are paged, load tested, Express 5, newer Node LTS |
 | 10 | Professional ordering: options, addresses, promo codes, cash, fees, payouts, two-step delivery | done | Every rule is covered by tests, all four apps walked through |
-| 11 | Smart platform: website, assistants, insights, complaints, applications, live updates, dark theme, demo data | **now** | Each point below is ticked |
-| 12 | Release readiness | next | Real payment tested, licensed photos, backups, deployment guide |
+| 11 | Smart platform: website, assistants, insights, complaints, applications, live updates, dark theme, demo data | done | Each point below is ticked |
+| 12 | Release readiness | **now**, waits for the owner | Real payment tested, licensed photos, backups, deployment guide |
 
 The approved design is on the [design board](https://claude.ai/artifact/SGowDa8LkfMeMspXTb5GuZ) (private to the project owner).
 
 ## Milestone 11 tasks
 In this order, because later points build on earlier ones.
 
-- [ ] Foundation: audit, environment files, standards, development log
-- [ ] Design system: dark theme, skeletons, charts, menus, live updates
-- [ ] Discovery API: public menus, search in plain words, suggestions, own insights
-- [ ] AI service: provider, limits, cost control, built-in fallback
-- [ ] Customer website with a public landing page
-- [ ] Restaurant insights and assistant
-- [ ] Rider: skip, best first, arrival estimate, statistics
-- [ ] Office: complaints, applications, insights and assistant
-- [ ] Phone apps: welcome, suggestions, assistant, help
-- [ ] Tests, demo data, documents, screenshots
+- [x] Foundation: audit, environment files, standards, development log
+- [x] Design system: dark theme, skeletons, charts, menus, live updates
+- [x] Discovery API: public menus, search in plain words, suggestions, own insights
+- [x] AI service: provider, limits, cost control, built-in fallback
+- [x] Customer website with a public landing page
+- [x] Restaurant insights and assistant
+- [x] Rider: skip, best first, arrival estimate, statistics
+- [x] Office: complaints, applications, insights and assistant
+- [x] Phone apps: welcome, suggestions, assistant, help
+- [x] Tests, demo data, documents, screenshots
+
+**Decisions:** [15 to 19](TECHNICAL_DECISIONS.md). **Limits:** no real AI key, payment or phone was available for a test; the rest is in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Every change is in the [development log](DEVELOPMENT_LOG.md).
 
 ## Milestone 2 tasks
 - [x] Record accepted, picked up and delivered times
@@ -44,7 +46,8 @@ In this order, because later points build on earlier ones.
 - [x] Put the SaaS module behind a switch
 
 ## Screens to keep when redesigning
-**Customer:** welcome, sign in, sign up, home, search, restaurant, dish, checkout with Chapa, payment success, orders, order detail, review, profile, edit profile, change password, contact, FAQ, about, privacy, terms.
+**Customer website:** start page, food, restaurant, checkout, orders, order, you, ask, join, sign in, information.
+**Customer app:** welcome, sign in, sign up, home, search, restaurant, dish, checkout with Chapa, payment success, orders, order detail, review, profile, edit profile, change password, contact, FAQ, about, privacy, terms.
 **Rider:** sign in, map home, available deliveries, accepted deliveries, earnings, history, profile and its pages.
 **Restaurant:** sign in, dashboard, orders, menu, restaurant details, reviews, account.
 **Admin:** sign in, dashboard, restaurants, orders, categories, riders, users, account.
