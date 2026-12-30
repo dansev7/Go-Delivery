@@ -1,5 +1,7 @@
 // For visitors without an account: they can look at everything there is to eat
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
+const { ApplicationError, apply } = require('../services/applications');
 const discover = require('../queries/discoverQueries');
 const { search } = require('../services/discover');
 const { numericParams } = require('../utils/access');
@@ -23,6 +25,18 @@ router.get('/search', handle(async (req, res) => {
   const text = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (text.length > 300) return res.status(400).json({ message: 'Please use fewer words' });
   res.json(await search(text, { from: positionOf(req.query) }));
+}));
+
+// A restaurant or rider wants to join. Few people do that five times an hour.
+const few = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'We already have your application. Please call us if something is missing.' } });
+router.post('/applications', few, handle(async (req, res) => {
+  try {
+    await apply(req.body);
+    res.set('Cache-Control', 'no-store').status(201).json({ message: 'Thank you. We will call you.' });
+  } catch (error) {
+    if (!(error instanceof ApplicationError)) throw error;
+    res.status(400).json({ message: error.message });
+  }
 }));
 
 module.exports = router;
