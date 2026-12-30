@@ -91,7 +91,8 @@ const getAvailableOrders = async (riderId) => {
     JOIN Restaurants r USING (restaurant_id)
     JOIN Users u ON u.user_id = o.customer_id
     WHERE o.order_status IN ('confirmed', 'preparing', 'ready') AND o.placed AND o.rider_id IS NULL
-      AND NOT EXISTS (SELECT 1 FROM SkippedDeliveries s WHERE s.rider_id = $1 AND s.order_id = o.order_id)
+      AND NOT EXISTS (SELECT 1 FROM SkippedDeliveries s WHERE s.rider_id = $1 AND s.order_id = o.order_id
+        AND s.skipped_at > LOCALTIMESTAMP - INTERVAL '15 minutes') -- then it comes back: somebody has to bring it
     ORDER BY o.promised_at NULLS LAST, o.order_id
     LIMIT 100`, [riderId]);
   return rows;
@@ -116,7 +117,8 @@ const getOrdersOfRider = async (riderId, statuses, { page = 1, size = 50 } = {})
 
 /** Passes on a delivery that nobody has taken yet */
 const skipOrder = (riderId, orderId) => query(
-  `INSERT INTO SkippedDeliveries (rider_id, order_id) SELECT $1, order_id FROM Orders WHERE order_id = $2 AND rider_id IS NULL ON CONFLICT DO NOTHING`, [riderId, orderId]);
+  `INSERT INTO SkippedDeliveries (rider_id, order_id) SELECT $1, order_id FROM Orders WHERE order_id = $2 AND rider_id IS NULL
+   ON CONFLICT (rider_id, order_id) DO UPDATE SET skipped_at = CURRENT_TIMESTAMP`, [riderId, orderId]);
 
 /** How a rider is doing: the last 30 days, and the best hours of the whole city */
 const getStats = async (riderId) => {
