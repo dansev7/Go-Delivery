@@ -8,17 +8,25 @@ import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
 import { newRequest, toOrderLines } from '../../../../packages/mobile/cartLines';
 import { useCart } from '../lib/cart';
-import { getAddresses, getQuote, placeOrder, startPayment, type Quote } from '../lib/data';
+import { getAddresses, getPlace, getQuote, placeOrder, startPayment, type Quote } from '../lib/data';
 import { arrival, stateText, takesOrders } from '../lib/when';
 import { AddressDialog } from '../parts/AddressDialog';
 import { useTitle } from '../parts/Layout';
 import { Sum } from '../parts/Sum';
 import { CartLines } from './PlacePage';
 
+// Kept with the page, so loading it again after a lost answer does not order twice either
+const ATTEMPT = 'attempt';
+const readAttempt = (): { of: string; id: string } => { try { return JSON.parse(sessionStorage.getItem(ATTEMPT) ?? '') as { of: string; id: string }; } catch { return { of: '', id: '' }; } };
+const keepAttempt = (a: { of: string; id: string }) => sessionStorage.setItem(ATTEMPT, JSON.stringify(a));
+
 export default function CheckoutPage() {
   useTitle('Your order');
   const { user, ready } = useVisitor();
-  const { place, lines, clear } = useCart();
+  const { place: saved, lines, clear } = useCart();
+  // Opening times may have changed since the dish was added
+  const { data: fresh } = useLoad(async () => (saved ? getPlace(saved.restaurant_id) : null), saved?.restaurant_id ?? 0, 60000);
+  const place = saved && fresh ? { ...saved, ...fresh } : saved;
   const go = useNavigate();
   const toast = useToast();
   const { data: addresses, reload } = useLoad(async () => (user ? getAddresses() : []), user?.user_id ?? 0);
@@ -50,7 +58,7 @@ export default function CheckoutPage() {
   const riderNote = note ?? address?.note ?? '';
   const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
   // Names this order. Sent again after a lost answer it is the same order; anything changed makes another one.
-  const attempt = useRef({ of: '', id: '' });
+  const attempt = useRef(readAttempt());
 
   if (!ready) return null;
   if (!place || !lines.length) return <div className="wide page"><Empty title="Nothing in your order yet" text="Pick a restaurant and add a dish."><Link className="button" to="/food">See what is open</Link></Empty></div>;
@@ -62,14 +70,17 @@ export default function CheckoutPage() {
     if (!address || !price) return;
     setBusy(true);
     let id: number | undefined;
-    const same = JSON.stringify([wanted, address.address_id, riderNote, paying]);
+    // Not `asked`: pressing again after a lost answer must stay the same order
+    const same = JSON.stringify([place.restaurant_id, toOrderLines(lines), code, address.address_id, riderNote, paying]);
     if (attempt.current.of !== same) attempt.current = { of: same, id: newRequest() };
+    keepAttempt(attempt.current);
     try {
       const placed = await placeOrder(place.restaurant_id, {
         items: toOrderLines(lines), requestId: attempt.current.id, deliveryAddress: address.address, addressId: address.address_id, note: riderNote.trim() || null, latitude: address.latitude, longitude: address.longitude,
         promoCode: price.promo_error ? undefined : code || undefined, paymentMethod: paying, total: price.total_price,
       });
       id = placed.order_id;
+      sessionStorage.removeItem(ATTEMPT); // the same dishes tomorrow are a new order
       if (placed.payment_method === 'chapa') {
         const { checkout_url } = await startPayment(id);
         clear();

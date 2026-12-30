@@ -51,7 +51,9 @@ export default function CheckoutScreen() {
   const paying = method === 'cash' && price?.cash ? 'cash' : 'chapa';
   const riderNote = note ?? address?.note ?? '';
   // Names this order. Sent again after a lost answer it is the same order; anything changed makes another one.
-  const requestId = useMemo(newRequest, [wanted, address, riderNote, paying]);
+  // A new price question (`asked`) is not a change: pressing again after a lost answer must stay the same order.
+  const same = JSON.stringify([place?.restaurant_id, toOrderLines(lines), code, address?.address_id, riderNote, paying]);
+  const requestId = useMemo(newRequest, [same]);
 
   if (!place || lines.length === 0) {
     return <Screen><BackButton /><Notice title="Nothing in your order yet" message="Pick a place to eat and add a dish." action="See what is open" onAction={() => router.replace('/HomeScreen')} /></Screen>;
