@@ -15,6 +15,10 @@ const isOdd = (value, others) => {
   return Math.abs(value - middle) > 3 * spread;
 };
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Sunday 27 December */
+const dayName = ({ date, weekday }) => { const [, month, day] = date.split('-').map(Number); return month ? `${DAYS[weekday]} ${day} ${MONTHS[month - 1]}` : DAYS[weekday]; };
+
 /** Unusual days among the last seven, and today so far */
 const findOddDays = (daily, soFar = []) => {
   const found = [];
@@ -25,7 +29,7 @@ const findOddDays = (daily, soFar = []) => {
   daily.slice(-8, -1).forEach((day, i, week) => {
     const at = daily.length - 1 - week.length + i;
     const same = daily.filter((d, k) => k < at && d.weekday === day.weekday && d.orders + d.cancelled > 0);
-    const name = `${DAYS[day.weekday]} (${day.date})`;
+    const name = dayName(day);
     if (isOdd(day.orders, same.map((d) => d.orders))) found.push({ date: day.date, what: 'orders', value: day.orders, usual: median(same.map((d) => d.orders)), text: `${name} had ${day.orders} orders, usually ${Math.round(median(same.map((d) => d.orders)))}.` });
     const recent = daily.slice(Math.max(0, at - 28), at);
     if (day.cancelled >= 3 && isOdd(day.cancelled, recent.map((d) => d.cancelled))) found.push({ date: day.date, what: 'cancelled', value: day.cancelled, usual: median(recent.map((d) => d.cancelled)), text: `${name} had ${day.cancelled} cancelled orders, usually ${Math.round(median(recent.map((d) => d.cancelled)))}.` });

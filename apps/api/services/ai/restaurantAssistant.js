@@ -99,7 +99,7 @@ const summarize = (userId, restaurantId, all) => {
   const given = { totals: all.totals, busy, forecast: all.forecast, reviews: all.feedback, days: all.days, dishes: all.dishes.slice(0, 25).map(({ name, price, sold, sold_before, revenue, trend, available }) => ({ name, price, sold, sold_before, revenue, trend, available })) };
   return askOnce(userId, `restaurant-${restaurantId}`, given, { system: SUMMARY, messages: [{ role: 'user', content: JSON.stringify(given) }], schema: POINTS }, {
     check: ({ points }) => { if (!points.length) throw new Error('empty summary'); return { points: points.slice(0, 5) }; },
-    builtIn: () => ({ points: facts.describe(all).map((t) => ({ kind: 'note', text: t })) }),
+    builtIn: () => ({ points: facts.describe(all) }),
   });
 };
 
