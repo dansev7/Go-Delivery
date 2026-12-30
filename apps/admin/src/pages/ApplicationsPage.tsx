@@ -19,7 +19,7 @@ function Decide({ application: a, onClose, onDone }: { application: Application;
   const list = CHECKS[a.kind];
   if (account) {
     return (
-      <Dialog title={`${a.name} can start`} onClose={onClose}>
+      <Dialog title={`${a.name} can start`} onClose={onClose} stay>
         <p>Tell them this by phone. The password is shown only now and stored nowhere. They should change it after signing in.</p>
         <div className="fields"><div><small>Email</small><br /><b style={{ overflowWrap: 'anywhere' }}>{account.email}</b></div><div><small>First password</small><br /><b style={{ fontSize: 22 }}>{account.password}</b></div></div>
         <div className="actions"><Button onClick={onClose}>I passed it on</Button></div>

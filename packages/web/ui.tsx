@@ -89,12 +89,12 @@ export function PhotoButton({ label, onPick }: { label: string; onPick: (image: 
 }
 
 /** A window on top of the page. Mount it to open it. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, onClose, stay = false, children }: { title: string; onClose: () => void; /** Only its own button closes it: what it shows cannot be seen again */ stay?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
   return (
-    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <div className="sheet"><header><h2>{title}</h2><IconButton label="Close" icon={X} onClick={onClose} /></header>{children}</div>
+    <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!stay) onClose(); }} onClick={(e) => { if (e.target === ref.current && !stay) onClose(); }}>
+      <div className="sheet"><header><h2>{title}</h2>{!stay && <IconButton label="Close" icon={X} onClick={onClose} />}</header>{children}</div>
     </dialog>
   );
 }
