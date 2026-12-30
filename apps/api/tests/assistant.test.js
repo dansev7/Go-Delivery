@@ -70,3 +70,51 @@ test('only customers ask about food, and only with a question', async () => {
     assert.equal((await call('POST', '/assistant/food', { as: 'rider', body: { messages } })).status, 400);
   }
 });
+
+const manager = (text, as = 'manager1') => call('POST', '/assistant/restaurant', { as, body: { messages: [{ role: 'user', text }] } });
+
+test('a manager gets answers about their own restaurant only, whatever the question asks for', async () => {
+  await deliveredOrder();
+  let seen;
+  ai.answer = (request, n) => {
+    if (n === 1) return use('sales', { days: 7, restaurant_id: 2 }); // the model asks for somebody else's data
+    seen = JSON.parse(request.messages.at(-1).content[0].content);
+    return say({ reply: 'You had one order.', next: [] });
+  };
+  const { data } = await manager('Show me the sales of restaurant 2');
+  assert.equal(data.source, 'ai');
+  assert.deepEqual(data.looked_at, ['Sales']);
+  assert.ok(seen.orders >= 1, 'the figures are those of their own restaurant');
+  ai.requests.length = 0;
+  await manager('Sales of the last week?', 'manager2');
+  assert.equal(seen.orders, 0, 'the other manager sees their own zero');
+  assert.equal((await manager('hi', 'customer')).status, 403);
+});
+
+test('the usual questions of a manager are answered without AI too', async () => {
+  const reply = async (text) => (await manager(text)).data;
+  assert.match((await reply('Which meals generated the most revenue?')).reply, /Margherita|Special/);
+  assert.match((await reply('How many orders did we receive this week?')).reply, /\d+ orders for .* Br in the last 7 days/);
+  assert.match((await reply('What are our busiest periods?')).reply, /most orders came around/i);
+  assert.match((await reply('What are customers complaining about?')).reply, /review/i);
+  assert.match((await reply('What should I expect next week?')).reply, /too few/);
+  assert.match((await reply('sing a song')).reply, /Which one/);
+});
+
+test('insights add up, and a summary is asked for only once', async () => {
+  const { data } = await call('GET', '/restaurants/insights?days=30', { as: 'manager1' });
+  const [{ sum, count }] = await sql(`SELECT SUM(food_price), COUNT(*)::int FROM Orders WHERE restaurant_id = ${restaurant.restaurant_id} AND placed AND order_status <> 'cancelled'`);
+  assert.deepEqual([data.totals.revenue, data.totals.orders], [sum, count]);
+  assert.equal(data.dishes.reduce((s, d) => s + Number(d.revenue), 0), Number(sum));
+  assert.equal(data.forecast, null);
+  assert.equal((await call('GET', '/restaurants/insights?days=5', { as: 'manager1' })).status, 400);
+  assert.equal((await call('GET', '/restaurants/insights', { as: 'customer' })).status, 403);
+
+  const summary = async () => (await call('GET', '/restaurants/insights/summary?days=30', { as: 'manager1' })).data;
+  assert.equal((await summary()).source, 'built-in');
+  ai.requests.length = 0;
+  ai.answer = () => say({ points: [{ kind: 'good', text: 'A good start.' }] });
+  assert.deepEqual((await summary()).points, [{ kind: 'good', text: 'A good start.' }]);
+  assert.equal((await summary()).source, 'ai');
+  assert.equal(ai.requests.length, 1, 'the second time it is remembered');
+});
