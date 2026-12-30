@@ -13,7 +13,7 @@ const { moveImagesToFiles } = require('./utils/images');
 
 const RERUNNABLE = [
   '004_default_tenant_on_insert.sql', '005_order_payment_reference.sql', '006_rider_records_and_placeholder_admin.sql', '007_order_lifecycle_and_history.sql',
-  '008_push_tokens.sql', '009_sessions_and_indexes.sql', '010_refunds.sql', '011_stored_images.sql', '012_professional_ordering.sql', '013_payment_attempts.sql',
+  '008_push_tokens.sql', '009_sessions_and_indexes.sql', '010_refunds.sql', '011_stored_images.sql', '012_professional_ordering.sql', '013_payment_attempts.sql', '014_ai_usage.sql',
 ];
 
 async function withClient(config, fn) {
