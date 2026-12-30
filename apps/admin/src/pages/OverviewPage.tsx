@@ -66,7 +66,7 @@ export default function OverviewPage() {
           )}
           <NeedsYou orders={data.problems} count={o.problems} now={data.now} onChanged={reload} />
           <Card title="Restaurants, by orders" className={days > 1 ? 'c8' : ''} side={<Link to="/restaurants">All restaurants</Link>}>
-            <div className="scroll">
+            <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
               <table style={{ minWidth: 640 }}>
                 <thead><tr><th>Restaurant</th><th className="num">Orders</th><th className="num">Food sold</th><th className="num">Accepts in</th><th className="num">Delivered in</th><th className="num">Rating</th></tr></thead>
                 <tbody>

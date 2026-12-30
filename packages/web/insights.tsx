@@ -41,7 +41,7 @@ export function HeatMap({ hours }: { hours: { weekday: number; hour: number; ord
   const most = Math.max(1, ...hours.map((h) => h.orders));
   const label = (h: number) => `${clockText(h * 60).split(':')[0]} ${partOfDay(h * 60)}`;
   return (
-    <div className="scroll">
+    <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
       <div className="heat" style={{ '--hours': list.length } as React.CSSProperties} role="table" aria-label="Orders by weekday and hour">
         <div className="tops" role="row"><span role="columnheader" /> {list.map((h, i) => <span key={h} role="columnheader">{i % 2 === 0 || list.length < 9 ? label(h) : ''}</span>)}</div>
         {[1, 2, 3, 4, 5, 6, 0].map((day) => (

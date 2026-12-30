@@ -31,7 +31,7 @@ function Orders() {
   return (
     <Card title="Orders" side={<Choice label="Show" value={filter} onChange={setFilter} options={[['all', 'All'], ['delivered', 'Delivered'], ['cancelled', 'Cancelled'], ['unpaid', 'Not paid']]} />}>
       {!data ? <Waiting error={error} retry={reload} /> : shown.length === 0 ? <Empty title="No orders here" /> : (
-        <div className="scroll">
+        <div className="scroll" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
           <table style={{ minWidth: 620 }}>
             <thead><tr><th>Order</th><th>Placed</th><th>Dishes</th><th className="num">Food</th><th>State</th></tr></thead>
             <tbody>
