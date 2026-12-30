@@ -36,6 +36,7 @@ const env = {
   ANTHROPIC_API_KEY: 'test-key',
   ANTHROPIC_BASE_URL: `http://localhost:${CHAPA_PORT}`, // a stand-in: tests never reach the real service
   AI_DAILY_QUESTIONS: '8',
+  WEB_URL: 'https://shop.test/',
   ENABLE_SAAS: 'true', // off by default, but its rules are still checked
   NO_PROXY: 'localhost',
   no_proxy: 'localhost',

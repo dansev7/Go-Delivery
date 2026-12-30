@@ -81,8 +81,8 @@ async function main() {
         .map((d) => { const options = d.required.map((g) => { const c = pick(g.choices); return { group: g.name, name: c.name, price: c.price }; }); return { d, quantity: random() < 0.8 ? 1 : 2, options, price: d.price + options.reduce((s, o) => s + o.price, 0) }; });
       const food = lines.reduce((s, l) => s + l.price * l.quantity, 0);
       const rush = [12, 13, 19, 20].includes(new Date(at).getHours()) ? 1.25 : 1;
-      const accept = at + between(1, 6) * rush * minute, ready = accept + between(6, r.minutes * 0.42) * rush * minute;
-      const rider = pick(riders), taken = accept + between(1, 8) * rush * minute, picked = Math.max(ready, taken) + between(0.5, 4) * minute, done = picked + between(5, 15) * rider.slow * rush * minute;
+      const accept = at + between(1, 6) * rush * minute, ready = accept + between(5, r.minutes * 0.34) * rush * minute;
+      const rider = pick(riders), taken = accept + between(1, 8) * rush * minute, picked = Math.max(ready, taken) + between(0.5, 4) * minute, done = picked + between(4, 12) * rider.slow * rush * minute;
       const reached = { pending: 0, preparing: 1, ready: 2, on_the_way: 3, delivered: 4, cancelled: 0 }[state_];
       const cash = random() < 0.35;
       const time = (ms, step) => (reached >= step ? new Date(Math.min(ms, now)) : null);
