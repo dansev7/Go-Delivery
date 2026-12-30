@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const JOBS = [['admin', 'typecheck'], ['admin', 'lint'], ['restaurant', 'typecheck'], ['restaurant', 'lint'], ['customer', 'typecheck'], ['rider', 'typecheck']];
+const JOBS = [['admin', 'typecheck'], ['admin', 'lint'], ['restaurant', 'typecheck'], ['restaurant', 'lint'], ['web', 'typecheck'], ['web', 'lint'], ['customer', 'typecheck'], ['rider', 'typecheck']];
 
 const run = ([app, task]) => new Promise((resolve) => {
   let output = '';

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const APPS = ['apps/api', 'apps/admin', 'apps/restaurant', 'apps/customer', 'apps/rider'];
+const APPS = ['apps/api', 'apps/admin', 'apps/restaurant', 'apps/web', 'apps/customer', 'apps/rider'];
 
 function npm(dir, args) {
   console.log(`\n> ${dir}: npm ${args}`);

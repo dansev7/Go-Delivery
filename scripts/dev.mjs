@@ -1,9 +1,10 @@
 // Starts the development servers. Ctrl+C stops whatever this terminal started.
 //
-//   node scripts/dev.mjs web           API + admin + restaurant together
+//   node scripts/dev.mjs web           API, customer website and both dashboards
 //   node scripts/dev.mjs api           http://localhost:5000
 //   node scripts/dev.mjs admin         http://localhost:5174
 //   node scripts/dev.mjs restaurant    http://localhost:5175
+//   node scripts/dev.mjs shop          http://localhost:5176, the customer website
 //   node scripts/dev.mjs customer      customer app for the Android emulator
 //   node scripts/dev.mjs rider         rider app for the Android emulator
 //
@@ -22,12 +23,14 @@ const target = { backend: 'api', client: 'customer' }[name] ?? name; // the name
 
 const ADMIN_PORT = 5174;
 const RESTAURANT_PORT = 5175;
+const SHOP_PORT = 5176;
 // The backend only accepts browser requests from these addresses (takes priority over its .env)
-const ALLOWED_ORIGINS = [ADMIN_PORT, RESTAURANT_PORT, 3000, 8081].map((port) => `http://localhost:${port}`).join(',');
+const ALLOWED_ORIGINS = [ADMIN_PORT, RESTAURANT_PORT, SHOP_PORT, 3000, 8081].map((port) => `http://localhost:${port}`).join(',');
 
 const SERVERS = {
   api: ['apps/api', 'npm run dev', { ALLOWED_ORIGINS }],
   admin: ['apps/admin', `npm run dev -- --port ${ADMIN_PORT} --strictPort`],
+  shop: ['apps/web', `npm run dev -- --port ${SHOP_PORT} --strictPort`],
   restaurant: ['apps/restaurant', `npm run dev -- --port ${RESTAURANT_PORT} --strictPort`],
 };
 const MOBILE = { customer: 8081, rider: 8082 };
@@ -72,6 +75,6 @@ if (target === 'web') {
   else console.log('This is for the Android emulator. For a phone, add --device');
   start(`apps/${target}`, `npx expo start ${options.includes('--installed') ? '--dev-client' : '--go'} --port ${MOBILE[target]}`, env);
 } else {
-  console.error('Usage: node scripts/dev.mjs <web|api|admin|restaurant|customer|rider> [--device | --ip <address>]');
+  console.error('Usage: node scripts/dev.mjs <web|api|shop|admin|restaurant|customer|rider> [--device | --ip <address>]');
   process.exit(1);
 }
