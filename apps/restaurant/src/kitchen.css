@@ -25,7 +25,7 @@
 .dish { display: grid; grid-template-columns: minmax(0, 1fr) 84px 76px 124px; gap: 14px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--line); }
 .dish.on { background: var(--tint); border-radius: 12px; border-color: transparent; } .dish > button:first-child { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 0; border: 0; background: none; text-align: left; font-size: 17px; font-weight: 700; min-width: 0; }
 @media (max-width: 759px) { .dish { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 0; } .dish .sold { display: none; } .dish .switch { grid-column: 2; } }
-.promise { color: var(--night); background: var(--midday); border-color: var(--midday); } .promise h2 { font-size: 28px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; } .promise .sun-disc { margin: 28px auto; }
+.promise { color: var(--night); background: var(--midday); border-color: var(--midday); } .promise input { color: var(--ink); } .promise h2 { font-size: 28px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; } .promise .sun-disc { margin: 28px auto; }
 .minutes { display: flex; gap: 10px; } .minutes button { width: 52px; height: 52px; border: 0; border-radius: 13px; background: var(--solid); color: var(--on-solid); display: grid; place-items: center; flex: none; } .minutes input { flex: 1; min-width: 0; height: 52px; border: 0; border-radius: 13px; text-align: center; font-size: 26px; font-weight: 800; background: var(--card); }
 
 .group { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
