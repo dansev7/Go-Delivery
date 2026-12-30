@@ -101,3 +101,4 @@ Type checks and the tests of the changed part ran before a commit; the whole set
 | 93 | `e8985f1` | 2026-12-30 | Design system | fix(design): the delivery minutes are readable in the dark theme | apps/restaurant |
 | 94 | `f89ddf2` | 2026-12-30 | Documents | docs(report): results, tests and open points of the smart platform | docs |
 | 95 | `2a045d0` | 2026-12-30 | Foundation | docs(roadmap): the smart platform is done, the release waits for the owner | docs |
+| 96 | `51ac9df` | 2026-12-30 | Foundation | docs(log): every commit of the smart platform | docs |
