@@ -118,3 +118,31 @@ test('insights add up, and a summary is asked for only once', async () => {
   assert.equal((await summary()).source, 'ai');
   assert.equal(ai.requests.length, 1, 'the second time it is remembered');
 });
+
+const office = (text, as = 'admin') => call('POST', '/assistant/office', { as, body: { messages: [{ role: 'user', text }] } });
+
+test('the office assistant explains the platform without personal data of customers', async () => {
+  const reply = async (text) => (await office(text)).data;
+  assert.match((await reply('Why are orders cancelled?')).reply, /cancelled/);
+  assert.match((await reply('How much did we keep this month?')).reply, /Br came in/);
+  assert.match((await reply('Which step is the slowest?')).reply, /min/);
+  assert.match((await reply('Was anything unusual this week?')).reply, /No\.|had/);
+  assert.match((await reply('Who are the best riders?')).reply, /Test Rider/);
+  ai.requests.length = 0;
+  const names = ['days', 'money', 'restaurants', 'riders', 'steps', 'cancellations'];
+  ai.answer = (request, n) => (n === 1 ? { stop_reason: 'tool_use', content: names.map((name, i) => ({ type: 'tool_use', id: `t${i}`, name, input: { days: 30 } })) } : say({ reply: 'Fine.', next: [] }));
+  const all = (await office('Tell me everything')).data;
+  assert.equal(all.looked_at.length, 6);
+  const sent = JSON.stringify(ai.requests);
+  assert.ok(!sent.includes('Test Customer') && !sent.includes('@godelivery.test') && !sent.includes('0911'));
+  for (const as of ['manager2', 'rider']) assert.equal((await office('hi', as)).status, 403);
+});
+
+test('office insights and AI usage are for the office only', async () => {
+  const { status, data } = await call('GET', '/admin/insights?days=30', { as: 'admin' });
+  assert.equal(status, 200);
+  assert.ok(data.delivered >= 1 && Array.isArray(data.odd_days));
+  assert.ok((await call('GET', '/admin/insights/summary?days=30', { as: 'admin' })).data.points.length > 0);
+  assert.equal((await call('GET', '/admin/ai-usage', { as: 'admin' })).data.on, true);
+  assert.equal((await call('GET', '/admin/insights', { as: 'manager1' })).status, 403);
+});
