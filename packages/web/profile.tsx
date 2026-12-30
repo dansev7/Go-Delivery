@@ -3,11 +3,13 @@ import { useState, type FormEvent } from 'react';
 import { LogOut } from 'lucide-react';
 import { api, errorText, token } from './api';
 import { useSession } from './session';
-import { Avatar, Button, Card, Field, PhotoButton, useToast } from './ui';
+import { setThemeMode, useThemeMode, type ThemeMode } from './themeMode';
+import { Avatar, Button, Card, Choice, Field, PhotoButton, useToast } from './ui';
 
 export function ProfileCards({ className }: { className: string }) {
   const { user, setUser, signOut } = useSession();
   const toast = useToast();
+  const mode = useThemeMode();
   const [form, setForm] = useState({ name: user.name, phone_number: user.phone_number ?? '', address: user.address ?? '', profile_picture: user.profile_picture });
   const [passwords, setPasswords] = useState({ previousPassword: '', newPassword: '', again: '' });
   const [problem, setProblem] = useState('');
@@ -54,6 +56,7 @@ export function ProfileCards({ className }: { className: string }) {
           <div><Button type="submit" busy={busy === 'profile'}>Save your details</Button></div>
         </form>
       </Card>
+      <Card title="Look" className={className}><Choice<ThemeMode> label="Look" value={mode} onChange={setThemeMode} options={[['auto', 'As this computer'], ['light', 'Light'], ['dark', 'Dark']]} /></Card>
       <Card title="Password" className={className}>
         <form className="stack" onSubmit={change}>
           <input type="hidden" name="username" autoComplete="username" value={user.email} readOnly />
