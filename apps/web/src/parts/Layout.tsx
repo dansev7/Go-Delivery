@@ -3,7 +3,7 @@ import { MessageCircleQuestion, ReceiptText, ShoppingBag, UserRound, Utensils } 
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useVisitor } from '@shared/session';
 import { Avatar } from '@shared/ui';
-import { birr } from '../../../../packages/mobile/format';
+import { birr, plural } from '../../../../packages/mobile/format';
 import { useCart } from '../lib/cart';
 
 export function useTitle(title: string) {
@@ -23,7 +23,7 @@ export function Layout() {
           <Link to="/" className="brand">Go Delivery</Link>
           <nav aria-label="Main"><NavLink to="/food">Food</NavLink><NavLink to="/ask">Ask for ideas</NavLink>{user && <NavLink to="/orders">Orders</NavLink>}</nav>
           <div className="end">
-            {cart.count > 0 && pathname !== '/checkout' && <Link to="/checkout" className="button sun" aria-label={`Your order, ${cart.count} dishes, ${birr(cart.total)}`}><ShoppingBag size={19} aria-hidden />{birr(cart.total)}</Link>}
+            {cart.count > 0 && pathname !== '/checkout' && <Link to="/checkout" className="button sun" aria-label={`Your order, ${plural(cart.count, 'dish', 'dishes')}, ${birr(cart.total)}`}><ShoppingBag size={19} aria-hidden />{birr(cart.total)}</Link>}
             {user ? <Link to="/you" aria-label="You" style={{ display: 'grid' }}><Avatar name={user.name} image={user.profile_picture} size={42} /></Link> : <Link to="/sign-in" className="button line">Sign in</Link>}
           </div>
         </div>
