@@ -147,6 +147,36 @@ await check('customer: submits a review', async () => {
   });
   expect(res.status === 201, res);
 });
+await check('visitor: restaurants, popular dishes and a search in words', async () => {
+  const [places, popular, found] = await Promise.all(['restaurants', 'popular', 'search?q=pizza'].map((path) => call('GET', `${API}/public/${path}`)));
+  expect(places.status === 200 && places.data.length > 0, places);
+  expect(popular.status === 200 && Array.isArray(popular.data), popular);
+  expect(found.status === 200 && Array.isArray(found.data.dishes), found);
+  return `${places.data.length} restaurants, ${found.data.total} pizzas`;
+});
+await check('customer: dishes for you, habits and the assistant', async () => {
+  const [forYou, habits] = await Promise.all(['suggestions', 'insights'].map((path) => call('GET', `${API}/customers/${path}`, { token: as('customer') })));
+  expect(forYou.status === 200, forYou);
+  expect(habits.status === 200, habits);
+  const answer = await call('POST', `${API}/assistant/food`, { token: as('customer'), body: { messages: [{ role: 'user', text: 'pizza' }] } });
+  expect(answer.status === 200 && answer.data.reply && ['ai', 'built-in'].includes(answer.data.source), answer);
+  return `answered by ${answer.data.source === 'ai' ? 'AI' : 'built-in rules'}`;
+});
+await check('manager, rider and office: insights', async () => {
+  for (const [role, path] of [['manager1', 'restaurants/insights?days=7'], ['rider', 'riders/stats'], ['admin', 'admin/insights?days=7'], ['admin', 'admin/waiting']]) {
+    const res = await call('GET', `${API}/${path}`, { token: as(role) });
+    expect(res.status === 200, res);
+  }
+});
+await check('live channel: open for the customer, closed for visitors', async () => {
+  const stop = new AbortController();
+  const res = await fetch(`${API}/live`, { headers: { Authorization: as('customer') }, signal: stop.signal });
+  const first = new TextDecoder().decode((await res.body.getReader().read()).value);
+  stop.abort();
+  expect(res.status === 200 && first.includes('connected'), { status: res.status, data: first });
+  const visitor = await call('GET', `${API}/live`);
+  expect(visitor.status === 401, visitor);
+});
 await check('manager: opening hours as before', async () => {
   const res = await setHours(restaurant.opening_hours);
   expect(res.status === 200, res);
