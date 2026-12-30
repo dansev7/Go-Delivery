@@ -17,7 +17,7 @@
     "customer:phone": "node scripts/dev.mjs customer --device",
     "rider": "node scripts/dev.mjs rider",
     "rider:phone": "node scripts/dev.mjs rider --device",
-    "test": "npm --prefix apps/api test",
+    "test": "npm --prefix apps/api test && npm --prefix apps/web test",
     "smoke": "node scripts/smoke-test.mjs",
     "backup": "node scripts/backup.mjs",
     "check": "node scripts/check.mjs"
