@@ -21,16 +21,18 @@ const findDishes = async (wants, { from = null, limit = 24, restaurantId = null 
   const words = await getVocabulary();
   const tastes = (wants.tastes ?? []).filter((t) => TASTES[t]);
   const groups = [...(wants.words ?? []).map((w) => alike(correct(w, words))), ...tastes.map((t) => TASTES[t].finds).filter((finds) => finds.length)];
-  const base = { without: tastes.flatMap((t) => TASTES[t].not ?? []), minPrice: wants.min_price ?? null, maxPrice: wants.max_price ?? null, restaurantId };
+  const base = { without: tastes.flatMap((t) => TASTES[t].not ?? []), minPrice: wants.min_price ?? null, maxPrice: wants.max_price ?? null, restaurantId, limit: MOST, brief: true };
   let exact = true;
-  let found = await discover.searchDishes({ ...base, groups, limit: MOST });
+  const [fits, rows, sold] = await Promise.all([discover.searchDishes({ ...base, groups }), discover.listPlaces(), getSold()]);
+  let found = fits;
   // Nothing has all of it: show what has some of it, and say so
   if (!found.length && groups.length > 1) {
     exact = false;
-    found = await discover.searchDishes({ ...base, groups: [groups.flat()], limit: MOST });
+    found = await discover.searchDishes({ ...base, groups: [groups.flat()] });
   }
-  const sold = await getSold();
-  let dishes = found.map((d) => show(d, sold, from));
+  // Open or not and how far is the same for all dishes of a restaurant
+  const places = new Map(rows.map((p) => [p.restaurant_id, { open: !p.paused && isOpen(p.opening_hours), distance_km: distanceKm(from, p), average_delivery_time: p.average_delivery_time }]));
+  let dishes = found.filter((d) => places.has(d.restaurant_id)).map((d) => ({ ...d, ...places.get(d.restaurant_id), sold: sold.get(d.menu_item_id) ?? 0 }));
   if (wants.open) dishes = dishes.filter((d) => d.open);
   if (wants.fast) dishes = dishes.filter((d) => (d.average_delivery_time || 45) <= FAST);
   if (wants.rated) dishes = dishes.filter((d) => !d.rating_count || Number(d.rating) >= 4);
@@ -38,9 +40,11 @@ const findDishes = async (wants, { from = null, limit = 24, restaurantId = null 
   const first = (wants.words ?? []).map((w) => correct(w, words));
   const score = (d) => (d.open ? 5 : 0) + first.filter((w) => d.name.toLowerCase().includes(w)).length * 4 + Math.log2(1 + d.sold)
     + (d.rating_count ? (Number(d.rating) - 3) * Math.min(1.5, d.rating_count / 4) : 0) - (d.distance_km ?? 0) * (wants.near ? 1 : 0.15);
-  const order = wants.cheap ? (a, b) => Number(a.price) - Number(b.price) : (a, b) => score(b) - score(a);
-  dishes.sort((a, b) => Number(b.open) - Number(a.open) || order(a, b));
-  return { dishes: dishes.slice(0, limit), total: dishes.length, exact };
+  const ranked = dishes.map((d) => ({ id: d.menu_item_id, open: Number(d.open), rank: wants.cheap ? -Number(d.price) : score(d) }));
+  const best = ranked.sort((a, b) => b.open - a.open || b.rank - a.rank).slice(0, limit).map((d) => d.id);
+  // Only what is shown is read in full
+  const full = new Map((best.length ? await discover.getDishes(best) : []).map((d) => [d.menu_item_id, d]));
+  return { dishes: best.filter((id) => full.has(id)).map((id) => show(full.get(id), sold, from)), total: dishes.length, exact };
 };
 
 /** A sentence from a person, answered with dishes and with what was understood */

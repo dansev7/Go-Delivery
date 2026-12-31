@@ -32,7 +32,7 @@ const FILL = `
   INSERT INTO Users (name, email, password, role) SELECT 'Rider ' || n, 'r' || n || '@load.test', 'x', 'rider' FROM GENERATE_SERIES(1, 200) n;
   INSERT INTO Riders (rider_id, status, vehicle_type) SELECT user_id, 'available', 'motorcycle' FROM Users WHERE email LIKE 'r%@load.test';
   INSERT INTO Restaurants (name, location, manager_id, category, average_delivery_time, opening_hours)
-    SELECT 'Place ' || user_id, 'Addis Ababa', user_id, 'Pizza', 35, '"Mon-Sun 09:00-22:00"' FROM Users WHERE email LIKE 'm%@load.test';
+    SELECT 'Place ' || user_id, 'Addis Ababa', user_id, 'Pizza', 35, '"Mon-Sun 00:00-23:59"' FROM Users WHERE email LIKE 'm%@load.test';
   INSERT INTO MenuItems (name, price, restaurant_id, category) SELECT 'Dish ' || n, 100 + n * 10, r.restaurant_id, 'Main'
     FROM Restaurants r, GENERATE_SERIES(1, 25) n WHERE r.name LIKE 'Place %';
   ALTER TABLE Orders DISABLE TRIGGER record_order_times;
@@ -102,7 +102,8 @@ try {
     await load('customer: restaurants', () => '/restaurants', are('customer')),
     await load('customer: my orders', () => '/orders/customer/orders', are('customer')),
     await load('visitor: all restaurants', () => '/public/restaurants', are('customer')),
-    await load('visitor: search in words', () => `/public/search?q=${encodeURIComponent('dish 7 under 300 birr')}`, are('customer')),
+    await load('visitor: search by price', () => `/public/search?q=${encodeURIComponent('under 300 birr')}`, are('customer')),
+    await load('visitor: search in words', () => `/public/search?q=${encodeURIComponent('pizza place under 300 birr')}`, are('customer')),
     await load('customer: dishes for you', () => '/customers/suggestions', are('customer')),
     await load('customer: own habits', () => '/customers/insights', are('customer')),
     await load('rider: deliveries waiting', () => '/riders/available-orders', are('rider')),
