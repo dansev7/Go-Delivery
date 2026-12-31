@@ -20,13 +20,17 @@ const listCategories = async () => (await query('SELECT category_id, name, image
 const TEXT = `LOWER(CONCAT_WS(' ', m.name, m.description, m.category, r.category, r.name))`;
 const like = (word) => `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 
+const FULL = `${DISH}, r.name AS restaurant_name, r.category AS restaurant_category, r.opening_hours, r.average_delivery_time, r.rating AS restaurant_rating,
+     r.latitude, r.longitude, COALESCE(r.paused_until > LOCALTIMESTAMP, FALSE) AS paused`;
+const BRIEF = 'm.menu_item_id, m.restaurant_id, m.name, m.price, m.rating, m.rating_count';
+
 /**
  * Dishes that fit. `groups` is a list of lists: at least one word of every list must appear.
  * `without` are words that must not appear in the name or description.
+ * `brief` leaves out what is not needed to compare dishes.
  */
-const searchDishes = async ({ groups = [], without = [], minPrice = null, maxPrice = null, restaurantId = null, limit = 400 }) => (await query(
-  `SELECT ${DISH}, r.name AS restaurant_name, r.category AS restaurant_category, r.opening_hours, r.average_delivery_time, r.rating AS restaurant_rating,
-     r.latitude, r.longitude, COALESCE(r.paused_until > LOCALTIMESTAMP, FALSE) AS paused
+const searchDishes = async ({ groups = [], without = [], minPrice = null, maxPrice = null, restaurantId = null, limit = 400, brief = false }) => (await query(
+  `SELECT ${brief ? BRIEF : FULL}
    FROM MenuItems m JOIN Restaurants r USING (restaurant_id)
    WHERE ${ON_MENU} AND ($1::numeric IS NULL OR m.price >= $1) AND ($2::numeric IS NULL OR m.price <= $2) AND ($3::int IS NULL OR m.restaurant_id = $3)
      AND NOT LOWER(CONCAT_WS(' ', m.name, m.description)) LIKE ANY($4)
@@ -36,8 +40,7 @@ const searchDishes = async ({ groups = [], without = [], minPrice = null, maxPri
 )).rows;
 
 const getDishes = async (ids) => (await query(
-  `SELECT ${DISH}, r.name AS restaurant_name, r.category AS restaurant_category, r.opening_hours, r.average_delivery_time, r.rating AS restaurant_rating,
-     r.latitude, r.longitude, COALESCE(r.paused_until > LOCALTIMESTAMP, FALSE) AS paused
+  `SELECT ${FULL}
    FROM MenuItems m JOIN Restaurants r USING (restaurant_id) WHERE ${ON_MENU} AND m.menu_item_id = ANY($1)`, [ids])).rows;
 
 /** Every word that is on some menu, for repairing typing mistakes */
