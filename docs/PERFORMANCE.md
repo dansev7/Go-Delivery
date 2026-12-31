@@ -54,3 +54,14 @@ No request failed. The test caught one mistake before release: history had gone 
 | Rider: earnings | 127 | Office: orders that need you | 191 |
 
 No request failed. The first version of two new pages was too slow: office insights took 8,749 ms, because every day was compared with every order, and dishes for you 1,290 ms, because every customer weighed the whole city. Days are now counted first, and the open menus are read once for everybody and kept for half a minute. Office insights are kept for a minute, so the 46 ms are mostly answers from memory.
+
+## Faster search (31 December 2026)
+
+A search with only a price fits thousands of dishes, and all of them were read in full to show 24. Now they are compared by a few columns, and only the ones that are shown are read in full. The answers stayed the same in a comparison of 22 searches.
+
+| Request, 95% within, in ms | Before | After |
+|---|---|---|
+| Search by price ("under 300 birr") | 1011 | 452 |
+| Search in words ("pizza place under 300 birr", new in the test) | not measured | 497 |
+
+The row "search in words" in the table above was in fact a search by price: the words of the test were ones the search skips. The restaurants of the test are now open all day, because the result of some requests depended on the hour.
