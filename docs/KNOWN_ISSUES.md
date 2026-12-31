@@ -5,7 +5,7 @@
 | The AI was tested against a stand-in, never with a real key | Quality of the answers, speed and cost are unknown | Try the questions in [AI.md](AI.md) with a key and a spending limit |
 | Kinds of food such as fasting or vegetarian are found by words in the menu | A dish can be missing or wrong; the apps say to ask the restaurant | Let restaurants mark their dishes |
 | Live updates work within one server | With several servers, a page hears only its own | Use PostgreSQL's `LISTEN` when a second server is needed |
-| Search takes about a second when 100 people search at the same moment | See [PERFORMANCE.md](PERFORMANCE.md) | Prepare the search words in the database when it is needed |
+| Search takes about half a second when 100 people search at the same moment | See [PERFORMANCE.md](PERFORMANCE.md) | Prepare the search words in the database when it is needed |
 | The dishes of one demo restaurant are drawings | No freely licensed photos of Ethiopian dishes could be fetched | Take own photos |
 | The legal texts were written without a lawyer | They may be incomplete | A lawyer reads them before launch |
 | Refunds through Chapa were tested against a stand-in | The real service can answer differently | Refund one payment made with the Chapa test key before release |
