@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.godelivery.customer"
@@ -14,7 +14,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#F6F7F4"
       },
       "package": "com.godelivery.customer"
     },
@@ -25,16 +25,21 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash.png",
+          "image": "./assets/images/splash-mark.png",
+          "imageWidth": 128,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#F6F7F4",
+          "dark": {
+            "image": "./assets/images/splash-mark.png",
+            "backgroundColor": "#101714"
+          }
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/images/notification.png",
-          "color": "#93357A",
+          "color": "#B83A25",
           "defaultChannel": "orders"
         }
       ],
