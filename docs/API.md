@@ -69,6 +69,7 @@ Base address on your computer: `http://localhost:5000/api`. Everything is JSON, 
 |---|---|
 | `POST /assistant/{food,restaurant,office} {messages: [{role, text}]}` | `{source, reply, next}`, with `dishes` for food. Each for its own kind of account. See [AI.md](AI.md) |
 | `GET /live` | Stays open (server-sent events) and sends `{order_id}` when an order that concerns you changes. Fetch the order to see what |
+| `PUT /users/preferences {client: 'web' or 'app', theme: 'auto', 'light' or 'dark'}` | Remembers the theme for the account; the profile returns it as `metadata.theme` |
 | `GET /users/profile`, `PUT /users/update/:userId`, `POST /users/:userId/change-password` | Own account |
 
 Chapa itself calls `/chapa/callback` and `/chapa/webhook`. Neither is trusted: the server then asks Chapa about the payment.

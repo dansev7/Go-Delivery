@@ -24,7 +24,7 @@ erDiagram
 
 | Table | Holds |
 |---|---|
-| `Users` | Everybody, with `role`: customer, rider, restaurant_manager, admin. A higher `token_version` ends all logins |
+| `Users` | Everybody, with `role`: customer, rider, restaurant_manager, admin. A higher `token_version` ends all logins. `metadata.theme` remembers the chosen theme, for the websites and the phone apps apart |
 | `Riders` | Vehicle, on duty or not, last position |
 | `Restaurants`, `Categories` | Opening hours, position, pause. `deleted_at` hides, nothing is lost |
 | `MenuItems` | Dishes. `options` is JSON: groups with choices and prices |
