@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { errorText } from '@shared/api';
-import { useVisitor, WrongRole } from '@shared/session';
-import { Button, Field } from '@shared/ui';
+import { DoorView, useVisitor, WrongRole } from '@shared/session';
+import { Button, Field, Photo, TimePlate } from '@shared/ui';
+import { useLoad } from '@shared/useLoad';
+import { getPopular } from '../lib/data';
+import { arrival } from '../lib/when';
 import { useTitle } from '../parts/Layout';
 
 /** Only pages of this website: a link must not send people somewhere else after signing in */
@@ -15,6 +18,9 @@ export default function SignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useTitle(isNew ? 'New account' : 'Sign in');
+  // A dish people really order, with the time it could be here. The page works without it.
+  const { data: popular } = useLoad(getPopular);
+  const dish = popular?.find((d) => d.image);
   const back = safe(params.get('to'));
   if (user) return <Navigate to={back} replace />;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -32,7 +38,9 @@ export default function SignInPage() {
   const query = params.get('to') ? `?to=${encodeURIComponent(back)}` : '';
   return (
     <div className="door" style={{ minHeight: 'calc(100dvh - 68px)' }}>
-      <div className="view"><h1>{isNew ? 'Good to have you here.' : 'Hungry again?'}</h1></div>
+      <DoorView brand={false} title={isNew ? 'Good to have you here.' : 'Hungry again?'} points={['Order what you had last time in two taps', 'See when it arrives before you pay', 'Follow your rider to your gate']}>
+        {dish && <div className="pic"><Photo image={dish.image} alt={dish.name} width="100%" height={300} />{dish.open && <TimePlate size={124} time={arrival(dish.average_delivery_time).time} label="at your door" />}</div>}
+      </DoorView>
       <div>
         <form onSubmit={submit}>
           <h2 style={{ fontSize: 28, fontWeight: 800 }}>{isNew ? 'New account' : 'Sign in'}</h2>

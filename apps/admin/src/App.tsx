@@ -69,7 +69,7 @@ function Pages() {
 
 export default function App() {
   return (
-    <SessionGate role="admin" title="Every order in the city." notAllowed="This page is for the office. Please use your administrator account.">
+    <SessionGate role="admin" title="Every order in the city." who="For the office" points={['What needs a person comes first: late orders, refunds, complaints', 'Payouts, commission and the cash riders hold, in one place', 'Restaurants and riders join only after you approve them']} notAllowed="This page is for the office. Please use your administrator account.">
       <Toasts><BrowserRouter><Pages /></BrowserRouter></Toasts>
     </SessionGate>
   );

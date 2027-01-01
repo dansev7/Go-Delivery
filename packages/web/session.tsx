@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, errorText, get, setOnExpired, token } from './api';
+import { Check } from 'lucide-react';
 import { ThemeChoice } from './ThemeChoice';
 import { followAccount } from './themeMode';
 import { Button, Field } from './ui';
@@ -23,7 +24,21 @@ export const useSession = () => {
   return session;
 };
 
-function SignIn({ role, title, notAllowed, onDone }: { role: string; title: string; notAllowed: string; onDone: (user: User) => void }) {
+/** The half of a sign-in page that says what the website is for. On a phone only its headline shows. */
+export function DoorView({ title, who, points, brand = true, children }: { title: string; who?: string; points: string[]; /** Off where the page already shows the name */ brand?: boolean; children?: ReactNode }) {
+  return (
+    <div className="view">
+      {brand && <div className="brand">Go Delivery</div>}
+      <div className="body">
+        <div className="stack" style={{ gap: 10 }}><h1>{title}</h1>{who && <p className="small" style={{ fontSize: 16 }}>{who}</p>}</div>
+        <div className="more">{children}<ul className="ticks">{points.map((point) => <li key={point}><Check size={20} aria-hidden />{point}</li>)}</ul></div>
+      </div>
+      <p className="small more">Food from restaurants in Addis Ababa, with the time it arrives.</p>
+    </div>
+  );
+}
+
+function SignIn({ role, title, who, points, intro, notAllowed, onDone }: { role: string; title: string; who?: string; points: string[]; intro?: ReactNode; notAllowed: string; onDone: (user: User) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -44,7 +59,7 @@ function SignIn({ role, title, notAllowed, onDone }: { role: string; title: stri
   };
   return (
     <div className="door">
-      <div className="view"><h1>{title}</h1></div>
+      <DoorView title={title} who={who} points={points}>{intro}</DoorView>
       <div>
         <form onSubmit={submit}>
           <h2 style={{ fontSize: 28, fontWeight: 800 }}>Sign in</h2>
@@ -60,7 +75,7 @@ function SignIn({ role, title, notAllowed, onDone }: { role: string; title: stri
 }
 
 /** Shows the sign-in page until someone with the right role is signed in */
-export function SessionGate({ role, title, notAllowed, children }: { role: string; title: string; notAllowed: string; children: ReactNode }) {
+export function SessionGate({ role, title, who, points, intro, notAllowed, children }: { role: string; title: string; /** Who this website is for */ who?: string; /** What it does, in three lines */ points: string[]; /** Something real to look at beside the form */ intro?: ReactNode; notAllowed: string; children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(() => Boolean(token.get()));
   const [problem, setProblem] = useState('');
@@ -82,7 +97,7 @@ export function SessionGate({ role, title, notAllowed, children }: { role: strin
   if (problem) {
     return <div className="empty" style={{ paddingTop: 120 }}><h2>Could not open the dashboard</h2><p>{problem}</p><Button onClick={() => { setProblem(''); setChecking(true); setAttempt(attempt + 1); }}>Try again</Button></div>;
   }
-  return <SignIn role={role} title={title} notAllowed={notAllowed} onDone={setUser} />;
+  return <SignIn role={role} title={title} who={who} points={points} intro={intro} notAllowed={notAllowed} onDone={setUser} />;
 }
 
 // --- Pages that visitors may see too -------------------------------------------

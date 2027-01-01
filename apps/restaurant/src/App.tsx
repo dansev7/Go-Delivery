@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ChartColumn, Settings, Soup, Sparkles, Star, Utensils } from 'lucide-react';
+import { ChartColumn, Check, Clock, Settings, Soup, Sparkles, Star, Utensils } from 'lucide-react';
 import { SessionGate, useSession } from '@shared/session';
-import { Shell, Toasts } from '@shared/ui';
+import { Shell, Tag, TimePlate, Toasts } from '@shared/ui';
 import { KitchenProvider, useKitchen } from './lib/kitchen';
 import LivePage from './pages/LivePage';
 
@@ -45,9 +45,19 @@ function Pages() {
   );
 }
 
+/** Shown beside the sign-in form, and marked as an example: it is no real order */
+const ExampleOrder = () => (
+  <div className="card" aria-label="Example of an order" role="img" style={{ display: 'grid', gap: 14, padding: 18 }}>
+    <div className="row" style={{ justifyContent: 'space-between' }}><small>How an order looks</small><Tag>Example</Tag></div>
+    <div className="row" style={{ justifyContent: 'space-between' }}><div className="row"><b className="figure" style={{ fontSize: 34 }}>6493</b><Tag tone="soon" icon={Clock}>Waiting 2 min</Tag></div><TimePlate size={72} time="2:35" label="promised" /></div>
+    <div className="row" style={{ fontSize: 18, fontWeight: 700 }}><span style={{ minWidth: 30, height: 30, borderRadius: 8, background: 'var(--surface-2)', display: 'grid', placeItems: 'center', fontSize: 15 }}>1</span>Penne Arrabbiata</div>
+    <div className="row"><span className="button" style={{ minHeight: 44 }}><Check size={19} aria-hidden />Accept</span><span className="button line" style={{ minHeight: 44 }}>Details</span></div>
+  </div>
+);
+
 export default function App() {
   return (
-    <SessionGate role="restaurant_manager" title="The kitchen, on time." notAllowed="This page is for restaurants. Please use your restaurant account.">
+    <SessionGate role="restaurant_manager" title="The kitchen, on time." who="For restaurants" intro={<ExampleOrder />} points={['Every order between now and its promised minute', 'Pause new orders with one press when it gets too much', 'See what sells, and what to expect this week']} notAllowed="This page is for restaurants. Please use your restaurant account.">
       <Toasts><BrowserRouter><KitchenProvider><Pages /></KitchenProvider></BrowserRouter></Toasts>
     </SessionGate>
   );
