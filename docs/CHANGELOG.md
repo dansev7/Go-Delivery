@@ -51,6 +51,7 @@
 - API addresses that no app used are removed.
 
 ### Changed
+- The three websites have the Market Signal look of the handoff: new colours in light and dark, Inter as typeface, Noto Sans Ethiopic ready for Amharic. The phone apps follow.
 - Folders have clear names: `apps/{api,customer,rider,restaurant,admin}` and `packages/{mobile,web}`. Run `npm run setup` once after updating.
 - Unpaid orders are cancelled after an hour.
 - Database changes run once instead of at every start.

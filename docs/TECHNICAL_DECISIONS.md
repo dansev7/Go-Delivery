@@ -2,6 +2,13 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 20. Market Signal replaces the first design (2027-01-01)
+The handoff (`Go_Delivery_Product_and_Technical_Handoff.md`) sets one look for all apps: warm neutral surfaces, a deep green-black dark theme, tomato red for the main action only, amber for the arrival time, Inter and Noto Sans Ethiopic. The websites have it; the phone apps follow. Three rules came out of checking its colours:
+- Every pair that carries text keeps 4.5:1 in both themes (computed, and scanned on 27 pages).
+- Amber on white is only 2.3:1, so amber is a filled background with dark text, never a thin line or icon on a light surface.
+- Red is kept for the main action and for danger. The chosen menu entry, messages and tooltips are dark on light; charts are green.
+The sky backgrounds and the skyline drawing are gone: the handoff asks for information before decoration. The arrival time stays the one thing that stands out on a page, now as an amber plate.
+
 ## 19. The website is an app of its own (2026-12-30)
 Visitors must see food without installing or signing up. `apps/web` shares the sign-in and components of the dashboards and the cart rules of the phone app, so a price is worked out in one place. It is not rendered on the server: hosting stays free, but search engines see less.
 
