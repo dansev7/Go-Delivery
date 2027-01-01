@@ -73,7 +73,7 @@ Considered and not chosen: Next.js (no public pages to render on a server), Nest
 
 | Risk | Mitigation |
 |---|---|
-| New screens lose a working feature | Screen-by-screen list in [the roadmap](PROJECT_ROADMAP.md); old screen stays until parity |
+| New screens lose a working feature | Screen-by-screen list in [the roadmap](MODERNIZATION_ROADMAP.md); old screen stays until parity |
 | Mobile behaviour differs from the web preview | Test on a real phone before calling an app done |
 | Real Chapa payments behave differently from the test stand-in | One real test payment before release |
 | The SaaS module turns out to be wanted | It is behind `ENABLE_SAAS`, not deleted |

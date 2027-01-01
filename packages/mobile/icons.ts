@@ -46,4 +46,8 @@ export { default as UserRound } from 'lucide-react-native/icons/user-round';
 export { default as Utensils } from 'lucide-react-native/icons/utensils';
 export { default as Wallet } from 'lucide-react-native/icons/wallet';
 export { default as X } from 'lucide-react-native/icons/x';
+export { default as MessageCircleQuestion } from 'lucide-react-native/icons/message-circle-question-mark';
+export { default as SendHorizontal } from 'lucide-react-native/icons/send-horizontal';
+export { default as ChartColumn } from 'lucide-react-native/icons/chart-column';
+export { default as CircleAlert } from 'lucide-react-native/icons/circle-alert';
 export type { LucideIcon } from 'lucide-react-native';

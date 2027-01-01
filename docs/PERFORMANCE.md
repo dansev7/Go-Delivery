@@ -36,3 +36,32 @@ What helped most: indexes in the order the lists are shown, looking only at unfi
 | Kitchen: live orders | 86 | | |
 
 No request failed. The test caught one mistake before release: history had gone to 319 ms because the query no longer matched its index. The two office pages add up a month of 200,000 orders and are slow only when 100 people open them at the same moment.
+
+## After the smart platform milestone (30 December 2026)
+
+95% within, in ms, same test. The profile page took 72 ms, as on the day before.
+
+| Request | ms | Request | ms |
+|---|---|---|---|
+| Visitor: all restaurants (new) | 61 | Kitchen: live orders | 86 |
+| Visitor: search in words (new) | 1062 | Kitchen: sales, 30 days | 118 |
+| Customer: restaurants | 139 | Kitchen: insights, 30 days (new) | 815 |
+| Customer: my orders | 80 | Kitchen: menu | 87 |
+| Customer: dishes for you (new) | 402 | Kitchen: reviews | 78 |
+| Customer: own habits (new) | 100 | Office: overview, 30 days | 1128 |
+| Rider: deliveries waiting | 107 | Office: insights, 30 days (new) | 46 |
+| Rider: my history | 106 | Office: money, 30 days | 739 |
+| Rider: earnings | 127 | Office: orders that need you | 191 |
+
+No request failed. The first version of two new pages was too slow: office insights took 8,749 ms, because every day was compared with every order, and dishes for you 1,290 ms, because every customer weighed the whole city. Days are now counted first, and the open menus are read once for everybody and kept for half a minute. Office insights are kept for a minute, so the 46 ms are mostly answers from memory.
+
+## Faster search (31 December 2026)
+
+A search with only a price fits thousands of dishes, and all of them were read in full to show 24. Now they are compared by a few columns, and only the ones that are shown are read in full. The answers stayed the same in a comparison of 22 searches.
+
+| Request, 95% within, in ms | Before | After |
+|---|---|---|
+| Search by price ("under 300 birr") | 1011 | 452 |
+| Search in words ("pizza place under 300 birr", new in the test) | not measured | 497 |
+
+The row "search in words" in the table above was in fact a search by price: the words of the test were ones the search skips. The restaurants of the test are now open all day, because the result of some requests depended on the hour.

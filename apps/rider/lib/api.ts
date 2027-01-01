@@ -24,7 +24,12 @@ export type Pin = { restaurant_id: number; title: string; location: string; lati
 
 const get = async <R>(url: string) => (await api.get<R>(url)).data;
 
-export const getAvailable = () => get<Delivery[]>('/riders/available-orders');
+/** Near, urgent and ready food first; the most urgent when the position is unknown */
+export const getAvailable = (from?: { latitude: number; longitude: number } | null) => get<(Delivery & { distance_km: number | null })[]>(`/riders/available-orders${from ? `?lat=${from.latitude}&lng=${from.longitude}` : ''}`);
+/** Passes on a delivery: this rider does not see it again, others do */
+export const skip = (orderId: number) => api.put(`/riders/skip/${orderId}`);
+export type Stats = { delivered: number; on_time: number; ride_minutes: number | null; average_fee: string; days: number; busy_hours: number[] };
+export const getStats = () => get<Stats>('/riders/stats');
 export const getAccepted = () => get<MyDelivery[]>('/riders/accepted-orders');
 export const DELIVERY_PAGE = 50;
 export const getDelivered = (page = 1) => get<MyDelivery[]>(`/riders/delivered-orders?page=${page}`);

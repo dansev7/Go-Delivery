@@ -1,10 +1,26 @@
 # Project audit
 
+Two audits so far. The first (December 2026) looked for faults and is below. The second compares the product with the vision of a complete, AI-assisted platform.
+
+## Second audit: what a complete platform still lacks (30 December 2026)
+
+| Area | Works today | Missing |
+|---|---|---|
+| Customer | Phone app: discovery, options, cart, checkout, tracking, favourites, addresses, promo codes, cancelling, reviews | A website; browsing without an account; suggestions; an assistant; search in plain words; insight into own spending; complaints |
+| Restaurant | Live kitchen, menu with options, sales, reviews, hours, pause | Forecast, which dishes rise or fall, busy hours, what guests complain about, an assistant for questions |
+| Rider | Map, duty switch, two-step delivery, cash, earnings, history | Skipping a delivery, best delivery first, arrival estimates, own statistics |
+| Office | Overview, problems, orders, people, money, promotions, reviews, settings | Complaints, applications of new restaurants and riders, warnings about unusual days, bottlenecks, an assistant |
+| Everywhere | One design language, tests, security | Dark theme, updates the moment something changes, component tests, API and database documents, demo data |
+
+Not planned, because they would add cost or risk without use today: microservices, a vector database (menus are small enough for ordinary search), a second mobile framework.
+
+## First audit
+
 27 December 2026. Method: read the code, ran the test suite, the end-to-end check and both dashboards in a browser. Not covered: load testing, a real Chapa payment, and the mobile apps on a phone during this audit.
 
 ## What exists
 
-Customers order food in a mobile app and pay through Chapa. Restaurants confirm paid orders in a web dashboard. Riders accept and deliver them in a second mobile app. Admins manage everything in another dashboard. One API and one PostgreSQL database serve all four. See [the architecture](ARCHITECTURE.md).
+Customers order food in a mobile app and pay through Chapa. Restaurants confirm paid orders in a web dashboard. Riders accept and deliver them in a second mobile app. Admins manage everything in another dashboard. One API and one PostgreSQL database serve all four. See [the architecture](ARCHITECTURE_OVERVIEW.md).
 
 ## Findings
 

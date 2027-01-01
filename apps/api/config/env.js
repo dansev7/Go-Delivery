@@ -6,7 +6,9 @@ const path = require('path');
 const ENV_FILE = path.join(__dirname, '..', '.env');
 const EXAMPLE_FILE = path.join(__dirname, '..', '.env.example');
 
-require('dotenv').config({ path: ENV_FILE });
+// Built into Node. Values that are already set win over the file.
+const load = () => { if (fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE); };
+load();
 
 // The server and the database must agree on what "today" is, wherever they run
 process.env.APP_TIMEZONE ||= 'Africa/Addis_Ababa';
@@ -41,7 +43,7 @@ const ensureEnvFile = () => {
     writeEnvFile(fs.readFileSync(EXAMPLE_FILE, 'utf8'));
     console.log('Created apps/api/.env from .env.example');
   }
-  require('dotenv').config({ path: ENV_FILE });
+  load();
   if (!isSafeSecret(process.env.JWT_SECRET)) {
     process.env.JWT_SECRET = crypto.randomBytes(48).toString('hex');
     const line = `JWT_SECRET=${process.env.JWT_SECRET}`;
