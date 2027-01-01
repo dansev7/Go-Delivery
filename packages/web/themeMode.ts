@@ -11,7 +11,7 @@ const paint = () => {
   const mode = read();
   const dark = mode === 'dark' || (mode === 'auto' && system.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#180a14' : '#32102a');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#101714' : '#f6f7f4');
   listeners.forEach((tell) => tell());
 };
 paint();

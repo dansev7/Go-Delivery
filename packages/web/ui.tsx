@@ -7,7 +7,7 @@ import { imageUrl } from './api';
 export type Icon = ComponentType<LucideProps>;
 export type Tone = 'good' | 'soon' | 'bad' | 'info' | 'cook' | 'quiet';
 
-export function Button({ kind = '', big, busy, icon: I, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: '' | 'soft' | 'line' | 'sun' | 'danger'; big?: boolean; busy?: boolean; icon?: Icon }) {
+export function Button({ kind = '', big, busy, icon: I, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: '' | 'soft' | 'line' | 'accent' | 'danger'; big?: boolean; busy?: boolean; icon?: Icon }) {
   return <button type="button" {...rest} disabled={busy || rest.disabled} aria-busy={busy} className={['button', kind, big && 'big'].filter(Boolean).join(' ')}>{I && <I size={19} aria-hidden />}{busy ? 'One moment' : children}</button>;
 }
 export const IconButton = ({ label, icon: I, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; icon: Icon }) => (
@@ -53,11 +53,11 @@ export const Avatar = ({ name, image, size = 40 }: { name: string; image?: strin
 };
 export const Stars = ({ rating, size = 18 }: { rating: number; size?: number }) => (
   <span role="img" aria-label={`${rating} out of 5 stars`} style={{ display: 'inline-flex', gap: 2 }}>
-    {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} aria-hidden fill={n <= Math.round(rating) ? 'var(--sun)' : 'none'} color={n <= Math.round(rating) ? '#b87400' : '#b99fb0'} strokeWidth={1.8} />)}
+    {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} aria-hidden fill={n <= Math.round(rating) ? 'var(--accent)' : 'none'} color={n <= Math.round(rating) ? 'var(--warning)' : 'var(--border-strong)'} strokeWidth={1.8} />)}
   </span>
 );
-export const SunDisc = ({ size, time, label }: { size: number; time: string; label?: string }) => (
-  <div className="sun-disc" style={{ width: size, height: size }}><b className="figure" style={{ fontSize: size * 0.3 }}>{time}</b>{label && <span style={{ fontSize: Math.max(13, size * 0.09), fontWeight: 600 }}>{label}</span>}</div>
+export const TimePlate = ({ size, time, label }: { size: number; time: string; label?: string }) => (
+  <div className="time-plate" style={{ width: size, height: size, borderRadius: size < 100 ? 12 : 16 }}><b className="figure" style={{ fontSize: size * 0.3 }}>{time}</b>{label && <span style={{ fontSize: Math.max(13, size * 0.09), fontWeight: 600 }}>{label}</span>}</div>
 );
 
 /** Photos from a phone are huge: make them at most 1600 pixels wide before sending */

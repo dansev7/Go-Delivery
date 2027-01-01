@@ -12,12 +12,6 @@ export const useSession = () => {
   return session;
 };
 
-const City = () => (
-  <svg className="city" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="#32102a" d="M0 150V92h52V60h58v44h34V34h46v58h40V70h62v34h38V20h20V6h16v14h20v78h44V56h56v46h36a44 44 0 0 1 88 0h30V44h48v52h42V68h80v82z" />
-  </svg>
-);
-
 function SignIn({ role, title, notAllowed, onDone }: { role: string; title: string; notAllowed: string; onDone: (user: User) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,7 +33,7 @@ function SignIn({ role, title, notAllowed, onDone }: { role: string; title: stri
   };
   return (
     <div className="door">
-      <div className="view"><span className="disc" /><City /><h1>{title}</h1></div>
+      <div className="view"><h1>{title}</h1></div>
       <div>
         <form onSubmit={submit}>
           <h2 style={{ fontSize: 28, fontWeight: 800 }}>Sign in</h2>

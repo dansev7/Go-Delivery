@@ -45,7 +45,7 @@ export function Assistant<A extends Answer = Answer>({ url, hello, starters, pla
         <p className="said theirs">{hello}</p>
         {said.map((s, i) => (
           <div key={i} style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-            <p className={`said ${s.role === 'user' ? 'mine' : 'theirs'}`} style={s.failed ? { color: 'var(--bad)' } : undefined}>{s.text}</p>
+            <p className={`said ${s.role === 'user' ? 'mine' : 'theirs'}`} style={s.failed ? { color: 'var(--danger)' } : undefined}>{s.text}</p>
             {s.answer && extra?.(s.answer)}
             {s.answer && <small>{s.answer.source === 'ai' ? 'AI answer. It can be wrong.' : 'Answered by fixed rules, without AI.'}{s.answer.looked_at?.length ? ` Looked at: ${s.answer.looked_at.join(', ')}.` : ''}</small>}
           </div>
