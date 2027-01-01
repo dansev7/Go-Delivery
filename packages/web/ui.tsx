@@ -1,6 +1,6 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { Children, cloneElement, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type ReactElement, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Camera, Search, Star, TrendingDown, TrendingUp, Utensils, X, type LucideProps } from 'lucide-react';
+import { Camera, CircleAlert, Search, Star, TrendingDown, TrendingUp, Utensils, X, type LucideProps } from 'lucide-react';
 import { initials } from '../mobile/format';
 import { imageUrl } from './api';
 
@@ -30,7 +30,29 @@ export function Change({ now, before, lessIsBetter, unit = '%' }: { now: number;
   return <Tag tone={up === Boolean(lessIsBetter) ? 'bad' : 'good'} icon={up ? TrendingUp : TrendingDown}>{Math.abs(difference).toLocaleString('en')}{unit === '%' ? '%' : ` ${unit}`} {up ? 'more' : 'less'}</Tag>;
 }
 
-export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/**
+ * A label with its control. What is wrong with the value is written under it and belongs to the control for screen
+ * readers too: `error` from the page, or what the browser itself found (required, wrong kind of address, too short).
+ */
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) {
+  const id = useId();
+  const [found, setFound] = useState('');
+  const problem = error || found;
+  const tells = [hint && `${id}-hint`, problem && `${id}-problem`].filter(Boolean).join(' ') || undefined;
+  // The first control gets the words; a button next to it does not
+  const parts = Children.toArray(children);
+  const first = parts.findIndex((part) => isValidElement(part));
+  const controls = parts.map((part, i) => (i === first ? cloneElement(part as ReactElement<Record<string, unknown>>, { 'aria-describedby': tells, 'aria-invalid': problem ? true : undefined }) : part));
+  return (
+    <div className="field" onInvalidCapture={(e: FormEvent) => setFound((e.target as Control).validationMessage || 'Please check this field')} onInputCapture={(e: FormEvent) => { if (found && (e.target as Control).validity.valid) setFound(''); }}>
+      {/* Hint and problem stand beside the label, not in it: the name of a field is its label alone */}
+      <label><span>{label}</span>{controls}</label>
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+      {problem && <small className="problem" id={`${id}-problem`}><CircleAlert size={16} aria-hidden />{problem}</small>}
+    </div>
+  );
+}
 export const SearchBox = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => (
   <label className="search"><Search size={19} aria-hidden /><span className="hidden">{label}</span><input type="search" placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} /></label>
 );
@@ -165,6 +187,10 @@ export function DayBars({ label, days }: { label: string; days: { key: string; n
         ))}
       </div>
       <div className="axis" aria-hidden style={days.length <= 7 ? { justifyContent: 'space-around' } : undefined}>{marks.map((d) => <span key={d.key}>{d.name}</span>)}</div>
+      {/* The same figures for who cannot point at a narrow bar, or does not see the chart */}
+      <details className="as-table"><summary>Show as a table</summary>
+        <div className="scroll" tabIndex={0} role="region" aria-label={`${label}, as a table`}><table><thead><tr><th scope="col">Day</th><th scope="col">Figures</th></tr></thead><tbody>{days.map((d) => <tr key={d.key}><th scope="row" style={{ paddingTop: 10, color: 'inherit', fontSize: 'inherit' }}>{d.name}</th><td>{d.tip}</td></tr>)}</tbody></table></div>
+      </details>
     </>
   );
 }

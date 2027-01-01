@@ -25,7 +25,7 @@ export default function InsightsPage() {
       {!data ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">
           <Card title="In short" className="c7" side={summary && <SourceTag source={summary.source} />}>
-            {summary ? <Points points={summary.points} /> : summaryError ? <p className="problem">{summaryError}</p> : <div className="stack" role="status" aria-label="Loading" style={{ gap: 12 }}>{[96, 88, 92].map((w) => <span key={w} className="bone" style={{ height: 34, width: `${w}%` }} />)}</div>}
+            {summary ? <Points points={summary.points} /> : summaryError ? <p role="alert" className="problem">{summaryError}</p> : <div className="stack" role="status" aria-label="Loading" style={{ gap: 12 }}>{[96, 88, 92].map((w) => <span key={w} className="bone" style={{ height: 34, width: `${w}%` }} />)}</div>}
           </Card>
           <Card title="Unusual days" className="c5">
             {data.odd_days.length === 0 ? <Empty title="Nothing unusual" text="The last seven days look like the weeks before." />
