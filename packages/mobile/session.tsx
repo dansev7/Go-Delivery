@@ -61,6 +61,7 @@ export function SessionProvider({ account, tokenKey, role, oldKeys = [], childre
       await SecureStore.setItemAsync(tokenKey, token);
       setUser(person);
       setSignedIn(true);
+      reloadUser().catch(() => {}); // the whole account, with what it remembers
     },
     setClock: (next) => {
       setClockState(next);

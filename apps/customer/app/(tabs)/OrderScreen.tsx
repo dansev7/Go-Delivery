@@ -2,40 +2,41 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ChevronRight } from '@shared/icons';
-import { Skyline } from '@shared/art';
-import { color, shadow } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { errorText } from '@shared/api';
 import { birr, plural } from '@shared/format';
 import { dayText, minutesOfDay, partOfDay, timeText } from '@shared/time';
-import { Button, Card, Loading, Notice, Photo, Screen, Sun, T, Tag, styles } from '@shared/ui';
+import { Button, Card, Loading, Notice, Photo, Screen, T, Tag, TimePlate, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { isActive, needsPayment, statusOf } from '../../components/orderStatus';
 import { getOrders, type Order } from '../../lib/api';
 import { useCart } from '../../lib/cart';
 import { sameAgain } from '../../lib/reorder';
-import { mealAt, momentAt } from '../../lib/day';
+import { mealAt } from '../../lib/day';
 import { useSession } from '@shared/session';
 
 function LiveOrder({ order, onPress }: { order: Order; onPress: () => void }) {
+  const { color } = useTheme();
+  const styles = useStyles();
   const { clock } = useSession();
-  const ordered = minutesOfDay(new Date(order.order_time));
-  const moment = momentAt(ordered);
-  const ink = moment.dark ? color.card : color.ink;
-  const title = order.order_status === 'on_the_way' ? `Your ${mealAt(ordered)} is on the way` : order.order_status === 'ready' ? `Your ${mealAt(ordered)} is ready for the rider` : order.order_status === 'pending' ? 'Waiting for the restaurant' : `Your ${mealAt(ordered)} is being made`;
+  const meal = mealAt(minutesOfDay(new Date(order.order_time)));
+  const title = order.order_status === 'on_the_way' ? `Your ${meal} is on the way` : order.order_status === 'ready' ? `Your ${meal} is ready for the rider` : order.order_status === 'pending' ? 'Waiting for the restaurant' : `Your ${meal} is being made`;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${order.restaurant_name}. Follow`} style={[{ height: 216, borderRadius: 28, backgroundColor: moment.sky, overflow: 'hidden', justifyContent: 'flex-end' }, shadow]}>
-      <Skyline height={84} fill={moment.dark ? '#5B2A4F' : 'rgba(50,16,42,0.14)'} lit={moment.dark} />
-      <T as="title" style={{ position: 'absolute', left: 20, top: 20, width: 190, fontSize: 27, lineHeight: 29, color: ink }}>{title}</T>
-      {order.promised_at && <Sun size={114} time={timeText(order.promised_at, clock)} label={partOfDay(minutesOfDay(new Date(order.promised_at)), clock)} style={{ position: 'absolute', right: 18, top: 22 }} />}
-      <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 52, borderRadius: 17, backgroundColor: color.card, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}. ${order.restaurant_name}. Follow`} style={({ pressed }) => [styles.band, { gap: 16, opacity: pressed ? 0.85 : 1 }]}>
+      <View style={[styles.row, { gap: 14 }]}>
+        <T as="title" style={{ flex: 1, fontSize: 24, lineHeight: 28 }}>{title}</T>
+        {order.promised_at && <TimePlate size={92} time={timeText(order.promised_at, clock)} label={partOfDay(minutesOfDay(new Date(order.promised_at)), clock)} />}
+      </View>
+      <View style={[styles.row, { minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface, paddingHorizontal: 16, gap: 6 }]}>
         <T as="strong" numberOfLines={1} style={{ flex: 1 }}>{order.restaurant_name}, {plural(order.item_count, 'item')}</T>
-        <T as="strong">Follow</T><ChevronRight size={19} color={color.ink} />
+        <T as="strong">Follow</T><ChevronRight size={19} color={color.text} />
       </View>
     </Pressable>
   );
 }
 
 export default function OrderScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const cart = useCart();
   const { data, error, refreshing, refresh } = useLoad(getOrders, { every: 10000 });
@@ -60,7 +61,7 @@ export default function OrderScreen() {
   const others = (data ?? []).filter((o) => !isActive(o));
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <T as="hero" style={{ marginBottom: 18 }}>Orders</T>
+      <T as="title" style={{ marginBottom: 18 }}>Orders</T>
       {!data && !error && <Loading rows={4} />}
       {!data && error && <Notice title="Could not load your orders" message={error} action="Try again" onAction={refresh} />}
       {data?.length === 0 && <Notice title="No orders yet" message="Your first one will show up here, with the time it arrives." action="See what is open" onAction={() => router.navigate('/HomeScreen')} />}
@@ -72,7 +73,7 @@ export default function OrderScreen() {
           return (
             <Card key={o.order_id} style={{ padding: 14 }}>
               <Pressable onPress={() => open(o)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 14 }}>
-                <Photo image={o.restaurant_image} style={{ width: 78, height: 78, borderRadius: 18 }} />
+                <Photo image={o.restaurant_image} style={{ width: 76, height: 76, borderRadius: 12 }} />
                 <View style={{ flex: 1, justifyContent: 'center' }}>
                   <View style={{ flexDirection: 'row', gap: 8 }}><T as="name" numberOfLines={1} style={{ flex: 1 }}>{o.restaurant_name}</T><T as="strong">{birr(o.total_price)}</T></View>
                   <T as="small" numberOfLines={1}>{o.item_summary}</T>

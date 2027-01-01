@@ -6,13 +6,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { errorText } from '@shared/api';
-import { color } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { Button, Notice, Screen, T } from '@shared/ui';
 import { checkPayment, startPayment } from '../../lib/api';
 
 type State = { step: 'starting' | 'paying' | 'checking' } | { step: 'stopped'; title: string; message: string };
 
 export default function PaymentScreen() {
+  const { color } = useTheme();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
@@ -56,7 +57,7 @@ export default function PaymentScreen() {
 
   if (state.step === 'paying' && page) {
     return (
-      <View style={{ flex: 1, paddingTop: top, paddingBottom: bottom, backgroundColor: color.card }}>
+      <View style={{ flex: 1, paddingTop: top, paddingBottom: bottom, backgroundColor: color.surface }}>
         <WebView
           source={{ uri: page }}
           startInLoadingState
@@ -75,8 +76,8 @@ export default function PaymentScreen() {
     );
   }
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 30, backgroundColor: color.ground }}>
-      <ActivityIndicator size="large" color={color.plum} />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 30, backgroundColor: color.bg }}>
+      <ActivityIndicator size="large" color={color.primary} />
       <T as="section" accessibilityLiveRegion="polite">{state.step === 'checking' ? 'Checking your payment' : 'Opening the payment page'}</T>
     </View>
   );

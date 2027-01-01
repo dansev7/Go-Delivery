@@ -2,16 +2,21 @@ import { useEffect } from 'react';
 import { Stack, type Href } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { Notifications } from '@shared/notifications';
 import { SessionProvider } from '@shared/session';
-import { color, fontFiles } from '@shared/theme';
+import { fontFiles, useTheme } from '@shared/theme';
+import { AccountTheme, ThemeProvider } from '@shared/themeMode';
 import { account, TOKEN_KEY } from '../lib/api';
 
 SplashScreen.preventAutoHideAsync();
 
 const OLD_KEYS = ['riderId'];
 const openDeliveries = (): Href => '/AvailableDeliveriesScreen';
+
+function Pages() {
+  const { color } = useTheme();
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />;
+}
 
 export default function Layout() {
   const [loaded, error] = useFonts(fontFiles);
@@ -21,10 +26,12 @@ export default function Layout() {
   if (!done) return null;
 
   return (
-    <SessionProvider account={account} tokenKey={TOKEN_KEY} role="rider" oldKeys={OLD_KEYS}>
-      <Notifications account={account} open={openDeliveries} />
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ground } }} />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider account={account} tokenKey={TOKEN_KEY} role="rider" oldKeys={OLD_KEYS}>
+        <AccountTheme />
+        <Notifications account={account} open={openDeliveries} />
+        <Pages />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }

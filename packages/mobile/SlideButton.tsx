@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { Animated, PanResponder, View } from 'react-native';
 import { ChevronsRight } from './icons';
-import { color } from './theme';
+import { useTheme } from './theme';
 import { T } from './ui';
 
 const HEIGHT = 76;
 const THUMB = 64;
 
 /** Slide to the end to confirm. Hard to do by accident in a pocket or with gloves. */
-export function SlideButton({ title, onDone, busy = false, dark = false }: { title: string; onDone: () => void; busy?: boolean; dark?: boolean }) {
+export function SlideButton({ title, onDone, busy = false }: { title: string; onDone: () => void; busy?: boolean }) {
+  const { color } = useTheme();
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const latest = useRef({ end: 1, onDone, busy });
@@ -36,11 +37,11 @@ export function SlideButton({ title, onDone, busy = false, dark = false }: { tit
       accessibilityState={{ busy }}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={() => { if (!busy) onDone(); }}
-      style={{ height: HEIGHT, borderRadius: 25, backgroundColor: dark ? color.card : color.ink, justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
+      style={{ height: HEIGHT, borderRadius: 16, backgroundColor: color.primary, justifyContent: 'center', opacity: busy ? 0.6 : 1 }}
     >
-      <T as="name" style={{ textAlign: 'center', paddingLeft: THUMB, fontSize: 20, color: dark ? color.ink : color.card }}>{busy ? 'One moment' : title}</T>
-      <Animated.View {...pan.panHandlers} style={{ position: 'absolute', left: 6, width: THUMB, height: THUMB, borderRadius: 19, backgroundColor: color.sun, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x }] }}>
-        <ChevronsRight size={32} color={color.ink} strokeWidth={2.6} />
+      <T as="name" style={{ textAlign: 'center', paddingLeft: THUMB, fontSize: 19, color: color.onPrimary }}>{busy ? 'One moment' : title}</T>
+      <Animated.View {...pan.panHandlers} style={{ position: 'absolute', left: 6, width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: color.onPrimary, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: x }] }}>
+        <ChevronsRight size={32} color={color.primary} strokeWidth={2.6} />
       </Animated.View>
     </View>
   );

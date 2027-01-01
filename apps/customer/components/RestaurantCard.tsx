@@ -1,8 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { color, shadow } from '@shared/theme';
 import { isOpenAt } from '@shared/time';
-import { Photo, Rating, Sun, T } from '@shared/ui';
+import { Photo, Rating, T, TimePlate, useStyles } from '@shared/ui';
 import type { Restaurant } from '../lib/api';
 
 export const DEFAULT_MINUTES = 45;
@@ -14,8 +13,9 @@ export function useOpenRestaurant() {
   return (r: Restaurant) => router.push({ pathname: '/MenuScreen', params: { restaurantId: r.restaurant_id } });
 }
 
-/** A restaurant with its photo. `time` and `label` say when food could arrive. */
+/** A restaurant with its photo. `time` and `label` say when food could arrive. `small` is a row in a list. */
 export function RestaurantCard({ restaurant: r, time, label, small = false }: { restaurant: Restaurant; time: string; label: string; small?: boolean }) {
+  const styles = useStyles();
   const open = useOpenRestaurant();
   const about = [r.category, r.location].filter(Boolean).join(', ');
   return (
@@ -23,27 +23,16 @@ export function RestaurantCard({ restaurant: r, time, label, small = false }: { 
       onPress={() => open(r)}
       accessibilityRole="button"
       accessibilityLabel={`${r.name}, ${about}, ${time} ${label}`}
-      style={({ pressed }) => [{ backgroundColor: color.card, borderRadius: small ? 22 : 24, flex: small ? 1 : undefined, opacity: pressed ? 0.85 : 1 }, shadow]}
+      style={({ pressed }) => [styles.card, { padding: 0, overflow: 'hidden', opacity: pressed ? 0.85 : 1 }, small && { flexDirection: 'row', alignItems: 'center', gap: 13, padding: 12 }]}
     >
-      <Photo image={r.image ?? r.logo} style={{ height: small ? 128 : 196, borderTopLeftRadius: small ? 22 : 24, borderTopRightRadius: small ? 22 : 24 }} />
-      <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: color.card, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 }}>
-        <Rating value={r.rating} count={r.rating_count} />
-      </View>
-      {small ? (
-        <View style={{ padding: 13 }}>
-          <T as="name" numberOfLines={1} style={{ fontSize: 17 }}>{r.name}</T>
-          <T as="small" numberOfLines={1}>{r.category}</T>
-          <T as="strong" style={{ marginTop: 2 }}>{label === 'min' ? `${time} min` : `by ${time}`}</T>
+      <Photo image={r.image ?? r.logo} style={small ? { width: 76, height: 76, borderRadius: 12 } : { height: 172 }} />
+      <View style={[styles.row, { flex: 1, gap: 12 }, !small && { padding: 16 }]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T as={small ? 'name' : 'section'} numberOfLines={1}>{r.name}</T>
+          <View style={[styles.row, { gap: 8 }]}><Rating value={r.rating} count={r.rating_count} /><T as="small" numberOfLines={1} style={{ flex: 1 }}>{small ? r.category : about}</T></View>
         </View>
-      ) : (
-        <>
-          <Sun size={94} time={time} label={label} ring={color.card} style={{ position: 'absolute', right: 16, top: 136 }} />
-          <View style={{ padding: 18, paddingTop: 15, paddingRight: 118 }}>
-            <T as="section">{r.name}</T>
-            <T as="small" numberOfLines={2}>{about}</T>
-          </View>
-        </>
-      )}
+        <TimePlate size={small ? 64 : 76} time={time} label={label} />
+      </View>
     </Pressable>
   );
 }

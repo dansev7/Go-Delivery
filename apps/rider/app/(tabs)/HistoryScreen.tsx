@@ -2,9 +2,9 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { birr, plural } from '@shared/format';
 import { useSession } from '@shared/session';
-import { color } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { dayText, timeText } from '@shared/time';
-import { Button, Card, Loading, Notice, Photo, Screen, T, Tag, styles } from '@shared/ui';
+import { Button, Card, Loading, Notice, Photo, Screen, T, Tag, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { DELIVERY_PAGE, getDelivered, type MyDelivery } from '../../lib/api';
 
@@ -15,6 +15,8 @@ function Punctual({ delivery: d }: { delivery: MyDelivery }) {
 }
 
 export default function HistoryScreen() {
+  const { color } = useTheme();
+  const styles = useStyles();
   const { clock } = useSession();
   const pages = useRef(1);
   const [loading, setLoading] = useState(false);
@@ -34,7 +36,7 @@ export default function HistoryScreen() {
   for (const d of data ?? []) days.set(dayText(d.delivered_at), [...(days.get(dayText(d.delivered_at)) ?? []), d]);
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <T as="hero">History</T>
+      <T as="title">History</T>
       {data && data.length > 0 && <T style={{ color: color.muted, marginTop: 4 }}>{more ? `Your last ${data.length} deliveries` : plural(data.length, 'delivery', 'deliveries')}</T>}
       {!data && <View style={{ marginTop: 18 }}>{error ? <Notice title="Could not load your history" message={error} action="Try again" onAction={refresh} /> : <Loading rows={4} />}</View>}
       {data?.length === 0 && <Notice title="No deliveries yet" message="Every delivery you finish is kept here." />}
@@ -44,7 +46,7 @@ export default function HistoryScreen() {
           <Card style={{ paddingVertical: 2, paddingHorizontal: 14 }}>
             {list.map((d, i) => (
               <View key={d.order_id} accessible style={[styles.row, { gap: 13, paddingVertical: 12 }, i < list.length - 1 && styles.divider]}>
-                <Photo image={d.restaurant_image} style={{ width: 58, height: 58, borderRadius: 16 }} />
+                <Photo image={d.restaurant_image} style={{ width: 58, height: 58, borderRadius: 12 }} />
                 <View style={{ flex: 1 }}><T as="strong">{d.restaurant_name}</T><T as="small" numberOfLines={1}>{d.order_id}, to {d.delivery_address}</T><T as="small">{timeText(d.delivered_at, clock)}</T></View>
                 <View style={{ alignItems: 'flex-end', gap: 5 }}><T as="name">{birr(d.delivery_fee)}</T><Punctual delivery={d} /></View>
               </View>

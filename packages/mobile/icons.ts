@@ -3,7 +3,8 @@
 export { default as Banknote } from 'lucide-react-native/icons/banknote';
 export { default as Bike } from 'lucide-react-native/icons/bike';
 export { default as Check } from 'lucide-react-native/icons/check';
-export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
+export { default as ArrowLeft } from 'lucide-react-native/icons/arrow-left';
+export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as ChevronsRight } from 'lucide-react-native/icons/chevrons-right';
 export { default as CircleQuestionMark } from 'lucide-react-native/icons/circle-question-mark';
@@ -38,6 +39,7 @@ export { default as Search } from 'lucide-react-native/icons/search';
 export { default as ShieldCheck } from 'lucide-react-native/icons/shield-check';
 export { default as ShoppingBag } from 'lucide-react-native/icons/shopping-bag';
 export { default as Soup } from 'lucide-react-native/icons/soup';
+export { default as SunMoon } from 'lucide-react-native/icons/sun-moon';
 export { default as Star } from 'lucide-react-native/icons/star';
 export { default as Store } from 'lucide-react-native/icons/store';
 export { default as TicketPercent } from 'lucide-react-native/icons/ticket-percent';

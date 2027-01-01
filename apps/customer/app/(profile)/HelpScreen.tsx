@@ -1,12 +1,13 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { dayText } from '@shared/time';
-import { BackButton, Button, Card, Loading, Notice, Screen, T, Tag, styles } from '@shared/ui';
+import { BackButton, Button, Card, Loading, Notice, Screen, T, Tag, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { getComplaints } from '../../lib/api';
 
 /** What the customer told the office, and the answers */
 export default function HelpScreen() {
+  const styles = useStyles();
   const router = useRouter();
   const { data, error, refreshing, refresh } = useLoad(getComplaints);
   return (

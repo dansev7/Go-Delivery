@@ -3,13 +3,15 @@ import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorText } from '@shared/api';
-import { color } from '@shared/theme';
-import { BackButton, Button, Card, Field, Photo, Screen, Stars, T, styles } from '@shared/ui';
+import { useTheme } from '@shared/theme';
+import { BackButton, Button, Card, Field, Photo, Screen, Stars, T, useStyles } from '@shared/ui';
 import { sendReview } from '../../lib/api';
 
 const WORDS = ['Tap a star', 'Bad', 'Not great', 'It was fine', 'Good', 'Loved it'];
 
 export default function ReviewScreen() {
+  const { color } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const { itemId, itemName, itemImage, from } = useLocalSearchParams<{ itemId: string; itemName: string; itemImage: string; from: string }>();
@@ -41,7 +43,7 @@ export default function ReviewScreen() {
           <T as="name" accessibilityLiveRegion="polite" style={{ textAlign: 'center', marginTop: 4 }}>{WORDS[rating]}</T>
         </Card>
         <Field label="Anything the kitchen should know?" value={words} onChangeText={setWords} placeholder="You can leave this empty" maxLength={1000} multiline />
-        <Button title="Send rating" height={62} busy={busy} disabled={rating === 0} onPress={send} />
+        <Button title="Send rating" height={60} busy={busy} disabled={rating === 0} onPress={send} />
       </View>
     </Screen>
   );

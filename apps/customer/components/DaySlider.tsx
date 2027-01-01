@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
-import { color, lift } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { DAY_END, DAY_START, MOMENTS } from '../lib/day';
 
-const THUMB = 36;
+const THUMB = 40;
 const STEP = 15;
 const clamp = (n: number) => Math.min(DAY_END, Math.max(DAY_START, n));
 
-/** Drag the sun through the day, from 6 AM to midnight. `value` is in minutes. */
+/** Drag through the day, from 6 AM to midnight. `value` is in minutes. */
 export function DaySlider({ value, text, onChange }: { value: number; text: string; onChange: (minutes: number) => void }) {
+  const { color } = useTheme();
   const [width, setWidth] = useState(0);
   const track = useRef(1);
   const from = useRef(0);
@@ -20,7 +21,7 @@ export function DaySlider({ value, text, onChange }: { value: number; text: stri
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: ({ nativeEvent }) => {
-      // Touching the track moves the sun there; dragging continues from that point
+      // Touching the track moves the handle there; dragging continues from that point
       from.current = DAY_START + ((nativeEvent.locationX - THUMB / 2) / track.current) * (DAY_END - DAY_START);
       latest.current.onChange(clamp(Math.round(from.current / STEP) * STEP));
     },
@@ -44,15 +45,19 @@ export function DaySlider({ value, text, onChange }: { value: number; text: stri
       onAccessibilityAction={({ nativeEvent }) => onChange(clamp(value + (nativeEvent.actionName === 'increment' ? 60 : -60)))}
       style={{ height: 46, justifyContent: 'center' }}
     >
-      <View pointerEvents="none" style={{ height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row', marginHorizontal: THUMB / 2 }}>
+      {/* One piece for each meal of the day, with a gap between them */}
+      <View pointerEvents="none" style={{ height: 8, flexDirection: 'row', gap: 3, marginHorizontal: THUMB / 2 }}>
         {MOMENTS.map((m) => {
           const end = Math.min(m.until, DAY_END);
           const flex = end - start;
+          const past = end <= clamp(value);
           start = end;
-          return <View key={m.meal} style={{ flex, backgroundColor: m.sky }} />;
+          return <View key={m.meal} style={{ flex, borderRadius: 4, backgroundColor: past ? color.borderStrong : color.border }} />;
         })}
       </View>
-      <View pointerEvents="none" style={[{ position: 'absolute', left, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: color.sun, borderWidth: 4, borderColor: color.card }, lift]} />
+      <View pointerEvents="none" style={{ position: 'absolute', left, width: THUMB, height: THUMB, borderRadius: 12, backgroundColor: color.accent, borderWidth: 3, borderColor: color.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 3, height: 14, borderRadius: 2, backgroundColor: color.onAccent }} />
+      </View>
     </View>
   );
 }

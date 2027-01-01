@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import type { Account } from './account';
-import { color } from './theme';
+import { palettes } from './theme';
 import { useSession } from './session';
 
 type Module = typeof import('expo-notifications');
@@ -33,7 +33,7 @@ const register = async (account: Account, mayAsk: boolean) => {
   try {
     // Android asks for permission only once a channel exists
     if (Platform.OS === 'android') {
-      await push.setNotificationChannelAsync('orders', { name: 'Orders', importance: push.AndroidImportance.HIGH, lightColor: color.sun });
+      await push.setNotificationChannelAsync('orders', { name: 'Orders', importance: push.AndroidImportance.HIGH, lightColor: palettes.light.accent });
     }
     let { granted } = await push.getPermissionsAsync();
     if (!granted && mayAsk) ({ granted } = await push.requestPermissionsAsync());

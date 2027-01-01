@@ -5,22 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banknote, ChevronRight, CreditCard, MapPin, TicketPercent, type LucideIcon } from '@shared/icons';
 import { errorText } from '@shared/api';
 import { newRequest } from '@shared/cartLines';
-import { Skyline } from '@shared/art';
-import { color, tone } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { birr } from '@shared/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay } from '@shared/time';
-import { BackButton, Button, Card, Field, Notice, Photo, Screen, Stepper, Sun, T, Tile, styles } from '@shared/ui';
+import { BackButton, Button, Card, Field, Notice, Photo, Screen, Stepper, T, Tile, TimePlate, useStyles } from '@shared/ui';
 import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
 import { Totals } from '../../components/Totals';
 import { getQuote, placeOrder, type Quote } from '../../lib/api';
 import { choiceNames, priceOf, toOrderLines, useCart } from '../../lib/cart';
-import { momentAt } from '../../lib/day';
 import { usePlaces } from '../../lib/places';
 import { useSession } from '@shared/session';
 
 export default function CheckoutScreen() {
+  const { color, tone } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
+  const { bottom } = useSafeAreaInsets();
   const { clock } = useSession();
   const { place, lines, total, setQuantity, clear } = useCart();
   const { address } = usePlaces();
@@ -60,7 +60,6 @@ export default function CheckoutScreen() {
   }
   const now = minutesOfDay(new Date());
   const arrival = now + (place.average_delivery_time || DEFAULT_MINUTES);
-  const moment = momentAt(now);
   const closed = !isOpenAt(place.opening_hours, now);
   const opens = openingHours(place.opening_hours)?.from ?? 0;
   const problem = quote?.for === wanted ? quote.error : undefined;
@@ -87,38 +86,36 @@ export default function CheckoutScreen() {
 
   const pay = (value: 'chapa' | 'cash', icon: LucideIcon, title: string, text: string) => (
     <Pressable onPress={() => setMethod(value)} accessibilityRole="radio" accessibilityLabel={`${title}. ${text}`} accessibilityState={{ checked: paying === value }} style={[styles.row, { gap: 13, minHeight: 62 }]}>
-      <Tile icon={icon} bg={tone.soon.bg} fg={tone.soon.fg} />
+      <Tile icon={icon} />
       <View style={{ flex: 1 }}><T as="strong">{title}</T><T as="small">{text}</T></View>
-      {price?.cash && <View style={[styles.center, { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: paying === value ? color.ink : '#B99FB0' }]}>{paying === value && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.ink }} />}</View>}
+      {price?.cash && <View style={[styles.center, { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: paying === value ? color.strong : color.borderStrong }]}>{paying === value && <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.strong }} />}</View>}
     </Pressable>
   );
 
   return (
     <Screen
-      bleed
+      wide
       footer={(
         <View style={[styles.bottomBar, { paddingBottom: bottom + 20 }]}>
           {problem ? <T as="strong" accessibilityLiveRegion="polite" style={{ color: tone.bad.fg, marginBottom: 12 }}>{problem}</T>
             : price ? <View style={{ marginTop: -8, marginBottom: 6 }}><Totals food={price.food_price} discount={price.discount} fee={price.customer_fee} total={price.total_price} code={price.promo_error ? null : code} /></View>
-              : <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 14 }]}><T as="strong">Total</T><ActivityIndicator color={color.plum} accessibilityLabel={`About ${birr(total)}`} /></View>}
-          {closed ? <Button title={`Opens at ${clockText(opens, clock)}`} height={62} disabled onPress={order} />
-            : !address ? <Button title="Add your address" icon={MapPin} height={62} onPress={order} />
-              : <Button title={paying === 'cash' ? 'Order, pay in cash' : price ? `Pay ${birr(price.total_price)}` : 'Pay'} height={62} busy={busy} disabled={!price} onPress={order} />}
+              : <View style={[styles.row, { justifyContent: 'space-between', marginBottom: 14 }]}><T as="strong">Total</T><ActivityIndicator color={color.primary} accessibilityLabel={`About ${birr(total)}`} /></View>}
+          {closed ? <Button title={`Opens at ${clockText(opens, clock)}`} height={60} disabled onPress={order} />
+            : !address ? <Button title="Add your address" icon={MapPin} height={60} onPress={order} />
+              : <Button title={paying === 'cash' ? 'Order, pay in cash' : price ? `Pay ${birr(price.total_price)}` : 'Pay'} height={60} busy={busy} disabled={!price} onPress={order} />}
         </View>
       )}
     >
-      <View style={{ height: 236 + top, backgroundColor: moment.sky, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden', justifyContent: 'flex-end' }}>
-        <Skyline height={96} fill={moment.dark ? '#5B2A4F' : 'rgba(50,16,42,0.14)'} lit={moment.dark} />
-        <BackButton style={{ position: 'absolute', left: 16, top: top + 10 }} />
-        <T as="title" style={{ position: 'absolute', left: 20, top: top + 78, width: 205, fontSize: 30, lineHeight: 32, color: moment.dark ? color.card : color.ink }} numberOfLines={3}>{closed ? `${place.name} is closed until` : `${place.name} can bring it by`}</T>
-        <Sun size={132} time={clockText(closed ? opens : arrival, clock)} label={partOfDay(closed ? opens : arrival, clock)} style={{ position: 'absolute', right: 20, top: top + 48 }} />
-      </View>
-
-      <View style={{ paddingHorizontal: 20, marginTop: -26, gap: 12 }}>
+      <View style={{ paddingTop: 8, paddingHorizontal: 20, gap: 12 }}>
+        <View style={[styles.row, { gap: 12 }]}><BackButton /><T as="title" style={{ flex: 1, fontSize: 26 }}>Your order</T></View>
+        <View style={[styles.band, styles.row, { gap: 14, marginTop: 4 }]}>
+          <T as="section" numberOfLines={3} style={{ flex: 1 }}>{closed ? `${place.name} is closed until` : `${place.name} can bring it by`}</T>
+          <TimePlate size={92} time={clockText(closed ? opens : arrival, clock)} label={partOfDay(closed ? opens : arrival, clock)} />
+        </View>
         <Card style={{ paddingVertical: 4, paddingHorizontal: 14 }}>
           {lines.map((l, i) => (
             <View key={l.key} style={[{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 10 }, i < lines.length - 1 && styles.divider]}>
-              <Photo image={l.dish.image} style={{ width: 58, height: 58, borderRadius: 14 }} />
+              <Photo image={l.dish.image} style={{ width: 58, height: 58, borderRadius: 12 }} />
               <View style={{ flex: 1 }}>
                 <T as="name" style={{ fontSize: 17 }}>{l.dish.name}</T>
                 {l.choices.length > 0 && <T as="small">{choiceNames(l.dish, l.choices)}</T>}
@@ -145,6 +142,7 @@ export default function CheckoutScreen() {
           {pay('chapa', CreditCard, 'Pay now with Chapa', 'Telebirr, bank or card')}
           {price?.cash && pay('cash', Banknote, 'Pay in cash', 'To the rider, at your door')}
         </Card>
+        {paying === 'chapa' && <T as="small" style={{ textAlign: 'center' }}>Nothing is charged until you confirm on Chapa’s page.</T>}
       </View>
     </Screen>
   );

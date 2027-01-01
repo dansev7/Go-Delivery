@@ -1,17 +1,18 @@
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Skyline } from '@shared/art';
 import { birr, plural } from '@shared/format';
 import { useSession } from '@shared/session';
-import { color } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { timeText } from '@shared/time';
-import { Button, Card, Sun, T } from '@shared/ui';
+import { Button, T, TimePlate, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { useState } from 'react';
 import { account, getEarnings } from '../../lib/api';
 
 export default function DoneScreen() {
+  const { color } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const { clock, user } = useSession();
@@ -22,18 +23,17 @@ export default function DoneScreen() {
   const punctual = early === null ? '' : early > 0 ? `${plural(early, 'minute')} early` : early === 0 ? 'right on time' : `${plural(-early, 'minute')} late`;
   const facts = data ? [[birr(data.today_earnings), 'today'], [String(data.today_deliveries), 'delivered'], [birr(data.week_earnings), 'this week']] : [];
   return (
-    <View style={{ flex: 1, backgroundColor: color.evening }}>
-      <T as="hero" style={{ paddingTop: top + 36, paddingHorizontal: 20 }}>{`${birr(fee)} earned. ${customer?.split(' ')[0]} has the food.`}</T>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Sun size={250} time={timeText(at, clock)} label={punctual} style={{ alignSelf: 'center', marginBottom: -48 }} />
-        <Skyline height={120} fill={color.ink} />
+    <View style={{ flex: 1, backgroundColor: color.bg, paddingTop: top + 32, paddingHorizontal: 20, paddingBottom: bottom + 16 }}>
+      <T as="hero">{`${birr(fee)} earned. ${customer?.split(' ')[0]} has the food.`}</T>
+      <View style={[styles.band, styles.center, { flex: 1, marginVertical: 20 }]}>
+        <TimePlate size={176} time={timeText(at, clock)} label={punctual || 'delivered'} />
       </View>
-      <View style={{ backgroundColor: color.ink, padding: 20, paddingBottom: bottom + 16, gap: 12, marginTop: -1 }}>
-        <Card style={{ flexDirection: 'row', paddingHorizontal: 0, minHeight: 78 }}>
-          {facts.map(([n, label]) => <View key={label} accessible style={{ flex: 1, alignItems: 'center' }}><T as="section">{n}</T><T as="small">{label}</T></View>)}
-        </Card>
-        <Button title="Next delivery" kind="sun" height={64} onPress={() => router.replace('/AvailableDeliveriesScreen')} />
-        <Button title="Back to the map" kind="clear" height={48} onPress={() => router.replace('/HomeScreen')} />
+      <View style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {facts.map(([n, label]) => <View key={label} accessible style={[styles.card, { flex: 1, padding: 12 }]}><T as="name" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 19 }}>{n}</T><T as="small" style={{ fontSize: 13 }}>{label}</T></View>)}
+        </View>
+        <Button title="Next delivery" height={68} onPress={() => router.replace('/AvailableDeliveriesScreen')} />
+        <Button title="Back to the map" kind="soft" height={56} onPress={() => router.replace('/HomeScreen')} />
       </View>
     </View>
   );

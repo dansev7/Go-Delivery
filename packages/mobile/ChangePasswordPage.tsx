@@ -3,11 +3,12 @@ import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LockKeyhole } from './icons';
 import { errorText } from './api';
-import { tone } from './theme';
+import { useTheme } from './theme';
 import { BackButton, Button, Field, Screen, T } from './ui';
 import type { Account } from './account';
 
 export function ChangePasswordPage({ account }: { account: Account }) {
+  const { tone } = useTheme();
   const router = useRouter();
   const [form, setForm] = useState({ old: '', next: '', again: '' });
   const [error, setError] = useState('');

@@ -4,8 +4,8 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { Check, LocateFixed, MapPin, Pencil, Plus, Trash2 } from '@shared/icons';
 import { errorText } from '@shared/api';
-import { color } from '@shared/theme';
-import { BackButton, Button, Card, Choice, Field, IconButton, Notice, Screen, T, Tag, Tile, styles } from '@shared/ui';
+import { useTheme } from '@shared/theme';
+import { BackButton, Button, Card, Choice, Field, IconButton, Notice, Screen, T, Tag, Tile, useStyles } from '@shared/ui';
 import { deleteAddress, saveAddress, type Address } from '../../lib/api';
 import { usePlaces } from '../../lib/places';
 
@@ -15,6 +15,8 @@ const LABELS = ['Home', 'Work', 'Other'];
 
 /** All addresses. Pressing one makes it the place for the next order. */
 export default function AddressesScreen() {
+  const { color } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { addresses, address: current, choose, reloadAddresses } = usePlaces();
   const [form, setForm] = useState<Form>();
@@ -87,9 +89,9 @@ export default function AddressesScreen() {
         {addresses.map((a) => {
           const on = a.address_id === current?.address_id;
           return (
-            <Card key={a.address_id} style={[{ padding: 12 }, on && { borderWidth: 2, borderColor: color.ink }]}>
+            <Card key={a.address_id} style={[{ padding: 12 }, on && { borderWidth: 2, borderColor: color.strong }]}>
               <Pressable onPress={() => { choose(a); if (router.canGoBack()) router.back(); }} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${a.label}, ${a.address}`} style={[styles.row, { gap: 13 }]}>
-                <Tile icon={on ? Check : MapPin} bg={on ? color.ink : undefined} fg={on ? color.card : undefined} />
+                <Tile icon={on ? Check : MapPin} bg={on ? color.strong : undefined} fg={on ? color.onStrong : undefined} />
                 <View style={{ flex: 1 }}><T as="name">{a.label}</T><T as="small">{a.address}</T>{a.latitude !== null && <View style={{ marginTop: 6 }}><Tag title="Exact spot saved" kind="good" /></View>}</View>
               </Pressable>
               <View style={[styles.row, { justifyContent: 'flex-end', gap: 8, marginTop: 6 }]}>
@@ -101,7 +103,7 @@ export default function AddressesScreen() {
         })}
       </View>
       {addresses.length === 0 && <Notice title="No addresses yet" message="Add the first one." />}
-      <Button title="Add an address" icon={Plus} height={58} onPress={() => setForm(EMPTY)} style={{ marginTop: 16 }} />
+      <Button title="Add an address" icon={Plus} kind="plain" height={56} onPress={() => setForm(EMPTY)} style={{ marginTop: 16 }} />
     </Screen>
   );
 }

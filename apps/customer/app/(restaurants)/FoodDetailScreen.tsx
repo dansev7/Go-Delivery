@@ -3,9 +3,9 @@ import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from '@shared/icons';
-import { color, shadow, tone } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { birr, plural } from '@shared/format';
-import { BackButton, Button, Card, Field, Loading, Notice, Photo, Screen, Stars, Stepper, T, Tag, styles } from '@shared/ui';
+import { BackButton, Button, Card, Field, Loading, Notice, Photo, Screen, Stars, Stepper, T, Tag, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { missingGroups, pressChoice, type OptionGroup } from '@shared/cartLines';
 import { getMenu, getRestaurants } from '../../lib/api';
@@ -13,6 +13,8 @@ import { priceOf, useCart } from '../../lib/cart';
 
 /** One group of options: a single choice, or several up to a limit */
 function Options({ group, chosen, onChange, missing }: { group: OptionGroup; chosen: string[]; onChange: (choices: string[]) => void; missing: boolean }) {
+  const { color } = useTheme();
+  const styles = useStyles();
   const mine = group.choices.filter((c) => chosen.includes(c.id)).map((c) => c.id);
   const single = group.max === 1;
   const press = (id: string) => onChange(pressChoice(group, chosen, id));
@@ -27,7 +29,7 @@ function Options({ group, chosen, onChange, missing }: { group: OptionGroup; cho
         const off = !c.available || (!on && !single && mine.length >= group.max);
         return (
           <Pressable key={c.id} onPress={() => press(c.id)} disabled={off} accessibilityRole={single ? 'radio' : 'checkbox'} accessibilityLabel={`${c.name}${c.price ? `, ${birr(c.price)} more` : ''}${c.available ? '' : ', sold out'}`} accessibilityState={{ checked: on, disabled: off }} style={[styles.row, { gap: 13, minHeight: 50, opacity: off ? 0.45 : 1 }]}>
-            <View style={[styles.center, { width: 26, height: 26, borderRadius: single ? 13 : 8, borderWidth: 2, borderColor: on ? color.ink : '#B99FB0', backgroundColor: on ? color.ink : color.card }]}>{on && <Check size={16} color={color.card} strokeWidth={3} />}</View>
+            <View style={[styles.center, { width: 26, height: 26, borderRadius: single ? 13 : 8, borderWidth: 2, borderColor: on ? color.strong : color.borderStrong, backgroundColor: on ? color.strong : color.surface }]}>{on && <Check size={16} color={color.onStrong} strokeWidth={3} />}</View>
             <T style={{ flex: 1, fontSize: 17 }}>{c.name}</T>
             <T style={{ color: color.muted }}>{!c.available ? 'Sold out' : c.price ? `+${birr(c.price)}` : ''}</T>
           </Pressable>
@@ -38,6 +40,8 @@ function Options({ group, chosen, onChange, missing }: { group: OptionGroup; cho
 }
 
 export default function FoodDetailScreen() {
+  const { color, tone } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const params = useLocalSearchParams<{ restaurantId: string; dishId: string }>();
@@ -67,18 +71,19 @@ export default function FoodDetailScreen() {
   return (
     <Screen
       bleed
+      photo
       bottom={130 + bottom}
       footer={(
-        <View style={{ position: 'absolute', left: 20, right: 20, bottom: bottom + 16, gap: 8 }}>
-          {tried && dish.options.some(missing) && <View style={[{ alignSelf: 'center', backgroundColor: tone.bad.bg, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 }, shadow]}><T as="strong" accessibilityLiveRegion="polite" style={{ color: tone.bad.fg }}>{`Please choose: ${dish.options.filter(missing).map((g) => g.name).join(', ')}`}</T></View>}
+        <View style={[styles.bottomBar, { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingBottom: bottom + 12, gap: 8 }]}>
+          {tried && dish.options.some(missing) && <View style={[{ alignSelf: 'center', backgroundColor: tone.bad.bg, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8 }]}><T as="strong" accessibilityLiveRegion="polite" style={{ color: tone.bad.fg }}>{`Please choose: ${dish.options.filter(missing).map((g) => g.name).join(', ')}`}</T></View>}
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Stepper value={quantity} name={dish.name} min={1} onChange={setQuantity} style={[{ backgroundColor: color.card, borderRadius: 18, paddingHorizontal: 4 }, shadow]} />
-            <Button title={`Add for ${birr(priceOf(dish, choices) * quantity)}`} height={64} style={{ flex: 1, paddingHorizontal: 10 }} onPress={add} />
+            <Stepper value={quantity} name={dish.name} min={1} onChange={setQuantity} style={{ backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderStrong, paddingHorizontal: 4 }} />
+            <Button title={`Add for ${birr(priceOf(dish, choices) * quantity)}`} height={60} style={{ flex: 1, paddingHorizontal: 10 }} onPress={add} />
           </View>
         </View>
       )}
     >
-      <Photo image={dish.image} label={dish.name} style={{ height: 340 + top }} />
+      <Photo image={dish.image} label={dish.name} style={{ height: 300 + top }} />
       <BackButton style={{ position: 'absolute', left: 16, top: top + 10 }} />
       <View style={styles.sheet}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Heart, Phone, Plus, ShoppingBag } from '@shared/icons';
-import { color, lift, text, tone } from '@shared/theme';
-import { birr, plural } from '@shared/format';
+import { Bike, Clock3, Heart, Phone, Plus, ShoppingBag } from '@shared/icons';
+import { useTheme } from '@shared/theme';
+import { birr } from '@shared/format';
 import { clockText, dayText, isOpenAt, minutesOfDay, openingHours } from '@shared/time';
-import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Rating, Screen, Stars, Stepper, Sun, T, Tag, styles } from '@shared/ui';
+import { Avatar, BackButton, Button, Card, Loading, Notice, Photo, Rating, Screen, Stars, Stepper, T, Tag, TimePlate, useStyles } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { DEFAULT_MINUTES } from '../../components/RestaurantCard';
 import { getMenu, getRestaurants, getReviews } from '../../lib/api';
@@ -17,6 +17,8 @@ import { useSession } from '@shared/session';
 const OTHER = 'Other';
 
 export default function MenuScreen() {
+  const { color, lift, text, tone } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { top, bottom } = useSafeAreaInsets();
   const id = Number(useLocalSearchParams<{ restaurantId: string }>().restaurantId);
@@ -46,45 +48,50 @@ export default function MenuScreen() {
   const current = section && sections.includes(section) ? section : sections[0];
   const dishes = menu.filter((d) => (d.category || OTHER) === current);
   const here = cart.place?.restaurant_id === id;
-  const facts = [
-    { top: <Rating value={place.rating} count={place.rating_count} />, bottom: place.rating_count ? plural(place.rating_count, 'review') : 'no reviews yet' },
-    { top: <T as="name">{minutes} min</T>, bottom: 'usually' },
-    { top: <T as="name">{hours ? clockText(inHours ? hours.to : hours.from, clock) : 'Call'}</T>, bottom: hours ? (inHours ? 'open until' : 'opens at') : 'for hours' },
-  ];
+  const hoursText = !hours ? 'Call for hours' : inHours ? `Open until ${clockText(hours.to, clock)}` : `Opens at ${clockText(hours.from, clock)}`;
 
   return (
     <Screen
       bleed
+      photo
       bottom={here && cart.count ? 120 + bottom : 28 + bottom}
       footer={here && cart.count > 0 && (
         <View style={{ position: 'absolute', left: 20, right: 20, bottom: bottom + 14 }}>
-          <Button title={`See your order, ${cart.count}`} icon={ShoppingBag} right={birr(cart.total)} height={64} onPress={() => router.push('/CheckoutScreen')} style={lift} />
+          <Button title={`See your order, ${cart.count}`} icon={ShoppingBag} right={birr(cart.total)} height={60} onPress={() => router.push('/CheckoutScreen')} style={lift} />
         </View>
       )}
     >
-      <Photo image={place.image ?? place.logo} label={place.name} style={{ height: 270 + top }} />
+      <Photo image={place.image ?? place.logo} label={place.name} style={{ height: 236 + top }} />
       <BackButton style={{ position: 'absolute', left: 16, top: top + 10 }} />
-      <Pressable onPress={() => like(id, !liked)} accessibilityRole="button" accessibilityLabel={liked ? `Remove ${place.name} from your favourites` : `Add ${place.name} to your favourites`} accessibilityState={{ selected: liked }} style={[styles.iconButton, { position: 'absolute', right: 16, top: top + 10 }]}><Heart size={24} color={liked ? tone.bad.fg : color.ink} fill={liked ? tone.bad.fg : 'none'} strokeWidth={2.2} /></Pressable>
+      <Pressable onPress={() => like(id, !liked)} accessibilityRole="button" accessibilityLabel={liked ? `Remove ${place.name} from your favourites` : `Add ${place.name} to your favourites`} accessibilityState={{ selected: liked }} style={[styles.iconButton, { position: 'absolute', right: 16, top: top + 10 }]}><Heart size={24} color={liked ? tone.bad.fg : color.text} fill={liked ? tone.bad.fg : 'none'} strokeWidth={2.2} /></Pressable>
       <View style={styles.sheet}>
-        <Sun size={122} time={paused && inHours ? 'Busy' : clockText(open ? now + minutes : hours?.from ?? now, clock)} label={open ? 'at your door' : paused && inHours ? 'try later' : 'opens'} ring={color.ground} style={{ position: 'absolute', right: 20, top: -62 }} />
-        <T as="title" style={{ paddingRight: 130, minHeight: 40 }}>{place.name}</T>
-        <T style={{ color: color.muted, marginTop: 6 }}>{[place.category, place.location].filter(Boolean).join(', ')}</T>
-        {!open && <View style={{ marginTop: 10 }}><Tag kind="soon" title={paused && inHours ? 'Too busy for new orders right now' : hours ? `Closed now, opens at ${clockText(hours.from, clock)}` : 'Closed now'} /></View>}
-
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-          {facts.map((f, i) => <Card key={i} style={{ flex: 1, padding: 12, borderRadius: 18 }}>{f.top}<T as="small" style={{ fontSize: 14 }}>{f.bottom}</T></Card>)}
+        <View style={[styles.row, { gap: 14, alignItems: 'flex-start' }]}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <T as="title">{place.name}</T>
+            <View style={[styles.row, { gap: 8 }]}>
+              <Rating value={place.rating} count={place.rating_count} />
+              <T as="small" numberOfLines={1} style={{ flex: 1 }}>{place.rating_count ? `(${place.rating_count})  ` : ''}{[place.category, place.location].filter(Boolean).join(', ')}</T>
+            </View>
+          </View>
+          <TimePlate size={92} time={paused && inHours ? 'Busy' : clockText(open ? now + minutes : hours?.from ?? now, clock)} label={open ? 'at yours' : paused && inHours ? 'try later' : 'opens'} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          {open
+            ? <Tag kind="good" icon={Clock3} title={hoursText} />
+            : <Tag kind="soon" icon={Clock3} title={paused && inHours ? 'Too busy for new orders right now' : hours ? `Closed now, opens at ${clockText(hours.from, clock)}` : 'Closed now'} />}
+          <Tag kind="quiet" icon={Bike} title={`Usually ${minutes} min`} />
         </View>
         {place.phone_number && (
-          <Pressable onPress={() => Linking.openURL(`tel:${place.phone_number}`)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, marginTop: 6 }}>
-            <Phone size={18} color={color.plum} /><T as="strong" style={{ color: color.plum }}>Call {place.phone_number}</T>
+          <Pressable onPress={() => Linking.openURL(`tel:${place.phone_number}`)} accessibilityRole="link" style={[styles.row, { gap: 8, minHeight: 48, alignSelf: 'flex-start' }]}>
+            <Phone size={18} color={color.primary} /><T as="strong" style={{ color: color.primary, textDecorationLine: 'underline' }}>Call {place.phone_number}</T>
           </Pressable>
         )}
 
         {sections.length > 1 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
             {sections.map((s) => (
-              <Pressable key={s} onPress={() => setSection(s)} accessibilityRole="tab" accessibilityState={{ selected: s === current }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: s === current ? color.ink : color.card }}>
-                <T as="strong" style={s === current && { color: color.card }}>{s}</T>
+              <Pressable key={s} onPress={() => setSection(s)} accessibilityRole="tab" accessibilityState={{ selected: s === current }} style={{ height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1, borderColor: s === current ? color.strong : color.borderStrong, backgroundColor: s === current ? color.strong : color.surface }}>
+                <T as="strong" style={s === current && { color: color.onStrong }}>{s}</T>
               </Pressable>
             ))}
           </ScrollView>
@@ -98,7 +105,7 @@ export default function MenuScreen() {
             const openDish = () => router.push({ pathname: '/FoodDetailScreen', params: { restaurantId: id, dishId: d.menu_item_id } });
             return (
               <Card key={d.menu_item_id} style={{ flexDirection: 'row', gap: 14, padding: 10 }}>
-                <Pressable onPress={openDish} accessibilityRole="button" accessibilityLabel={`${d.name}, see details`}><Photo image={d.image} style={{ width: 104, height: 112, borderRadius: 16 }} /></Pressable>
+                <Pressable onPress={openDish} accessibilityRole="button" accessibilityLabel={`${d.name}, see details`}><Photo image={d.image} style={{ width: 104, height: 112, borderRadius: 12 }} /></Pressable>
                 <View style={{ flex: 1, paddingTop: 3 }}>
                   <T as="name" onPress={openDish}>{d.name}</T>
                   <T as="small" numberOfLines={2}>{d.description}</T>
@@ -106,7 +113,7 @@ export default function MenuScreen() {
                     <View><T as="name">{birr(d.price)}</T>{quantity > 0 && !plain && <T as="small">{quantity} in your order</T>}</View>
                     {plain && plain.quantity === quantity
                       ? <Stepper value={quantity} name={d.name} onChange={(n) => cart.setQuantity(plain.key, n)} />
-                      : <Pressable onPress={() => (d.options.length ? openDish() : cart.add(place, { dish: d, choices: [], note: '', quantity: 1 }))} accessibilityRole="button" accessibilityLabel={`Add ${d.name}`} style={[styles.center, { width: 44, height: 44, borderRadius: 14, backgroundColor: color.ink }]}><Plus size={21} color={color.card} strokeWidth={2.6} /></Pressable>}
+                      : <Pressable onPress={() => (d.options.length ? openDish() : cart.add(place, { dish: d, choices: [], note: '', quantity: 1 }))} accessibilityRole="button" accessibilityLabel={`Add ${d.name}`} style={[styles.center, { width: 44, height: 44, borderRadius: 12, backgroundColor: color.strong }]}><Plus size={21} color={color.onStrong} strokeWidth={2.6} /></Pressable>}
                   </View>
                 </View>
               </Card>

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
-import { color } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 
 export default function Layout() {
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ground } }} />;
+  const { color } = useTheme();
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />;
 }

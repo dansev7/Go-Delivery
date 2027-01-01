@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Lock, Mail, Phone, UserRound } from '@shared/icons';
 import { errorText } from '@shared/api';
-import { color, tone } from '@shared/theme';
+import { useTheme } from '@shared/theme';
 import { BackButton, Button, Field, Screen, T } from '@shared/ui';
 import { signUp } from '../../lib/api';
 import { useSession } from '@shared/session';
 
 export default function SignUp() {
+  const { color, tone } = useTheme();
   const router = useRouter();
   const { signIn } = useSession();
   const [form, setForm] = useState({ name: '', email: '', phone_number: '', password: '' });
@@ -34,14 +35,14 @@ export default function SignUp() {
   return (
     <Screen>
       <BackButton />
-      <T as="hero" style={{ marginTop: 18, marginBottom: 22 }}>Create your account</T>
+      <T as="title" style={{ marginTop: 18, marginBottom: 22 }}>Create your account</T>
       <Field label="Full name" icon={UserRound} value={form.name} onChangeText={set('name')} autoComplete="name" />
       <Field label="Email" icon={Mail} value={form.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" autoCorrect={false} />
       <Field label="Phone" icon={Phone} value={form.phone_number} onChangeText={set('phone_number')} keyboardType="phone-pad" autoComplete="tel" />
       <Field label="Password" icon={Lock} value={form.password} onChangeText={set('password')} secret autoCapitalize="none" autoComplete="new-password" style={{ marginBottom: 6 }} />
       <T as="small" style={{ marginBottom: 16, color: color.muted }}>At least 8 characters, with a capital letter, a small letter and a number.</T>
       {error ? <T as="strong" accessibilityLiveRegion="assertive" style={{ color: tone.bad.fg, marginBottom: 14 }}>{error}</T> : null}
-      <Button title="Create account" height={62} busy={busy} onPress={submit} />
+      <Button title="Create account" height={60} busy={busy} onPress={submit} />
     </Screen>
   );
 }
