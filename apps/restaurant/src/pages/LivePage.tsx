@@ -150,7 +150,7 @@ export default function LivePage() {
               })}
             </div>
           </section>
-          <Card title="In the kitchen and on the road" side={<small>From order to promised time. The yellow line is now.</small>} className="c8">
+          <Card title="In the kitchen and on the road" side={<small>From order to promised time. The dark line is now.</small>} className="c8">
             {jobs.length ? <><Timeline jobs={jobs} now={now} busy={busy} onOpen={(o) => setOpenId(o.order_id)} onReady={(o) => move(o, 'ready')} /><JobList jobs={jobs} now={now} busy={busy} onOpen={(o) => setOpenId(o.order_id)} onReady={(o) => move(o, 'ready')} /></> : <Empty title="Nothing under way" text="Orders you accept are followed here until they arrive." />}
           </Card>
         </div>
