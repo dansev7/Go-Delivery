@@ -1,3 +1,4 @@
+import { ThemeChoice } from '@shared/ThemeChoice';
 import { useEffect } from 'react';
 import { MessageCircleQuestion, ReceiptText, ShoppingBag, UserRound, Utensils } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -36,6 +37,7 @@ export function Layout() {
           <div><b>Work with us</b><ul><li><Link to="/join?as=restaurant">For restaurants</Link></li><li><Link to="/join?as=rider">For riders</Link></li></ul></div>
           <div><b>Good to know</b><ul><li><Link to="/help">Questions</Link></li><li><Link to="/terms">Terms</Link></li><li><Link to="/privacy">Privacy</Link></li></ul></div>
         </div>
+        <div className="wide"><div className="look"><span>Theme</span><ThemeChoice /></div></div>
       </footer>
       <nav className="tabs" aria-label="Main, small screens">
         <NavLink to="/food"><Utensils size={22} aria-hidden />Food</NavLink>
