@@ -48,7 +48,7 @@ export default function MoneyPage() {
           <Card title="What you keep" className="c4">
             <ul className="list">
               {parts.map(([title, value, plus]) => <li key={title} className="row"><span className="grow">{title}</span><span>{plus || Number(value) === 0 ? '' : '-'}{birr(value)}</span></li>)}
-              <li className="row"><b className="grow">{result < 0 ? 'It costs you' : 'You keep'}</b><b style={{ fontSize: 20, color: result < 0 ? 'var(--bad)' : undefined }}>{birr(Math.abs(result))}</b></li>
+              <li className="row"><b className="grow">{result < 0 ? 'It costs you' : 'You keep'}</b><b style={{ fontSize: 20, color: result < 0 ? 'var(--danger)' : undefined }}>{birr(Math.abs(result))}</b></li>
             </ul>
             {result < 0 && <p className="small" style={{ marginTop: 12 }}>Riders cost more than you earn. Set a commission or a delivery fee under Settings.</p>}
           </Card>

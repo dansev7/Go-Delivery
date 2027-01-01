@@ -20,7 +20,7 @@ export default function InsightsPage() {
     <>
       <Head title="Insights" text="Unusual days, slow steps and who needs a call">
         <Choice label="Period" value={days} onChange={setDays} options={[[7, '7 days'], [30, '30 days'], [90, '90 days']]} />
-        <Button kind="sun" icon={MessageCircleQuestion} onClick={() => setAsking(true)}>Ask about the platform</Button>
+        <Button kind="accent" icon={MessageCircleQuestion} onClick={() => setAsking(true)}>Ask about the platform</Button>
       </Head>
       {!data ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">
@@ -36,7 +36,7 @@ export default function InsightsPage() {
               <ul className="list">{data.steps.map((s) => (
                 <li key={s.key}>
                   <div className="row"><span className="grow">{s.name}</span>{s.key === data.slowest && <Tag tone="soon">Slowest step</Tag>}<b>{s.minutes} min</b></div>
-                  <span className="meter" style={{ marginTop: 7, position: 'relative' }}><i style={{ width: `${(s.minutes / longest) * 100}%`, background: s.minutes > s.aim ? 'var(--soon)' : undefined }} /></span>
+                  <span className="meter" style={{ marginTop: 7, position: 'relative' }}><i style={{ width: `${(s.minutes / longest) * 100}%`, background: s.minutes > s.aim ? 'var(--warning)' : undefined }} /></span>
                   <small>{s.minutes > s.aim ? `${s.minutes - s.aim} minutes over the aim of ${s.aim}` : `Within the aim of ${s.aim} minutes`}</small>
                 </li>
               ))}</ul>

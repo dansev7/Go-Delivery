@@ -25,7 +25,7 @@ function NeedsYou({ orders, count, now, onChanged }: { orders: Order[]; count: n
           const { title: callTitle, phone } = call(o);
           return (
             <li key={o.order_id} className="row" style={{ alignItems: 'start' }}>
-              <span className="avatar" style={{ width: 38, height: 38, borderRadius: 11, background: 'var(--bad-bg)', color: 'var(--bad)' }}><I size={19} aria-hidden /></span>
+              <span className="avatar" style={{ width: 38, height: 38, borderRadius: 11, background: 'var(--danger-bg)', color: 'var(--danger)' }}><I size={19} aria-hidden /></span>
               <div className="grow"><b>{title}, order {o.order_id}</b><br /><small>{o.restaurant_name}. {what(o, now)}</small><div className="actions" style={{ marginTop: 6 }}><Button kind="soft" style={{ minHeight: 38, padding: '0 12px' }} onClick={() => setOpenId(o.order_id)}>Open</Button>{phone && <a className="row" style={{ gap: 6 }} href={`tel:${phone}`}><Phone size={16} aria-hidden />{callTitle}</a>}</div></div>
             </li>
           );
@@ -52,7 +52,7 @@ export default function OverviewPage() {
       <Head title="Overview" text={`Compared with ${PERIOD[days]}`}>{data && error && <Tag tone="bad">Not up to date: {error}</Tag>}<Choice label="Period" value={days} onChange={setDays} options={[[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]} /></Head>
       {!o || !riders ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">
-          <section className="card dark fact c3"><p style={{ color: 'var(--on-ink)', fontWeight: 600, fontSize: 15 }}>Orders</p><p className="figure" style={{ fontSize: 58 }}>{o.orders.toLocaleString('en')}</p><Change now={o.orders} before={o.before.orders} /></section>
+          <section className="card dark fact c3"><p style={{ color: 'var(--on-panel)', fontWeight: 600, fontSize: 15 }}>Orders</p><p className="figure" style={{ fontSize: 58 }}>{o.orders.toLocaleString('en')}</p><Change now={o.orders} before={o.before.orders} /></section>
           <Fact label="Food sold" value={birr(o.revenue)}><Change now={Number(o.revenue)} before={Number(o.before.revenue)} /><p className="small" style={{ marginTop: 8 }}>{Number(o.result) < 0 ? `Costs you ${birr(-Number(o.result))}` : `You keep ${birr(o.result)}`} after rider pay</p></Fact>
           <Fact label="Average delivery" value={minutes(o.delivery_minutes)}>{o.delivery_minutes !== null && o.before.delivery_minutes !== null ? <Change now={o.delivery_minutes} before={o.before.delivery_minutes} unit="min" lessIsBetter /> : <span className="small">From paid to delivered</span>}</Fact>
           <Fact label="Customers" value={o.customers.toLocaleString('en')}><p className="small">{o.new_customers} new, {plural(o.cancelled, 'paid order')} cancelled</p></Fact>
@@ -84,7 +84,7 @@ export default function OverviewPage() {
 
 function Riders({ delivering, free, off_duty, team }: { delivering: number; free: number; off_duty: number; team: number }) {
   if (!team) return <p className="small">No riders yet. Add one under Riders.</p>;
-  const parts: [string, number, string][] = [['delivering', delivering, 'var(--plum)'], ['free', free, 'var(--sun)'], ['off duty', off_duty, 'var(--edge)']];
+  const parts: [string, number, string][] = [['delivering', delivering, 'var(--chart)'], ['free', free, 'var(--accent)'], ['off duty', off_duty, 'var(--border-strong)']];
   return (
     <>
       <div aria-hidden style={{ display: 'flex', gap: 2, height: 14, borderRadius: 7, overflow: 'hidden' }}>{parts.map(([name, n, background]) => n > 0 && <span key={name} style={{ flex: n, background }} />)}</div>

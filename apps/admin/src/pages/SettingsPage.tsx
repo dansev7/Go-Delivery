@@ -26,7 +26,7 @@ function Form({ settings }: { settings: Settings }) {
             {number('rider_fee', 'Pay for the rider, in birr', 'For every delivery', 10000)}
             {number('min_order', 'Smallest order, in birr', '0 means there is none')}
           </div>
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}>
+          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
             <Switch label="Customers can pay in cash" on={form.cash_enabled} words={['Customers can pay in cash', 'Only online payment']} onChange={(cash_enabled) => setForm({ ...form, cash_enabled })} />
             <p className="small" style={{ margin: '4px 0 12px' }}>The rider collects the money, and you record under Money when they hand it in. A customer can have one cash order at a time.</p>
             {form.cash_enabled && <div className="fields">{number('cash_limit', 'Largest cash order, in birr', 'Bigger orders are paid online')}</div>}
@@ -39,7 +39,7 @@ function Form({ settings }: { settings: Settings }) {
           <li className="row"><span className="grow">The customer pays</span><b>{birr(EXAMPLE + (form.customer_fee || 0))}</b></li>
           <li className="row"><span className="grow">The restaurant gets</span><b>{birr(EXAMPLE - commission)}</b></li>
           <li className="row"><span className="grow">The rider gets</span><b>{birr(form.rider_fee || 0)}</b></li>
-          <li className="row"><b className="grow">{keep < 0 ? 'It costs you' : 'You keep'}</b><b style={{ fontSize: 20, color: keep < 0 ? 'var(--bad)' : undefined }}>{birr(Math.abs(keep))}</b></li>
+          <li className="row"><b className="grow">{keep < 0 ? 'It costs you' : 'You keep'}</b><b style={{ fontSize: 20, color: keep < 0 ? 'var(--danger)' : undefined }}>{birr(Math.abs(keep))}</b></li>
         </ul>
       </Card>
     </form>
