@@ -22,6 +22,29 @@ describe('the colours', () => {
     expect(tokens(block(':root:not([data-theme])'))).toEqual(tokens(block(':root[data-theme=dark]')));
     expect(css).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\)/);
   });
+  it('are the same in the phone apps, every one the websites and the apps share', () => {
+    const app = file('packages/mobile/theme.ts');
+    const palette = (name: string) => {
+      const from = app.indexOf(`const ${name}`);
+      const body = app.slice(app.indexOf('{', from) + 1, app.indexOf('};', from));
+      return Object.fromEntries([...body.matchAll(/^\s*(\w+): '(#[0-9A-Fa-f]{6})'/gm)].map((m) => [m[1]!, m[2]!.toLowerCase()]));
+    };
+    const long = (hex: string) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex);
+    const web = { light: tokens(block(':root {')), dark: tokens(block(':root[data-theme=dark]')) };
+    const names = { bg: 'bg', surface: 'surface', surface2: 'surface-2', text: 'text', muted: 'muted', border: 'border', primary: 'primary', accent: 'accent', borderStrong: 'border-strong', onPrimary: 'on-primary', onAccent: 'on-accent', strong: 'strong', onStrong: 'on-strong', focus: 'focus', chart: 'chart' };
+    for (const scheme of ['light', 'dark'] as const) {
+      const mine = palette(scheme);
+      for (const [inApp, onWeb] of Object.entries(names)) expect([scheme, inApp, mine[inApp]]).toEqual([scheme, inApp, long(web[scheme][onWeb]!)]);
+    }
+    // The tags: fine, soon, wrong, news
+    const tones = (scheme: string) => { const from = app.indexOf(`  ${scheme}: {`, app.indexOf('const tones')); return app.slice(from, app.indexOf('  },', from)); };
+    for (const scheme of ['light', 'dark'] as const) {
+      for (const [tone, onWeb] of [['good', 'success'], ['soon', 'warning'], ['bad', 'danger'], ['info', 'info']] as const) {
+        const [, fg, bg] = tones(scheme).match(new RegExp(`${tone}: \\{ fg: '(#\\w+)', bg: '(#\\w+)'`))!;
+        expect([scheme, tone, fg!.toLowerCase(), bg!.toLowerCase()]).toEqual([scheme, tone, long(web[scheme][onWeb]!), long(web[scheme][`${onWeb}-bg`]!)]);
+      }
+    }
+  });
   it('are written in the theme file only', () => {
     for (const path of ['apps/web/src/web.css', 'apps/restaurant/src/kitchen.css']) expect(file(path).match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)).toBeNull();
     expect(css.slice(css.indexOf('*, *::before')).match(/#[0-9a-f]{3,8}\b|rgba\(/gi)).toBeNull();
