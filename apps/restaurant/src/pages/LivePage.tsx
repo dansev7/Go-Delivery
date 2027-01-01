@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, BellOff, Bike, Check, Clock3, CookingPot, PackageCheck, Pause, Play, ReceiptText, Timer, Wallet } from 'lucide-react';
 import { errorText } from '@shared/api';
-import { Button, Card, Dialog, Empty, Head, SunDisc, Tag, useToast, type Icon } from '@shared/ui';
+import { Button, Card, Dialog, Empty, Head, TimePlate, Tag, useToast, type Icon } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr, plural } from '../../../../packages/mobile/format';
 import { clockText, isOpenAt, minutesOfDay, openingHours, partOfDay, timeText } from '../../../../packages/mobile/time';
@@ -36,7 +36,7 @@ function Timeline({ jobs, now, onOpen, onReady, busy }: { jobs: Job[]; now: numb
       <div className="timeline">
         <div className="top">
           {marks.filter((t) => Math.abs(t - now) > (end - start) * 0.09).map((t) => <span key={t} style={{ left: x(t) }}>{timeText(new Date(t))}</span>)}
-          <div style={{ position: 'absolute', left: x(now) }}><SunDisc size={70} time={timeText(new Date(now))} /></div>
+          <div style={{ position: 'absolute', left: x(now) }}><TimePlate size={70} time={timeText(new Date(now))} /></div>
         </div>
         <div className="field-of-time" aria-hidden>{marks.map((t) => <i key={t} style={{ left: x(t) }} />)}<i className="now" style={{ left: x(now) }} /></div>
         <ul>
@@ -60,7 +60,7 @@ const JobList = ({ jobs, now, onOpen, onReady, busy }: { jobs: Job[]; now: numbe
     {jobs.map((j) => (
       <li key={j.order.order_id}>
         <button type="button" onClick={() => onOpen(j.order)}>
-          <span className="row"><b className="grow"><span style={{ fontSize: 20 }}>{j.order.order_id}</span> <small style={{ fontWeight: 500 }}>{j.order.item_summary}</small></b><b style={{ color: j.late ? 'var(--bad)' : undefined, whiteSpace: 'nowrap' }}>{j.left}</b></span>
+          <span className="row"><b className="grow"><span style={{ fontSize: 20 }}>{j.order.order_id}</span> <small style={{ fontWeight: 500 }}>{j.order.item_summary}</small></b><b style={{ color: j.late ? 'var(--danger)' : undefined, whiteSpace: 'nowrap' }}>{j.left}</b></span>
           <span className={`bar ${j.late ? 'late' : j.tone}`}><i style={{ width: `${Math.min(100, Math.max(45, ((now - j.from) / (j.to - j.from)) * 100))}%` }}><j.icon size={18} aria-hidden />{j.title}</i></span>
         </button>
         {canFinish(j.order) && <Button kind="soft" icon={PackageCheck} style={{ width: '100%', marginTop: 6 }} busy={busy === j.order.order_id} onClick={() => onReady(j.order)}>Food is ready</Button>}
@@ -124,8 +124,8 @@ export default function LivePage() {
     <>
       <Head title="Orders" text={[waiting.length && `${waiting.length} new`, `${jobs.length} under way`, late && `${late} late`].filter(Boolean).join(', ')}>
         {error && <Tag tone="bad">Not up to date: {error}</Tag>}
-        <Button kind={sound ? 'line' : 'sun'} icon={sound ? Bell : BellOff} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'Sound on' : 'Turn on sound'}</Button>
-        {restaurant.paused ? <Button kind="sun" icon={Play} onClick={() => stop(0)}>Take orders again</Button> : <Button kind="line" icon={Pause} onClick={() => setPausing(true)}>Pause orders</Button>}
+        <Button kind={sound ? 'line' : 'accent'} icon={sound ? Bell : BellOff} aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? 'Sound on' : 'Turn on sound'}</Button>
+        {restaurant.paused ? <Button kind="accent" icon={Play} onClick={() => stop(0)}>Take orders again</Button> : <Button kind="line" icon={Pause} onClick={() => setPausing(true)}>Pause orders</Button>}
         {restaurant.paused ? <Tag tone="bad" icon={Clock3}>Paused{restaurant.paused_until && ` until ${timeText(restaurant.paused_until)}`}</Tag> : hours && <Tag tone={isOpen ? 'good' : 'quiet'} icon={Clock3}>{isOpen ? `Open until ${clockText(hours.to)} ${partOfDay(hours.to)}` : `Closed, opens at ${clockText(hours.from)} ${partOfDay(hours.from)}`}</Tag>}
       </Head>
       <div className="stack">
@@ -135,7 +135,7 @@ export default function LivePage() {
         <div className="grid">
           <section className="card dark c4">
             <h2 style={{ fontSize: 26, marginBottom: 14 }} aria-live="polite">{waiting.length ? plural(waiting.length, 'new order') : 'No new orders'}</h2>
-            {waiting.length === 0 && <p style={{ color: 'var(--on-ink)' }}>New orders show up here by themselves. Keep this page open.</p>}
+            {waiting.length === 0 && <p style={{ color: 'var(--on-panel)' }}>New orders show up here by themselves. Keep this page open.</p>}
             <div className="stack" style={{ gap: 12 }}>
               {waiting.map((order) => {
                 const wait = Math.max(0, Math.round((now - placedAt(order)) / MINUTE));

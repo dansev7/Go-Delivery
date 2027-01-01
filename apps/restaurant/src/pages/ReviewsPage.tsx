@@ -36,7 +36,7 @@ export default function ReviewsPage() {
             <ul style={{ marginTop: 22, display: 'grid', gap: 10 }}>
               {[5, 4, 3, 2, 1].map((n) => {
                 const count = summary.stars.find((s) => s.rating === n)?.count ?? 0;
-                return <li key={n} className="row" aria-label={`${plural(count, 'review')} with ${plural(n, 'star')}`}><b style={{ width: 12 }}>{n}</b><span className="meter grow" style={{ background: '#5b2a4f' }}><i style={{ width: `${(count / total) * 100}%`, background: 'var(--sun)' }} /></span><span style={{ width: 30, textAlign: 'right' }}>{count}</span></li>;
+                return <li key={n} className="row" aria-label={`${plural(count, 'review')} with ${plural(n, 'star')}`}><b style={{ width: 12 }}>{n}</b><span className="meter grow" style={{ background: 'rgba(255, 255, 255, .16)' }}><i style={{ width: `${(count / total) * 100}%`, background: 'var(--accent)' }} /></span><span style={{ width: 30, textAlign: 'right' }}>{count}</span></li>;
               })}
             </ul>
           </section>

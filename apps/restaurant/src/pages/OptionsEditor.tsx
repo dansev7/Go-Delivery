@@ -27,7 +27,7 @@ export function OptionsEditor({ options, onChange }: { options: OptionGroup[]; o
           <div className="actions" style={{ justifyContent: 'space-between' }}>
             <Button kind="soft" icon={Plus} style={{ minHeight: 40 }} disabled={group.choices.length >= 30} onClick={() => setChoices(g, [...group.choices, CHOICE])}>Add a choice</Button>
             <label className="check"><input type="checkbox" checked={group.required} onChange={(e) => setGroup(g, { required: e.target.checked })} />Must choose</label>
-            <label className="check">At most <select value={group.max} onChange={(e) => setGroup(g, { max: Number(e.target.value) })} style={{ minHeight: 40, borderRadius: 10, border: '1px solid var(--edge)', background: 'var(--card)', padding: '0 8px' }}>{group.choices.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
+            <label className="check">At most <select value={group.max} onChange={(e) => setGroup(g, { max: Number(e.target.value) })} style={{ minHeight: 40, borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface)', padding: '0 8px' }}>{group.choices.map((_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>
           </div>
         </div>
       ))}

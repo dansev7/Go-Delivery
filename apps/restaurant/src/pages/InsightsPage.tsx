@@ -24,7 +24,7 @@ export default function InsightsPage() {
     <>
       <Head title="Insights" text="What sells, when, and what to expect">
         <Choice label="Period" value={days} onChange={setDays} options={[[7, '7 days'], [30, '30 days'], [90, '90 days']]} />
-        <Button kind="sun" icon={MessageCircleQuestion} onClick={() => setAsking(true)}>Ask about your restaurant</Button>
+        <Button kind="accent" icon={MessageCircleQuestion} onClick={() => setAsking(true)}>Ask about your restaurant</Button>
       </Head>
       {!data ? <Waiting error={error} retry={reload} /> : (
         <div className="grid">

@@ -3,7 +3,7 @@ import { LocateFixed, Minus, Plus } from 'lucide-react';
 import { errorText } from '@shared/api';
 import { ProfileCards } from '@shared/profile';
 import { useSession } from '@shared/session';
-import { Button, Card, Field, Head, Photo, PhotoButton, SunDisc, useToast } from '@shared/ui';
+import { Button, Card, Field, Head, Photo, PhotoButton, TimePlate, useToast } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { clockText, everyDay, fieldTime, minutesOfDay, openingHours, partOfDay } from '../../../../packages/mobile/time';
 import { getCategories, saveRestaurant } from '../lib/data';
@@ -61,7 +61,7 @@ function RestaurantForm() {
     <form className="grid" onSubmit={submit} style={{ gridColumn: 'span 12' }}>
       <section className="card promise c4">
         <h2>An order placed now is promised by</h2>
-        <SunDisc size={200} time={clockText(promised)} label={partOfDay(promised)} />
+        <TimePlate size={200} time={clockText(promised)} label={partOfDay(promised)} />
         <label className="label" htmlFor="minutes" style={{ display: 'block', marginBottom: 10 }}>Usual minutes from paid to delivered</label>
         <div className="minutes">
           <button type="button" aria-label="5 minutes less" onClick={() => set({ minutes: Math.max(5, form.minutes - 5) })}><Minus size={22} /></button>
