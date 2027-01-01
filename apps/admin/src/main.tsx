@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/noto-sans-ethiopic';
 import '@shared/theme.css';
 import '@shared/themeMode';
 import App from './App';

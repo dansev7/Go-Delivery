@@ -47,3 +47,10 @@
 | `apps/api/demo/images/{beyaynetu,doro,kitfo,shiro,tibs}.webp` | Drawn for this project | Part of this project |
 
 The photographers' names still have to be added. Everything in `apps/customer/assets/images` and `apps/rider/assets/images` predates this list: its licences are unknown and it is used only for development data. Replace it before release.
+
+## Fonts
+
+| Font | Where | Licence |
+|---|---|---|
+| Inter | Websites, through `@fontsource-variable/inter` | SIL Open Font License 1.1, notice in the package |
+| Noto Sans Ethiopic | Websites, through `@fontsource-variable/noto-sans-ethiopic`; only fetched by a browser when a page shows Amharic | SIL Open Font License 1.1, notice in the package |
