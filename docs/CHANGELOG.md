@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- The theme (System, Light, Dark) can be chosen before signing in, is right from the first moment a page shows, and is remembered for the account.
+- Every field says what is wrong with it in words that screen readers tie to the field, and every chart offers its figures as a table.
 - A customer website: browse without an account, order, pay, follow the order. Its start page presents the service.
 - Search in plain words, dishes for you, and a food assistant, on the website and in the app.
 - Insights for restaurants (forecast, dishes, busy hours, what guests write about) and for the office (trends, unusual days), each with an assistant for questions.

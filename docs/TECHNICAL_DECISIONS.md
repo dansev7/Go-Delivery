@@ -2,6 +2,11 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 21. The theme is set in the page head, and remembered in three places (2027-01-01)
+A page must never show in the wrong theme, not even for a moment. So a few lines of plain JavaScript (`packages/web/themeInit.js`) are written into the head of each website at build time and set the theme before anything is drawn. If scripts do not run at all, the style sheet follows the device by itself.
+The choice is kept in the browser (each website its own, they are different addresses), and for people who are signed in also in their account (`Users.metadata.theme.web`), so it follows them to another computer. What the account remembers wins. The phone apps will keep their own value (`app`): a phone in the sun and a desk at night are different places.
+`light-dark()` in CSS would avoid writing the dark colours twice, but older phones do not know it; a test keeps the two copies alike.
+
 ## 20. Market Signal replaces the first design (2027-01-01)
 The handoff (`Go_Delivery_Product_and_Technical_Handoff.md`) sets one look for all apps: warm neutral surfaces, a deep green-black dark theme, tomato red for the main action only, amber for the arrival time, Inter and Noto Sans Ethiopic. The websites have it; the phone apps follow. Three rules came out of checking its colours:
 - Every pair that carries text keeps 4.5:1 in both themes (computed, and scanned on 27 pages).
