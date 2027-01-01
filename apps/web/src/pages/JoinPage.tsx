@@ -22,7 +22,7 @@ export default function JoinPage() {
     <div className="wide page">
       <div className="pair" style={{ alignItems: 'start' }}>
         <div className="say"><h1 style={{ fontSize: 'clamp(32px, 4.6vw, 56px)' }}>{kind === 'rider' ? 'Ride when it suits you' : 'Your kitchen, all over the city'}</h1>
-          <ol className="stack" style={{ gap: 16 }}>{NEXT[kind].map((t, i) => <li key={t} className="row"><b style={{ fontSize: 26, color: 'var(--plum)', width: 24 }}>{i + 1}</b><span>{t}</span></li>)}</ol></div>
+          <ol className="stack" style={{ gap: 16 }}>{NEXT[kind].map((t, i) => <li key={t} className="row"><b style={{ fontSize: 26, width: 24 }}>{i + 1}</b><span>{t}</span></li>)}</ol></div>
         <Card>
           {state.done ? <div className="empty" role="status"><h2>Thank you</h2><p>We have your application and will call you.</p></div> : (
             <form className="stack" style={{ gap: 16 }} onSubmit={submit}>

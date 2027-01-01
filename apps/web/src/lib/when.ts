@@ -15,6 +15,6 @@ export const stateText = (p: Pick<Place, 'opening_hours' | 'paused'>) => {
   if (!hours) return 'Open';
   return isOpenAt(p.opening_hours, nowMinutes()) ? `Open until ${say(hours.to)}` : `Opens at ${say(hours.from)}`;
 };
-/** The four parts of the day that colour the sky */
-export const sky = (minutes = nowMinutes()) => (minutes < 300 || minutes >= 1230 ? 'night' : minutes < 630 ? 'morning' : minutes < 960 ? 'midday' : 'evening');
+/** Which meal people order at this time of day */
+export const mealTime = (minutes = nowMinutes()) => (minutes < 300 || minutes >= 1230 ? 'night' : minutes < 630 ? 'morning' : minutes < 960 ? 'midday' : 'evening');
 export const MEALS = { night: 'Late food', morning: 'Breakfast', midday: 'Lunch', evening: 'Dinner' } as const;

@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { errorText } from '@shared/api';
 import { useVisitor, WrongRole } from '@shared/session';
 import { Button, Field } from '@shared/ui';
-import { City } from '../parts/City';
 import { useTitle } from '../parts/Layout';
 
 /** Only pages of this website: a link must not send people somewhere else after signing in */
@@ -33,7 +32,7 @@ export default function SignInPage() {
   const query = params.get('to') ? `?to=${encodeURIComponent(back)}` : '';
   return (
     <div className="door" style={{ minHeight: 'calc(100dvh - 68px)' }}>
-      <div className="view"><span className="disc" /><City /><h1>{isNew ? 'Good to have you here.' : 'Hungry again?'}</h1></div>
+      <div className="view"><h1>{isNew ? 'Good to have you here.' : 'Hungry again?'}</h1></div>
       <div>
         <form onSubmit={submit}>
           <h2 style={{ fontSize: 28, fontWeight: 800 }}>{isNew ? 'New account' : 'Sign in'}</h2>

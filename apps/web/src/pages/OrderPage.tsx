@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Bike, Check, CookingPot, House, PackageCheck, Phone, ReceiptText, Star, type LucideIcon } from 'lucide-react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errorText } from '@shared/api';
-import { Avatar, Button, Card, Confirm, Dialog, Field, Photo, SunDisc, Tag, useToast, Waiting } from '@shared/ui';
+import { Avatar, Button, Card, Confirm, Dialog, Field, Photo, TimePlate, Tag, useToast, Waiting } from '@shared/ui';
 import { useLive } from '@shared/useLive';
 import { useLoad } from '@shared/useLoad';
 import { whenText } from '@shared/orders';
@@ -10,8 +10,6 @@ import { birr } from '../../../../packages/mobile/format';
 import { timeText } from '../../../../packages/mobile/time';
 import { useCart } from '../lib/cart';
 import { cancelOrder, checkPayment, complain, getOrder, getOrderItems, getPlace, isActive, needsPayment, rate, startPayment, TOPICS, type OrderDetails, type OrderItem } from '../lib/data';
-import { sky } from '../lib/when';
-import { City } from '../parts/City';
 import { useTitle } from '../parts/Layout';
 import { Sum } from '../parts/Sum';
 
@@ -41,7 +39,7 @@ function Rate({ item, order, onClose }: { item: OrderItem; order: OrderDetails; 
   return (
     <Dialog title={`How was the ${item.name}?`} onClose={onClose}>
       <form className="stack" style={{ gap: 16 }} onSubmit={submit}>
-        <div role="radiogroup" aria-label="Stars" className="actions" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={n === stars} aria-label={`${n} of 5 stars`} className="icon" onClick={() => setStars(n)}><Star size={34} aria-hidden fill={n <= stars ? 'var(--sun)' : 'none'} color={n <= stars ? '#b87400' : 'var(--edge)'} /></button>)}</div>
+        <div role="radiogroup" aria-label="Stars" className="actions" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={n === stars} aria-label={`${n} of 5 stars`} className="icon" onClick={() => setStars(n)}><Star size={34} aria-hidden fill={n <= stars ? 'var(--accent)' : 'none'} color={n <= stars ? '#b87400' : 'var(--border-strong)'} /></button>)}</div>
         <Field label="What would you tell a friend?"><textarea name="text" rows={3} maxLength={1000} /></Field>
         <div><Button type="submit" busy={busy}>Send review</Button></div>
       </form>
@@ -126,13 +124,11 @@ export default function OrderPage() {
     setBusy('');
   };
   const live = isActive(o);
-  const now = sky();
   return (
     <div className="wide page">
-      <div className={`way ${live && now === 'night' ? 'night' : ''}`} style={{ '--day': live ? (now === 'night' ? '#32102a' : `var(--${now})`) : 'var(--midday)' } as React.CSSProperties} role="status">
-        <h1 style={{ fontSize: 'clamp(30px, 4.6vw, 54px)', maxWidth: '12em', position: 'relative', zIndex: 1 }}>{returned && needsPayment(o) ? 'Checking your payment' : headline(o)}</h1>
-        {live && o.promised_at && <SunDisc size={156} time={timeText(o.promised_at)} label="at your door" />}
-        <City night={live && now === 'night'} />
+      <div className="way" role="status">
+        <h1 style={{ fontSize: 'clamp(30px, 4.6vw, 54px)', maxWidth: '12em' }}>{returned && needsPayment(o) ? 'Checking your payment' : headline(o)}</h1>
+        {live && o.promised_at && <TimePlate size={156} time={timeText(o.promised_at)} label="at your door" />}
       </div>
       <div className="with-order" style={{ marginTop: 22 }}>
         <div className="stack">

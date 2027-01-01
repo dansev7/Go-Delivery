@@ -1,13 +1,13 @@
 import { Heart, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useVisitor } from '@shared/session';
-import { Photo, SunDisc, Tag, useToast } from '@shared/ui';
+import { Photo, TimePlate, Tag, useToast } from '@shared/ui';
 import { birr } from '../../../../packages/mobile/format';
 import type { FoundDish, Place } from '../lib/data';
 import { useFavorites } from '../lib/favorites';
 import { arrival, arrivalText, stateText, takesOrders } from '../lib/when';
 
-export const Rated = ({ rating, count }: { rating: string; count: number }) => (count > 0 ? <span className="stars"><Star size={16} fill="var(--sun)" color="#b87400" aria-hidden />{Number(rating).toFixed(1)}<small>({count})</small></span> : <small>New</small>);
+export const Rated = ({ rating, count }: { rating: string; count: number }) => (count > 0 ? <span className="stars"><Star size={16} fill="var(--accent)" color="var(--warning)" aria-hidden />{Number(rating).toFixed(1)}<small>({count})</small></span> : <small>New</small>);
 
 export const DishCard = ({ dish: d }: { dish: FoundDish }) => (
   <Link className={`dish ${d.open ? '' : 'shut'}`} to={`/restaurants/${d.restaurant_id}?dish=${d.menu_item_id}`}>
@@ -15,7 +15,7 @@ export const DishCard = ({ dish: d }: { dish: FoundDish }) => (
     <span className="body">
       <b>{d.name}</b>
       <small>{d.restaurant_name}</small>
-      {d.reason && <small style={{ color: 'var(--plum)', fontWeight: 600 }}>{d.reason}</small>}
+      {d.reason && <small style={{ color: 'var(--success)', fontWeight: 600 }}>{d.reason}</small>}
       <span className="last"><span className="price">{birr(d.price)}</span>{d.open && <small>by {arrivalText(d.average_delivery_time)}</small>}</span>
     </span>
   </Link>
@@ -39,7 +39,7 @@ export function PlaceCard({ place: p }: { place: Place }) {
         <span><b style={{ fontSize: 20 }}>{p.name}</b><br /><small>{[p.category, p.location].filter(Boolean).join(', ')}</small></span>
         <span className="row" style={{ gap: 12 }}><Rated rating={p.rating} count={p.rating_count} /><small>{stateText(p)}</small></span>
       </Link>
-      {open && <SunDisc size={92} time={at.time} label="at yours" />}
+      {open && <TimePlate size={92} time={at.time} label="at yours" />}
       <LikeButton place={p} />
     </article>
   );

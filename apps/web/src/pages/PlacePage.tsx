@@ -1,6 +1,6 @@
 import { Clock3, MapPin, Phone, Plus } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Card, Empty, Photo, Stars, SunDisc, Waiting } from '@shared/ui';
+import { Card, Empty, Photo, Stars, TimePlate, Waiting } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
 import { choiceNames, priceOf } from '../../../../packages/mobile/cartLines';
@@ -47,7 +47,7 @@ export default function PlacePage() {
             <div className="actions" style={{ gap: '8px 18px' }}><Rated rating={p.rating} count={p.rating_count} /><span className="stars"><Clock3 size={17} aria-hidden />{stateText(p)}</span>{p.location && <span className="stars"><MapPin size={17} aria-hidden />{p.location}</span>}{p.phone_number && <a className="stars" href={`tel:${p.phone_number}`}><Phone size={17} aria-hidden />{p.phone_number}</a>}</div>
           </div>
           <LikeButton place={p} />
-          {open && <SunDisc size={112} time={at.time} label="at yours" />}
+          {open && <TimePlate size={112} time={at.time} label="at yours" />}
         </div>
         <div className="with-order">
           <div className="stack" style={{ gap: 34 }}>
@@ -73,7 +73,7 @@ export default function PlacePage() {
           </Card></aside>
         </div>
       </div>
-      {here && cart.count > 0 && <div className="basket"><Link className="button big" style={{ flex: 1, justifyContent: 'space-between', boxShadow: '0 10px 30px rgba(50,16,42,.35)' }} to="/checkout"><span>See your order, {cart.count}</span><span>{birr(cart.total)}</span></Link></div>}
+      {here && cart.count > 0 && <div className="basket"><Link className="button big" style={{ flex: 1, justifyContent: 'space-between', boxShadow: '0 10px 30px rgba(16,23,20,.3)' }} to="/checkout"><span>See your order, {cart.count}</span><span>{birr(cart.total)}</span></Link></div>}
       {chosen && <DishDialog key={chosen.menu_item_id} dish={chosen} place={p} open={open} onClose={() => openDish()} />}
     </>
   );

@@ -3,7 +3,7 @@ import { Banknote, CreditCard, MapPin, Plus } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { errorText } from '@shared/api';
 import { useVisitor } from '@shared/session';
-import { Button, Card, Empty, Field, SunDisc, useToast } from '@shared/ui';
+import { Button, Card, Empty, Field, TimePlate, useToast } from '@shared/ui';
 import { useLoad } from '@shared/useLoad';
 import { birr } from '../../../../packages/mobile/format';
 import { newRequest, toOrderLines } from '../../../../packages/mobile/cartLines';
@@ -96,7 +96,7 @@ export default function CheckoutPage() {
   };
   return (
     <div className="wide page">
-      <div className="row" style={{ marginBottom: 26 }}><div className="grow"><h1 style={{ fontSize: 'clamp(30px, 4vw, 46px)' }}>{open ? `${place.name} can bring it by ${at.time}` : `${place.name} is closed`}</h1>{!open && <p className="lead">{stateText(place)}</p>}</div>{open && <SunDisc size={120} time={at.time} label={at.part} />}</div>
+      <div className="row" style={{ marginBottom: 26 }}><div className="grow"><h1 style={{ fontSize: 'clamp(30px, 4vw, 46px)' }}>{open ? `${place.name} can bring it by ${at.time}` : `${place.name} is closed`}</h1>{!open && <p className="lead">{stateText(place)}</p>}</div>{open && <TimePlate size={120} time={at.time} label={at.part} />}</div>
       <div className="with-order">
         <div className="stack">
           <Card title="Bring it to" side={<Button kind="soft" icon={Plus} onClick={() => setAdding(true)}>Add an address</Button>}>
