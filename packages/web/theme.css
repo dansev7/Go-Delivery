@@ -103,7 +103,7 @@ main { padding: 26px 32px 48px; min-width: 0; max-width: 1480px; width: 100%; }
 .search { position: relative; display: flex; align-items: center; } .search svg { position: absolute; left: 13px; color: var(--muted); } .search input { min-height: 44px; width: 250px; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 12px; padding: 0 14px 0 42px; background: var(--surface); }
 .check { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; font-weight: 600; } .check input { width: 20px; height: 20px; accent-color: var(--text); }
 .problem { color: var(--danger); font-weight: 650; }
-.choice { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: var(--quiet-bg); }
+.choice { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: var(--quiet-bg); color: var(--text); }
 .choice button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: none; font-weight: 650; } .choice [aria-pressed=true] { background: var(--strong); color: var(--on-strong); }
 .switch { min-height: 44px; border: 0; background: none; display: inline-flex; align-items: center; gap: 10px; padding: 0; font-weight: 650; }
 .switch i { width: 48px; height: 28px; border-radius: 12px; background: var(--border-strong); padding: 4px; transition: background .15s; } .switch i::after { content: ''; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
