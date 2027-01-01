@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- The customer app and the rider app have the Market Signal look of the websites, with a Light, Dark or System theme under You or Profile.
+- The rider sees on the home screen how much cash is to hand in, and on a delivery which of its three steps is on.
 - The theme (System, Light, Dark) can be chosen before signing in, is right from the first moment a page shows, and is remembered for the account.
 - Every field says what is wrong with it in words that screen readers tie to the field, and every chart offers its figures as a table.
 - A customer website: browse without an account, order, pay, follow the order. Its start page presents the service.

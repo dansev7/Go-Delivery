@@ -7,7 +7,8 @@
 | `apps/customer/assets/food/spinach.webp` | [Unsplash photo 1593560708920-61dd98c46a4e](https://images.unsplash.com/photo-1593560708920-61dd98c46a4e), background removed | Same |
 | `apps/customer/assets/food/burgerdark.webp` | [Unsplash photo 1571091718767-18b5b1457add](https://images.unsplash.com/photo-1571091718767-18b5b1457add), background removed | Same |
 | Icons | [Lucide](https://lucide.dev) | ISC |
-| Archivo typeface | [Archivo Project Authors](https://github.com/Omnibus-Type/Archivo) | SIL Open Font License |
+| Inter typeface in the apps (`packages/mobile/fonts`, Latin letters only) | [The Inter Project Authors](https://github.com/rsms/inter), files from `@expo-google-fonts/inter` 0.4.3 | SIL Open Font License 1.1, `packages/mobile/fonts/OFL.txt` |
+| App icons and the mark on the start screen (`apps/*/assets/images/icon.png`, `adaptive-icon.png`, `splash-mark.png`) | Drawn for this project, the same mark as the websites' `icon.svg`. A placeholder until there is a logo. | Own work |
 
 ## Demo restaurants
 

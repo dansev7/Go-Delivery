@@ -2,6 +2,14 @@
 
 Newest first. Each entry says what was decided and why.
 
+## 22. The phone apps ask for their colours, they do not import them (2027-01-01)
+The apps now have Market Signal too: the same colour values as the websites (a test compares the two files), Inter, and Light, Dark or System.
+Colours used to be constants that every screen imported. A constant cannot change while the app runs, so each component now asks `useTheme()` for the colours and `useStyles()` for the shared shapes. That touched every screen once, but the theme changes at once, without a restart and without losing one's place, also when the phone itself turns dark at sunset.
+The choice is read from the phone's storage before the first screen is drawn, and kept in the account as `metadata.theme.app`. What the account remembers wins at sign-in.
+Two things went away with the old look: the sky and skyline drawings, and the rider app's own night colours on the delivery screen, which the dark theme replaces. The map follows the theme.
+Inter is shipped with Latin letters only (86 KB a weight, not 340). Amharic falls back to the phone's own typeface, which on Android is Noto Sans Ethiopic. When the translation arrives and a phone turns out to lack it, the font is added then.
+Amber means a promised time in the apps as well. So the rider's own position on the map is blue, and cash to collect is a blue notice, not an amber one.
+
 ## 21. The theme is set in the page head, and remembered in three places (2027-01-01)
 A page must never show in the wrong theme, not even for a moment. So a few lines of plain JavaScript (`packages/web/themeInit.js`) are written into the head of each website at build time and set the theme before anything is drawn. If scripts do not run at all, the style sheet follows the device by itself.
 The choice is kept in the browser (each website its own, they are different addresses), and for people who are signed in also in their account (`Users.metadata.theme.web`), so it follows them to another computer. What the account remembers wins. The phone apps will keep their own value (`app`): a phone in the sun and a desk at night are different places.
