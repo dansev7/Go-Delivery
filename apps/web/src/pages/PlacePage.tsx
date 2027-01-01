@@ -73,7 +73,7 @@ export default function PlacePage() {
           </Card></aside>
         </div>
       </div>
-      {here && cart.count > 0 && <div className="basket"><Link className="button big" style={{ flex: 1, justifyContent: 'space-between', boxShadow: '0 10px 30px rgba(16,23,20,.3)' }} to="/checkout"><span>See your order, {cart.count}</span><span>{birr(cart.total)}</span></Link></div>}
+      {here && cart.count > 0 && <div className="basket"><Link className="button big" style={{ flex: 1, justifyContent: 'space-between', boxShadow: 'var(--shadow-2)' }} to="/checkout"><span>See your order, {cart.count}</span><span>{birr(cart.total)}</span></Link></div>}
       {chosen && <DishDialog key={chosen.menu_item_id} dish={chosen} place={p} open={open} onClose={() => openDish()} />}
     </>
   );

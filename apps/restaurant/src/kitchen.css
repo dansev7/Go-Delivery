@@ -14,12 +14,12 @@
 .timeline .who-what > button:first-child:hover b { text-decoration: underline; }
 .timeline .track { position: relative; } .timeline .bar { position: absolute; top: 14px; height: 56px; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 12px; white-space: nowrap; min-width: 52px; }
 .timeline .bar > span { position: relative; z-index: 3; line-height: 1.25; } .timeline .bar b { display: block; } .timeline .bar small { color: inherit; font-size: 14px; }
-.timeline .bar.soon { color: #17211d; background: #f0dfb4; } .timeline .bar.cook { color: #17211d; background: #cfd9d0; } .timeline .bar.good { color: #17211d; background: #bfe3cf; } .timeline .bar.info { color: #17211d; background: #c3daf0; } .timeline .bar.late { background: var(--danger-solid); color: #fff; }
+.timeline .bar.soon { color: var(--on-bar); background: var(--bar-wait); } .timeline .bar.cook { color: var(--on-bar); background: var(--bar-cook); } .timeline .bar.good { color: var(--on-bar); background: var(--bar-ready); } .timeline .bar.info { color: var(--on-bar); background: var(--bar-way); } .timeline .bar.late { background: var(--danger-solid); color: var(--on-dark); }
 .timeline .due { position: absolute; top: 31px; margin-left: 10px; font-size: 17px; background: var(--surface); z-index: 1; }
 
 .jobs { display: grid; gap: 10px; } .jobs li > button:first-child { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
 .jobs .bar { margin-top: 9px; height: 34px; border-radius: 8px; background: var(--bg); overflow: hidden; display: block; } .jobs .bar i { display: flex; align-items: center; gap: 8px; height: 100%; padding-left: 10px; font-style: normal; font-weight: 700; white-space: nowrap; border-right: 4px solid var(--text); }
-.jobs .soon i { color: #17211d; background: #f0dfb4; } .jobs .cook i { color: #17211d; background: #cfd9d0; } .jobs .good i { color: #17211d; background: #bfe3cf; } .jobs .info i { color: #17211d; background: #c3daf0; } .jobs .late i { background: var(--danger-solid); color: #fff; }
+.jobs .soon i { color: var(--on-bar); background: var(--bar-wait); } .jobs .cook i { color: var(--on-bar); background: var(--bar-cook); } .jobs .good i { color: var(--on-bar); background: var(--bar-ready); } .jobs .info i { color: var(--on-bar); background: var(--bar-way); } .jobs .late i { background: var(--danger-solid); color: var(--on-dark); }
 @media (min-width: 760px) { .phone-only { display: none; } } @media (max-width: 759px) { .wide-only { display: none; } }
 
 .dish { display: grid; grid-template-columns: minmax(0, 1fr) 84px 76px 124px; gap: 14px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--border); }

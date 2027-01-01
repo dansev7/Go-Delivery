@@ -39,7 +39,7 @@ function Rate({ item, order, onClose }: { item: OrderItem; order: OrderDetails; 
   return (
     <Dialog title={`How was the ${item.name}?`} onClose={onClose}>
       <form className="stack" style={{ gap: 16 }} onSubmit={submit}>
-        <div role="radiogroup" aria-label="Stars" className="actions" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={n === stars} aria-label={`${n} of 5 stars`} className="icon" onClick={() => setStars(n)}><Star size={34} aria-hidden fill={n <= stars ? 'var(--accent)' : 'none'} color={n <= stars ? '#b87400' : 'var(--border-strong)'} /></button>)}</div>
+        <div role="radiogroup" aria-label="Stars" className="actions" style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={n === stars} aria-label={`${n} of 5 stars`} className="icon" onClick={() => setStars(n)}><Star size={34} aria-hidden fill={n <= stars ? 'var(--accent)' : 'none'} color={n <= stars ? 'var(--warning)' : 'var(--border-strong)'} /></button>)}</div>
         <Field label="What would you tell a friend?"><textarea name="text" rows={3} maxLength={1000} /></Field>
         <div><Button type="submit" busy={busy}>Send review</Button></div>
       </form>
