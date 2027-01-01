@@ -1,8 +1,19 @@
 import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { api, errorText, get, setOnExpired, token } from './api';
+import { ThemeChoice } from './ThemeChoice';
+import { followAccount } from './themeMode';
 import { Button, Field } from './ui';
 
-export type User = { user_id: number; name: string; email: string; role: string; phone_number: string | null; address: string | null; profile_picture: string | null };
+export type User = { user_id: number; name: string; email: string; role: string; phone_number: string | null; address: string | null; profile_picture: string | null; metadata?: { theme?: { web?: string } } | null };
+
+/** The websites share one remembered theme per account; the phone apps will keep their own */
+const useAccountTheme = (user: User | null) => {
+  const id = user?.user_id;
+  const saved = user?.metadata?.theme?.web;
+  // Only when somebody signs in or out: a change made here must not come back as news
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => (id ? followAccount(saved, (theme) => { api.put('/users/preferences', { client: 'web', theme }).catch(() => {}); }) : undefined), [id]);
+};
 type Session = { user: User; setUser: (user: User) => void; signOut: () => void };
 const Context = createContext<Session | null>(null);
 
@@ -41,6 +52,7 @@ function SignIn({ role, title, notAllowed, onDone }: { role: string; title: stri
           <Field label="Password"><input name="password" type="password" autoComplete="current-password" required /></Field>
           {error && <p role="alert" className="problem">{error}</p>}
           <Button big type="submit" busy={busy}>Sign in</Button>
+          <div className="row" style={{ flexWrap: 'wrap', marginTop: 8 }}><span className="small">Theme</span><ThemeChoice /></div>
         </form>
       </div>
     </div>
@@ -53,6 +65,7 @@ export function SessionGate({ role, title, notAllowed, children }: { role: strin
   const [checking, setChecking] = useState(() => Boolean(token.get()));
   const [problem, setProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
+  useAccountTheme(user);
 
   useEffect(() => {
     setOnExpired(() => { token.clear(); setUser(null); });
@@ -89,6 +102,7 @@ export class WrongRole extends Error {}
 export function VisitorSession({ role, children }: { role: string; children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(() => !token.get());
+  useAccountTheme(user);
 
   useEffect(() => {
     setOnExpired(() => { token.clear(); setUser(null); });
